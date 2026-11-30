@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
     private final String token = java.util.UUID.randomUUID().toString();
     private PointerView pointer;
     private boolean pointerOn, pointerHidden;
+    private boolean stopped, clearOnLoad;           // al salir de la app se detiene todo; al volver, recarga completa
     private int revealKey = -1;
     /** Pantalla completa: el puntero se oculta tras 3 s sin tocar el mando (como un ratón en YouTube o Netflix) */
     private final Runnable hidePointer = new Runnable() {
@@ -175,6 +176,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 Uri u = url == null ? null : Uri.parse(url);
                 if (u != null && HOST.equals(u.getHost())) view.evaluateJavascript("window.__tcNT=" + org.json.JSONObject.quote(token) + ";", null);
+                if (clearOnLoad && u != null && HOST.equals(u.getHost())) { clearOnLoad = false; view.clearHistory(); }   // Atrás no vuelve a la página en blanco
                 setPointer(false, 0.5f, 0.5f);                    // una página nueva nunca hereda el puntero
             }
 
@@ -229,8 +231,7 @@ public class MainActivity extends Activity {
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         web.requestFocus();
-        if (state != null) web.restoreState(state);
-        else web.loadUrl(START);
+        web.loadUrl(START);                              // siempre fresca (no se restaura una página vieja)
         if (!online()) Toast.makeText(this, "Sin conexión a Internet: el catálogo y los reproductores la necesitan.", Toast.LENGTH_LONG).show();
     }
 
@@ -309,7 +310,12 @@ public class MainActivity extends Activity {
             "popads.net", "popcash.net", "propellerads.com", "adsterra.com", "a-ads.com", "exoclick.com", "juicyads.com", "onclickads.net", "adcash.com",
             "hilltopads.net", "mgid.com", "taboola.com", "outbrain.com", "clickadu.com", "yandex.ru", "mc.yandex.com", "scorecardresearch.com", "quantserve.com",
             // Medido en la TV y el PC (nov 2026): anuncios de ESP5 (ventanas para adultos/apuestas) y de ESP4
-            "bulldozerefficientvista.com", "darnobedienceupscale.com", "bashirian.biz", "servetraff.com", "adtrafficquality.google", "mc.yandex.ru"
+            "bulldozerefficientvista.com", "darnobedienceupscale.com", "bashirian.biz", "servetraff.com", "adtrafficquality.google", "mc.yandex.ru",
+            // 30 nov 2026 (bloqueador de la app): anuncio de video antes de la película de OP2/OP3 (videoapi/videoapp → vimeos) y redes que SOLO
+            // sirven publicidad (nunca el video, el audio ni los subtítulos de los reproductores)
+            "agl003.com", "adnxs.com", "pubmatic.com", "rubiconproject.com", "openx.net", "criteo.com", "criteo.net", "amazon-adsystem.com",
+            "adform.net", "smartadserver.com", "spotxchange.com", "springserve.com", "vidoomy.com", "33across.com", "galaksion.com",
+            "onclickperformance.com", "adskeeper.com", "realsrv.com", "trafficjunky.net", "pushwhy.com", "richpush.co", "notix.io"
     };
 
     static boolean blocked(Uri u) {
@@ -905,8 +911,32 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onSaveInstanceState(Bundle out) {
-        super.onSaveInstanceState(out);
-        web.saveState(out);
+        super.onSaveInstanceState(out);                  // no se guarda la página: al volver siempre recarga
+    }
+
+    /**
+     * Al salir de la app (Home, apagar la TV, protector de pantalla, otra app) se DETIENE todo: se cierra el reproductor, se paran video y audio,
+     * se apaga el micrófono y la página se cambia por una en blanco (así ningún reproductor de terceros sigue bajando video ni deja procesos en
+     * cola en la TV). Al volver: recarga completa (Continuar viendo conserva dónde ibas).
+     */
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (stopped && web != null) { stopped = false; clearOnLoad = true; web.resumeTimers(); web.onResume(); web.loadUrl(START); }
+    }
+
+    @Override
+    protected void onStop() {
+        stopped = true;
+        stopRecognizer();
+        if (web != null) {
+            try { web.evaluateJavascript("try{if(typeof closePlayer==='function')closePlayer()}catch(e){}try{document.querySelectorAll('video,audio').forEach(function(v){try{v.pause();v.removeAttribute('src');v.load()}catch(e){}})}catch(e){}", null); } catch (Exception e) { }
+            web.stopLoading();
+            web.loadUrl("about:blank");
+            web.pauseTimers();
+        }
+        getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        super.onStop();
     }
 
     @Override

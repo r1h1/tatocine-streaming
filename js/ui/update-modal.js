@@ -9,12 +9,10 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
-    "Mejoras para teléfonos grandes.",
-    "Mejoras para televisiones Samsung."
+    "Mejoras de rendimiento y observabilidad para 5000 usuarios."
   ],
   en: [
-    "Improvements for large phones.",
-    "Improvements for Samsung TVs."
+    "Performance and observability improvements for 5,000 users."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

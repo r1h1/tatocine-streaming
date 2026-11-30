@@ -10,8 +10,8 @@
  * Un servidor «sano»: OP1 cuando envía sus mensajes «mm:…» y OP2 (videoapi) con «bridge_ready» (source «vidapi-player»; su página de
  * «Contenido no disponible» no envía nada → se pasa al siguiente); los demás cuando su iframe termina de cargar.
  * Si la página de OP1/OP2 ya cargó pero el mensaje no llegó en 8 s (TV con la caché fría: medido 8 s o más), se espera hasta 20 s antes de cambiar.
- * Orden del cambio automático (FALLBACK_ORDER, medido en la TV y el PC, nov 2026): OP1 720p estable → OP4 1080p → OP2 480p → OP3 480p que
- * se traba → OP5 (anuncios; con sandbox). La app de TV además avisa al instante («tc-player-unavailable») si el documento dice «no disponible».
+ * Orden del cambio automático (FALLBACK_ORDER, medido en la TV y el PC, nov 2026): OP1 720p estable → OP4 1080p → OP2 480p → OP3 (videoapp,
+ * respaldo de OP2 en otro dominio; antes tukiplay, caído) → OP5 (anuncios; con sandbox). La app de TV además avisa al instante («tc-player-unavailable») si el documento dice «no disponible».
  * Límite: un servidor sin mensajes que responde con una página de error también «carga».
  */
 var PLAYER_LOAD_TIMEOUT = 8000, PLAYER_SLOW_TIMEOUT = 20000, FALLBACK_ORDER = ["OP1", "OP4", "OP2", "OP3", "OP5"], TITLE_SERVER_KEY = "tatoTitleServer", TITLE_SERVER_MAX = 200;

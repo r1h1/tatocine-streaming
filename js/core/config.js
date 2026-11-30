@@ -44,12 +44,15 @@
             : `https://videoapi.la/e/movie/${i}?autoplay=1`,
       },
       {
-        name: "OP3",                                  // TukiPlay (tukiplay.com) (antes ESP2)
+        // VideoApp (videoapp.zip): reproductor externo de la misma empresa que OP2 (videoapi), por ID de TMDB, películas y series; abre el video de
+        // vimeos.net (el «vimeos dual 1080p» de hackstore). 30 nov 2026: reemplaza a TukiPlay (tukiplay.com), que daba error 525 de Cloudflare
+        // («se rechazó la conexión») con TODAS las películas. Queda como respaldo de OP2 en otro dominio.
+        name: "OP3",
         icon: icons.disc,
         url: (i, t, s, e) =>
           t === "tv"
-            ? `https://tukiplay.com/embed/tv/${i}/${s}/${e}?autoplay=1`
-            : `https://tukiplay.com/embed/movie/${i}?autoplay=1`,
+            ? `https://videoapp.zip/e/tv/${i}/${s}/${e}`
+            : `https://videoapp.zip/e/movie/${i}`,
       },
       {
         name: "OP4",                                  // UnLimPlay (unlimplay.com) (antes ESP3): a veces no carga o trae otra película

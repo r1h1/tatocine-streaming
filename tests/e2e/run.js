@@ -954,7 +954,7 @@ async function main() {
       ok(/\/1399\/2\/5/.test(x.tv), x.name + " debe llevar temporada 2 episodio 5: " + x.tv); hosts.add(new URL(x.movie).hostname);
     }
     eq(hosts.size, 5, "dominios distintos:");
-    ok(info.find((x) => x.name === "OP2").movie.startsWith("https://videoapi.la/e/movie/550") && info.find((x) => x.name === "OP1").movie === "https://api.moviemaster.lat/e/movie/550?color=000000&lang=LAT&autoplay=1" && /tukiplay/.test(info.find((x) => x.name === "OP3").movie) && /unlimplay/.test(info.find((x) => x.name === "OP4").movie) && info.find((x) => x.name === "OP5").movie === "https://facilitoplay.com/e/pelicula/550", "orden ESP1 moviemaster (latino), ESP2 videoapi, ESP3 tukiplay, ESP4 unlimplay, ESP5 facilitoplay: " + JSON.stringify(info));
+    ok(info.find((x) => x.name === "OP2").movie.startsWith("https://videoapi.la/e/movie/550") && info.find((x) => x.name === "OP1").movie === "https://api.moviemaster.lat/e/movie/550?color=000000&lang=LAT&autoplay=1" && /videoapp\.zip/.test(info.find((x) => x.name === "OP3").movie) && /unlimplay/.test(info.find((x) => x.name === "OP4").movie) && info.find((x) => x.name === "OP5").movie === "https://facilitoplay.com/e/pelicula/550", "orden ESP1 moviemaster (latino), ESP2 videoapi, ESP3 tukiplay, ESP4 unlimplay, ESP5 facilitoplay: " + JSON.stringify(info));
     await page.evaluate(() => openPlayer(550, "movie", "Fight Club")); await page.waitForSelector("#server-switcher .server-btn", { timeout: 8000 });
     const names = await page.evaluate(() => [...document.querySelectorAll("#server-switcher .server-btn")].map((b) => b.textContent.trim()));
     ok(info.every((x) => names.some((n) => n.includes(x.name))), "faltan botones de servidor: " + JSON.stringify(names));
@@ -969,7 +969,7 @@ async function main() {
   await test("Reproductor: si OP2 (videoapi) muestra «Contenido no disponible» (no envía «vidapi-player»), se cambia solo de servidor; OP1 que avisa con «mm:hello» se queda", async (page) => {
     await page.route("https://videoapi.la/**", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><title>No disponible</title><h1>Contenido no disponible</h1>" }));
     await page.route("https://api.moviemaster.lat/**", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><script>parent.postMessage('mm:hello','*')</script>ok" }));
-    await page.route(/unlimplay|tukiplay|facilitoplay/, (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html>x" }));
+    await page.route(/unlimplay|tukiplay|videoapp|facilitoplay/, (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html>x" }));
     await enter(page);
     const r = await page.evaluate(async () => {
       PLAYER_LOAD_TIMEOUT = 1200; PLAYER_SLOW_TIMEOUT = 2400;
