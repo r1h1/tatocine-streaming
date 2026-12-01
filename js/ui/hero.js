@@ -242,8 +242,9 @@
       $heroActions.style.display = "";
 
       $heroVideoWrap.classList.remove("active");
-      $heroVideoWrap.innerHTML = "";
-      $heroVideoWrap.dataset.key = "";
+      // 1 dic 2026: el reproductor del tráiler se REUTILIZA entre títulos (hero-trailer.js: crear uno por título trababa la TV ~3 s cada 31 s);
+      // aquí solo se oculta. Si no hay reproductor guardado, se limpia como antes.
+      if (typeof htFrame === "undefined" || !htFrame || !htFrame.isConnected) { $heroVideoWrap.innerHTML = ""; $heroVideoWrap.dataset.key = ""; }
 
       $heroContent.classList.add("fading");
 

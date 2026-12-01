@@ -11,7 +11,7 @@
     }
     function updateSettingsUI() {
       var el = $("preferred-server-label");
-      if (el) el.textContent = preferredServer || "Ninguno";
+      if (el) el.textContent = preferredServer ? serverLabel(preferredServer, "movie") : "Ninguno";   // la etiqueta visible (OP1…), no el nombre interno
     }
     function resetPreferredServer() {
       preferredServer = defaultServerFor(UI_LANG);

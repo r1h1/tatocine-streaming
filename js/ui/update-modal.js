@@ -9,10 +9,14 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
-    "Mejoras de rendimiento y observabilidad para 5000 usuarios."
+    "Se añaden nuevos servidores y se optimiza código.",
+    "Se implementa Firewall, bloqueo de bots artificiales, bots de IA y se agregan analíticas de mejora del producto.",
+    "Se quitan los tráileres para evitar la saturación de los servicios."
   ],
   en: [
-    "Performance and observability improvements for 5,000 users."
+    "New servers added and code optimized.",
+    "Firewall, artificial-bot and AI-bot blocking added, plus product-improvement analytics.",
+    "Trailers removed to avoid overloading the services."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;
@@ -21,10 +25,20 @@ function tcShowUpdate(apply) {
   tcUpdateApply = typeof apply === "function" ? apply : function () { location.reload(); };
   if (tcUpdateOpen) return;
   tcUpdateOpen = true;
-  var notes = (typeof UI_EN !== "undefined" && UI_EN ? TC_RELEASE_NOTES.en : TC_RELEASE_NOTES.es).slice(0, 3);
-  var list = document.getElementById("tc-update-list"); list.textContent = "";
-  notes.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; list.appendChild(li); });
-  var more = document.createElement("li"); more.className = "tc-update-more"; more.textContent = L("Y más… ¡Actualiza!", "And more… Update now!"); list.appendChild(more);
+  var list = document.getElementById("tc-update-list");
+  function paint(notes) {
+    list.textContent = "";
+    notes.slice(0, 3).forEach(function (t) { var li = document.createElement("li"); li.textContent = t; list.appendChild(li); });
+    var more = document.createElement("li"); more.className = "tc-update-more"; more.textContent = L("Y más… ¡Actualiza!", "And more… Update now!"); list.appendChild(more);
+  }
+  paint(typeof UI_EN !== "undefined" && UI_EN ? TC_RELEASE_NOTES.en : TC_RELEASE_NOTES.es);
+  // Las notas de la versión NUEVA vienen en build.json (siempre sin caché): estas de aquí son las de la versión que se está ejecutando
+  try {
+    fetch("build.json?_=" + Date.now(), { cache: "no-store", credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      var n = d && d.notes && (typeof UI_EN !== "undefined" && UI_EN ? d.notes.en : d.notes.es);
+      if (Array.isArray(n) && n.length && n.every(function (t) { return typeof t === "string" && t.length > 0 && t.length <= 200; })) paint(n);
+    }).catch(function () { });
+  } catch (e) { }
   document.getElementById("tc-update-title").textContent = L("¡Actualización disponible!", "Update available!");
   o.querySelector(".tc-update-sub").textContent = L("Cambios:", "Changes:");
   var go = document.getElementById("tc-update-go"); go.textContent = L("Actualizar ahora", "Update now"); go.disabled = false;

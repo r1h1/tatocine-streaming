@@ -1,1 +1,1 @@
-{"version":"5.6-0b0f8108","fp":"be48f5af"}
+{"version":"5.6-f8f030a7","fp":"65de77bc","notes":{"es":["Se añaden nuevos servidores y se optimiza código.","Se implementa Firewall, bloqueo de bots artificiales, bots de IA y se agregan analíticas de mejora del producto.","Se quitan los tráileres para evitar la saturación de los servicios."],"en":["New servers added and code optimized.","Firewall, artificial-bot and AI-bot blocking added, plus product-improvement analytics.","Trailers removed to avoid overloading the services."]}}

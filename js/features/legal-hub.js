@@ -27,7 +27,6 @@ function legalThirdParty() {
   return [
     { t: L("Catálogo e imágenes", "Catalog and images"), hosts: ["api.themoviedb.org", "image.tmdb.org"] },
     { t: L("Reproductores integrados", "Embedded players"), hosts: players },
-    { t: L("Tráileres", "Trailers"), hosts: ["www.youtube-nocookie.com"] },
     { t: L("Estadísticas anónimas de visitas (sin cookies)", "Anonymous visit statistics (no cookies)"), hosts: ["Vercel Web Analytics", "Vercel Speed Insights"] }
   ];
 }

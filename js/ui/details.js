@@ -171,7 +171,7 @@ function openDetails(id, type) {
             .join("");
         }
         var trailerBtn = $("details-trailer-btn");
-        if (trailer) {
+        if (trailer && typeof TC_TRAILERS !== "undefined" && TC_TRAILERS) {          // tráileres desactivados (config.js)
           trailerBtn.style.display = "inline-flex";
           trailerBtn.onclick = function () {
             var t = $("details-trailer");

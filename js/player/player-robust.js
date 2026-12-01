@@ -14,7 +14,7 @@
  * respaldo de OP2 en otro dominio; antes tukiplay, caído) → OP5 (anuncios; con sandbox). La app de TV además avisa al instante («tc-player-unavailable») si el documento dice «no disponible».
  * Límite: un servidor sin mensajes que responde con una página de error también «carga».
  */
-var PLAYER_LOAD_TIMEOUT = 8000, PLAYER_SLOW_TIMEOUT = 20000, FALLBACK_ORDER = ["OP1", "OP4", "OP2", "OP3", "OP5"], TITLE_SERVER_KEY = "tatoTitleServer", TITLE_SERVER_MAX = 200;
+var PLAYER_LOAD_TIMEOUT = 8000, PLAYER_SLOW_TIMEOUT = 20000, FALLBACK_ORDER = ["OP1", "VIM", "OP4", "OP2", "OP3", "OP5"], TITLE_SERVER_KEY = "tatoTitleServer", TITLE_SERVER_MAX = 200;
 var titleServers = readLocalJSON(profileStorageKey(TITLE_SERVER_KEY), {});
 if (!titleServers || typeof titleServers !== "object" || Array.isArray(titleServers)) titleServers = {};
 var fb = { tried: {}, timer: null, manual: false, auto: false, silent: false, keepGlobal: true, current: null, fellBack: false };
@@ -44,7 +44,7 @@ function nextServerIndex() {
     return ra - rb || rank(a) - rank(b);
   });
   var kid = typeof isKidProfile === "function" && isKidProfile();
-  for (var i = 0; i < order.length; i++) if (!fb.tried[order[i]] && !(kid && SERVERS[order[i]].adultAds)) return order[i];
+  for (var i = 0; i < order.length; i++) if (!fb.tried[order[i]] && !(kid && SERVERS[order[i]].adultAds) && serverAvail(SERVERS[order[i]])) return order[i];
   return -1;
 }
 function serverIsHealthy(i) {
@@ -86,8 +86,8 @@ function armPlayerWatchdog(i) {
       var next = nextServerIndex();
       if (next < 0) { showToast(L("Ningún servidor respondió. Prueba de nuevo en unos minutos.", "No server responded. Try again in a few minutes.")); return; }
       showToast(why === "missing"
-        ? L(SERVERS[i].name + " no tiene este título; probando " + SERVERS[next].name + "…", SERVERS[i].name + " doesn't have this title; trying " + SERVERS[next].name + "…")
-        : L(SERVERS[i].name + " no respondió; probando " + SERVERS[next].name + "…", SERVERS[i].name + " did not respond; trying " + SERVERS[next].name + "…"));
+        ? L(serverLabel(SERVERS[i].name) + " no tiene este título; probando " + serverLabel(SERVERS[next].name) + "…", serverLabel(SERVERS[i].name) + " doesn't have this title; trying " + serverLabel(SERVERS[next].name) + "…")
+        : L(serverLabel(SERVERS[i].name) + " no respondió; probando " + serverLabel(SERVERS[next].name) + "…", serverLabel(SERVERS[i].name) + " did not respond; trying " + serverLabel(SERVERS[next].name) + "…"));
       fb.auto = true;
       playEmbed(next, document.getElementById("server-btn-" + next));
   }
@@ -127,7 +127,7 @@ decorate("playEmbed", function (original) {
     fb.fellBack = auto || fb.fellBack;
     var r;
     try { r = original(i, b); } finally { fb.silent = false; }
-    if (activePlayerFrame && currentMedia) activePlayerFrame.title = L("Reproductor de ", "Player for ") + currentMedia.title + " · " + SERVERS[i].name;   // nombre accesible del iframe
+    if (activePlayerFrame && currentMedia) activePlayerFrame.title = L("Reproductor de ", "Player for ") + currentMedia.title + " · " + serverLabel(SERVERS[i].name);   // nombre accesible del iframe
     if (manual) rememberTitleServer(SERVERS[i].name);
     armPlayerWatchdog(i);
     return r;

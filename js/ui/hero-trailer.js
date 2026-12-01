@@ -49,14 +49,28 @@ function htFail(msg) {
 }
 function htSetStatus(msg) { htStatus = msg; var el = $("hero-trailer-sub"); if (el) el.textContent = htLabel() + (htStatus ? " — " + htStatus : ""); }
 var htWrapGen = 0, htPauseTimer = null;
-function htStop() {
+// UN SOLO reproductor de YouTube (1 dic 2026): crear uno nuevo por título costaba ~3,5 s de trabas (medido en la TV Xiaomi: 27 tareas largas de
+// hasta 0,46 s y 35 cuadros/s) cada 31 s. Ahora se carga una vez y entre títulos solo se cambia el vídeo (cueVideoById). Se DESTRUYE como antes
+// al salir de la portada, abrir una ficha o el reproductor, ocultar la app o fallar el vídeo.
+var htFrame = null, htFrameReady = false;
+function htPostTo(f, func, args) { try { f.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: args || [] }), "https://www.youtube-nocookie.com"); } catch (e) { } }
+/** keep = true: solo pausa y oculta (cambio de título); sin keep: destruye el reproductor (sales de la portada). */
+function htStop(keep) {
   htToken++;
   clearTimeout(htTimer); clearInterval(htWatch); clearTimeout(htPauseTimer);
   htPlayingKey = "";
   $heroVideoWrap.classList.remove("active");
   document.body.classList.remove("hero-trailer-on");
   var ob = $("hero-sound-btn"); if (ob) ob.remove();
+  if (keep === true && htFrame && htFrame.isConnected && htFrameReady) {
+    // primero se OCULTA (fundido de 0,45 s) y la pausa va después: si se pausa a la vista, YouTube dibuja su ícono «II» grande encima del tráiler
+    var fr = htFrame, tk = htToken;
+    htPostTo(fr, "mute");
+    setTimeout(function () { if (htToken === tk || !htPlayingKey) htPostTo(fr, "pauseVideo"); }, 600);
+    return;
+  }
   var gen = ++htWrapGen;                                                              // la limpieza diferida no debe borrar un tráiler que empezó a cargarse después
+  htFrame = null; htFrameReady = false;
   setTimeout(function () { if (gen === htWrapGen && !htPlayingKey) { $heroVideoWrap.innerHTML = ""; $heroVideoWrap.dataset.key = ""; } }, 520);
 }
 async function htTrailerKeys(m) {
@@ -95,13 +109,16 @@ var HT_PRELOAD_MS = 300, HT_PLAY_MS = 800, HT_START_MS = 1800;   // se precarga 
 function htPlay(keys, i, token) {
   if (token !== htToken) return;
   if (i >= keys.length) { htFail(L("YouTube no pudo reproducir los tráilers de este título.", "YouTube couldn't play this title's trailers.")); return; }
-  var key = keys[i], f = document.createElement("iframe"), shown = false, giveUp = null, kick = null;
-  f.setAttribute("tabindex", "-1"); f.setAttribute("aria-hidden", "true"); f.setAttribute("title", "");
-  f.setAttribute("allow", "autoplay; encrypted-media");
-  f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-  f.src = "https://www.youtube-nocookie.com/embed/" + key + "?autoplay=0&mute=1&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&vq=large&enablejsapi=1&origin=" + encodeURIComponent(location.origin);
+  var key = keys[i], reuse = !!(htFrame && htFrame.isConnected && htFrameReady), f = reuse ? htFrame : document.createElement("iframe"), shown = false, giveUp = null, kick = null;
+  if (!reuse) {
+    f.setAttribute("tabindex", "-1"); f.setAttribute("aria-hidden", "true"); f.setAttribute("title", "");
+    f.setAttribute("allow", "autoplay; encrypted-media");
+    f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    f.src = "https://www.youtube-nocookie.com/embed/" + key + "?autoplay=0&mute=1&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&vq=large&enablejsapi=1&origin=" + encodeURIComponent(location.origin);
+    htFrame = f; htFrameReady = false;
+  }
   function post(func) { try { f.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: [] }), "https://www.youtube-nocookie.com"); } catch (e) { } }
-  function next(reason) { cleanup(); if (token === htToken) { if (i + 1 >= keys.length) htFail(reason); else htSetStatus(reason); $heroVideoWrap.innerHTML = ""; htPlay(keys, i + 1, token); } }
+  function next(reason) { cleanup(); if (token === htToken) { if (i + 1 >= keys.length) htFail(reason); else htSetStatus(reason); htFrame = null; htFrameReady = false; $heroVideoWrap.innerHTML = ""; htPlay(keys, i + 1, token); } }
   function cleanup() { clearTimeout(giveUp); clearInterval(kick); window.removeEventListener("message", onMsg); }
   var lastState = null;
   function onMsg(e) {
@@ -121,8 +138,7 @@ function htPlay(keys, i, token) {
   }
   window.addEventListener("message", onMsg);
   giveUp = setTimeout(function () { if (!shown) next(L("YouTube no respondió: el navegador o una extensión (p. ej. Brave Shields) pudo bloquear el vídeo incrustado.", "YouTube didn't respond: the browser or an extension (e.g. Brave Shields) may have blocked the embedded video.")); }, HT_START_MS + 7000);
-  f.onload = function () {
-    try { f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "https://www.youtube-nocookie.com"); } catch (e) { }
+  function armStart() {
     // A 1 s se da la orden de reproducir, oculto (se repite cada 0,7 s hasta que YouTube confirme que reproduce).
     var startIn = Math.max(0, heroShownAt + HT_PLAY_MS - Date.now());
     setTimeout(function () {
@@ -132,11 +148,21 @@ function htPlay(keys, i, token) {
       clearTimeout(giveUp);
       giveUp = setTimeout(function () { if (!shown) next(L("El tráiler no arrancó (el navegador pudo bloquear la reproducción automática).", "The trailer didn't start (the browser may have blocked autoplay).")); }, 4000);
     }, startIn);
-  };
+  }
   htWrapGen++;
-  $heroVideoWrap.innerHTML = "";
   $heroVideoWrap.dataset.key = key;
   htFit();
+  if (reuse) {                                                                       // mismo reproductor: solo se cambia el vídeo (en pausa, en silencio) y se arranca igual
+    htPostTo(f, "mute"); htPostTo(f, "cueVideoById", [key]);
+    armStart();
+    return;
+  }
+  f.onload = function () {
+    htFrameReady = true;
+    try { f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "https://www.youtube-nocookie.com"); } catch (e) { }
+    armStart();
+  };
+  $heroVideoWrap.innerHTML = "";
   $heroVideoWrap.appendChild(f);
 }
 function htReveal(f, key, token, post) {
@@ -186,8 +212,7 @@ function htReveal(f, key, token, post) {
   htPauseTimer = setTimeout(function () {
     if (token !== htToken) return;
     ramp(70, 0, 850);                                                                   // fundido de salida suave
-    setTimeout(function () { if (token === htToken) post("pauseVideo"); }, 850);
-    setTimeout(function () { if (token === htToken) htStop(); }, 1000);                 // destruye el iframe y los temporizadores del tráiler
+    setTimeout(function () { if (token === htToken) htStop(true); }, 900);              // se oculta y DESPUÉS se pausa (sin el ícono «II» de YouTube a la vista); el reproductor se reutiliza
   }, untilPause);
   var t0 = Date.now();
   htWatch = setInterval(function () {                                          // condiciones para seguir sonando
@@ -196,7 +221,8 @@ function htReveal(f, key, token, post) {
   }, 1500);
 }
 function htSchedule(m) {
-  htStop();
+  if (typeof TC_TRAILERS !== "undefined" && !TC_TRAILERS) { htStop(); return; }   // tráileres desactivados (config.js): ni se pide la lista de vídeos a TMDB
+  htStop(true);                                                                       // cambio de título: se conserva el reproductor
   if (!m || m.isUpcoming) return;
   var why = htWhyNot();
   if (why || document.hidden) {

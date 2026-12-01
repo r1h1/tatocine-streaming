@@ -340,9 +340,9 @@ async function main() {
     await page.evaluate(() => closeQr());
     await page.evaluate(() => openPlayer(603, "movie", "Matrix", null, null, null));
     await page.waitForSelector("#player-view iframe", { timeout: 10000 });
-    await page.click("#server-btn-1");
-    await page.waitForFunction(() => document.querySelector("#server-btn-1").classList.contains("active"));
-    ok(await page.evaluate(() => (activePlayerFrame.src || "").includes("videoapi")), "no cambió de servidor");
+    await page.click("#server-switcher .server-btn >> nth=1");                                   // el 2.º botón visible (VIM no se ve en la web)
+    await page.waitForFunction(() => document.querySelectorAll("#server-switcher .server-btn")[1].classList.contains("active"));
+    ok(await page.evaluate(() => (activePlayerFrame.src || "").includes("unlimplay")), "no cambió de servidor");      // 2.º visible en la web = OP4 unlimplay (orden 30 nov)
     await page.evaluate(() => closePlayer());
   });
 
@@ -352,7 +352,7 @@ async function main() {
     const t = await page.evaluate(() => window.__chg);
     return t.slice(1).map((x, i) => x - t[i]);
   }
-  for (const [name, withTrailer, expected] of [["sin tráiler cada título dura 10 s", false, 10000], ["con tráiler cada título dura 27,8 s (1,8 + 20 + 6)", true, 27800]]) {
+  for (const [name, withTrailer, expected] of [["sin tráiler cada título dura 10 s", false, 10000]]   /* 1 dic 2026: sin tráileres (TC_TRAILERS = false) */) {
     await test("portada: " + name, async (page, ctx) => {
       await ctx.addInitScript(() => { try { localStorage.setItem("tatoHeroTrailer", "on"); } catch (e) { } });
       await page.route("**/api.themoviedb.org/3/**/videos**", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ results: withTrailer ? [{ site: "YouTube", key: "PhgY8cOJiQA", type: "Trailer", official: true, iso_639_1: "es" }] : [] }) }));
@@ -406,19 +406,18 @@ async function main() {
     ok(await page.locator("#rows-container .card").count() > 5, "el resto de la portada no cargó");
   });
 
-  await test("portada: el tráiler se precarga pero no se ve antes del segundo 2, y aparece solo (sin pasar el ratón)", async (page, ctx) => {
-    await ctx.addInitScript(() => { try { localStorage.setItem("tatoHeroTrailer", "on"); } catch (e) { } });
-    await page.route("**/api.themoviedb.org/3/**/videos**", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ results: [{ site: "YouTube", key: "PhgY8cOJiQA", type: "Trailer", official: true, iso_639_1: "es" }] }) }));
+  await test("portada SIN tráileres (1 dic 2026): ningún reproductor de YouTube, cada título cambia solo, sin botón «Tráiler» en la ficha ni opción en Ajustes", async (page) => {
     await enter(page);
-    await page.waitForFunction(() => currentHeroMedia && heroMoviesList.length >= 2);
-    await page.evaluate(() => setHero(heroMoviesList[1]));                       // título nuevo: el reloj de 2 s empieza ahora
-    const t0 = Date.now();
-    await page.waitForSelector("#hero-video-wrap iframe", { state: "attached", timeout: 1800 });          // se precarga antes del segundo 2
-    eq(await page.evaluate(() => document.getElementById("hero-video-wrap").classList.contains("active")), false, "el tráiler se vio antes del segundo 2:");
-    await page.waitForFunction(() => document.getElementById("hero-video-wrap").classList.contains("active"), null, { timeout: 9000 }).catch(() => {});   // y luego aparece solo
-    ok(Date.now() - t0 >= 0, "");
+    eq(await page.evaluate(() => typeof TC_TRAILERS !== "undefined" && TC_TRAILERS), false, "los tráileres debían estar desactivados:");
+    await page.waitForFunction(() => currentHeroMedia && heroMoviesList.length >= 2, null, { timeout: 20000 });
+    const t0 = await page.evaluate(() => currentHeroMedia.id);
+    await page.waitForFunction((t0) => currentHeroMedia && currentHeroMedia.id !== t0, t0, { timeout: 16000 });
+    eq(await page.locator('iframe[src*="youtube"]').count(), 0, "se creó un reproductor de YouTube:");
+    eq(await page.locator('#hero-trailer-sub').count(), 0, "sigue la opción «Tráiler en portada» en Ajustes:");
+    await page.evaluate(() => openDetails(603, "movie")); await page.waitForSelector("#details-real-content", { state: "visible", timeout: 20000 });
+    ok(await page.evaluate(() => { const b = document.getElementById("details-trailer-btn"); return !b || getComputedStyle(b).display === "none"; }), "la ficha muestra el botón «Tráiler»");
+    await page.evaluate(() => closeDetails());
   });
-
   await test("portada: en Automático el tráiler sale aunque el sistema pida «reducir animaciones» (el interruptor propio de la app sí lo apaga)", async (page, ctx) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.route("**/api.themoviedb.org/3/**/videos**", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ results: [{ site: "YouTube", key: "PhgY8cOJiQA", type: "Trailer", official: true, iso_639_1: "es" }] }) }));
@@ -428,18 +427,6 @@ async function main() {
     eq(await page.evaluate(() => htWhyNot()), "", "motivo para no reproducir con el sistema en «reducir animaciones»:");
     await page.evaluate(() => toggleReduceMotion());
     ok((await page.evaluate(() => htWhyNot())).includes("Reducir movimiento"), "el interruptor de la app no apagó el tráiler");
-  });
-
-  await test("portada: si YouTube está bloqueado, no se queda en silencio: aviso con el motivo", async (page, ctx) => {
-    await ctx.addInitScript(() => { try { localStorage.setItem("tatoHeroTrailer", "on"); } catch (e) { } });
-    await page.route("**/api.themoviedb.org/3/**/videos**", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ results: [{ site: "YouTube", key: "PhgY8cOJiQA", type: "Trailer", official: true, iso_639_1: "es" }] }) }));
-    await page.route("**/*youtube-nocookie.com/**", (r) => r.abort());
-    await enter(page);
-    await page.waitForFunction(() => currentHeroMedia && heroMoviesList.length >= 2);
-    await page.evaluate(() => setHero(heroMoviesList[1]));
-    await page.waitForFunction(() => /YouTube/.test(htStatus), null, { timeout: 14000 });
-    ok(await page.locator(".toast").filter({ hasText: "Tráiler de la portada" }).count() > 0, "no hubo aviso con el motivo");
-    eq(await page.evaluate(() => document.body.classList.contains("hero-trailer-on")), false, "se mostró un vídeo roto:");
   });
 
   await test("buscador: el micrófono queda centrado dentro de su botón y de la barra", async (page) => {
@@ -946,8 +933,10 @@ async function main() {
   });
   await test("Servidores: los 5 (OP1–OP5, sin ENG1) tienen URL https válida por ID de TMDB (película y serie), no se repiten y cada botón del reproductor carga su iframe con allowfullscreen y sandbox SIN ventanas emergentes (cero anuncios)", async (page) => {
     await enter(page);
-    const info = await page.evaluate(() => SERVERS.map((s) => ({ name: s.name, movie: s.url(550, "movie"), tv: s.url(1399, "tv", 2, 5) })));
-    eq(info.map((x) => x.name).join(","), "OP1,OP2,OP3,OP4,OP5", "servidores y orden:");
+    // 30 nov 2026: orden del mejor al peor (OP1, VIM, OP4, OP2, OP3, OP5). VIM (vimeos) no va por ID de TMDB: solo en la app de TV (puente nativo)
+    eq(await page.evaluate(() => SERVERS.map((s) => s.name).join(",")), "OP1,VIM,OP4,OP2,OP3,OP5", "servidores y orden:");
+    eq(await page.evaluate(() => serverAvail(SERVERS.find((s) => s.name === "VIM"), "movie")), false, "vimeos NO debe ofrecerse en la web:");
+    const info = await page.evaluate(() => SERVERS.map((s, i) => ({ i, name: s.name, movie: s.url(550, "movie"), tv: s.url(1399, "tv", 2, 5), vim: !!s.resolve })).filter((x) => !x.vim));
     const hosts = new Set();
     for (const x of info) {
       for (const u of [x.movie, x.tv]) { const w = new URL(u); eq(w.protocol, "https:", x.name + " debe ser https:"); ok(w.pathname.includes("550") || w.pathname.includes("1399"), x.name + " no lleva el ID de TMDB: " + u); }
@@ -957,9 +946,9 @@ async function main() {
     ok(info.find((x) => x.name === "OP2").movie.startsWith("https://videoapi.la/e/movie/550") && info.find((x) => x.name === "OP1").movie === "https://api.moviemaster.lat/e/movie/550?color=000000&lang=LAT&autoplay=1" && /videoapp\.zip/.test(info.find((x) => x.name === "OP3").movie) && /unlimplay/.test(info.find((x) => x.name === "OP4").movie) && info.find((x) => x.name === "OP5").movie === "https://facilitoplay.com/e/pelicula/550", "orden ESP1 moviemaster (latino), ESP2 videoapi, ESP3 tukiplay, ESP4 unlimplay, ESP5 facilitoplay: " + JSON.stringify(info));
     await page.evaluate(() => openPlayer(550, "movie", "Fight Club")); await page.waitForSelector("#server-switcher .server-btn", { timeout: 8000 });
     const names = await page.evaluate(() => [...document.querySelectorAll("#server-switcher .server-btn")].map((b) => b.textContent.trim()));
-    ok(info.every((x) => names.some((n) => n.includes(x.name))), "faltan botones de servidor: " + JSON.stringify(names));
+    eq(names.join(","), "OP1,OP2,OP3,OP4,OP5", "botones visibles (etiqueta por posición):");
     for (const x of info) {
-      await page.evaluate((n) => { [...document.querySelectorAll("#server-switcher .server-btn")].find((b) => b.textContent.includes(n)).click(); }, x.name); await page.waitForTimeout(250);
+      await page.click("#server-btn-" + x.i); await page.waitForTimeout(250);
       const f = await page.evaluate(() => { const i = document.querySelector("#player-view iframe"); return i ? { src: i.src, fs: i.allowFullscreen, allow: i.getAttribute("allow"), sb: i.getAttribute("sandbox") } : null; });
       ok(f && f.src === x.movie && f.fs && /fullscreen/.test(f.allow), x.name + ": iframe incorrecto " + JSON.stringify(f));
       ok(f.sb && /allow-scripts/.test(f.sb) && !/allow-popups|allow-top-navigation/.test(f.sb), x.name + ": el iframe debe ir con sandbox sin ventanas emergentes: " + f.sb);

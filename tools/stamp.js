@@ -68,7 +68,11 @@ if (require.main === module) {
   const after = plan();                                                     // el hash de qr-transfer cambió: se recalcula todo
   if (diskIndex !== after.index) fs.writeFileSync(path.join(ROOT, "index.html"), after.index);
   const final = plan();
-  fs.writeFileSync(path.join(ROOT, "build.json"), JSON.stringify({ version: final.version, fp: require("./fp.js").fingerprint(final.index) }) + "\n");
+  // 30 nov 2026: build.json lleva también las NOTAS de esta versión (de TC_RELEASE_NOTES): la ventana de actualización de la versión VIEJA
+  // las lee de aquí (antes mostraba sus propias notas, las de la versión anterior)
+  let notes = null;
+  try { const m = /var TC_RELEASE_NOTES = (\{[\s\S]*?\n\});/.exec(read("js/ui/update-modal.js").toString("utf8")); if (m) notes = new Function("return " + m[1])(); } catch (e) { notes = null; }
+  fs.writeFileSync(path.join(ROOT, "build.json"), JSON.stringify(Object.assign({ version: final.version, fp: require("./fp.js").fingerprint(final.index) }, notes ? { notes } : {})) + "\n");
   if (cur === final.version) { console.log("ya estaba al día: " + cur); process.exit(0); }
   fs.writeFileSync(swPath, sw.replace(/^const VERSION = ".*";$/m, 'const VERSION = "' + final.version + '";'));
   console.log("versión: " + cur + " → " + final.version);

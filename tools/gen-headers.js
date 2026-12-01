@@ -19,7 +19,9 @@ const SECURITY = [
   ["X-Content-Type-Options", "nosniff"], ["Referrer-Policy", "strict-origin-when-cross-origin"],
   ["Permissions-Policy", "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()"],
   ["X-Frame-Options", "SAMEORIGIN"], ["Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload"],
-  ["Content-Security-Policy", CSP], ["Cross-Origin-Opener-Policy", "same-origin-allow-popups"]
+  ["Content-Security-Policy", CSP], ["Cross-Origin-Opener-Policy", "same-origin-allow-popups"],
+  // 30 nov 2026: pide a los robots de IA no usar el contenido para entrenar (además de robots.txt y el Firewall/Bot Protection de Vercel)
+  ["X-Robots-Tag", "noai, noimageai"]
 ];
 const NOCACHE = "no-cache", IMMUTABLE = "public, max-age=31536000, immutable", SHORT = "public, max-age=3600";
 // { p: ruta Netlify, v: ruta Vercel, h: cabeceras }

@@ -308,9 +308,29 @@
         u = s.url(currentMedia.id, currentMedia.type);
         saveContinueWatching(currentMedia);
       }
+      if (s.resolve) {                                                                           // VIM: primero hay que encontrar el reproductor
+        var lv = document.createElement("div"); lv.className = "player-loading"; lv.textContent = "Buscando en " + serverLabel(s.name) + "...";
+        $playerView.appendChild(lv);
+        var tok = playEmbed._tok = {}, med = currentMedia;
+        s.resolve(med).then(function (url) {
+          if (playEmbed._tok !== tok || currentMedia !== med || !$modal.classList.contains("open")) return;
+          lv.remove(); mountFrame(s, url);
+          if (typeof armPlayerWatchdog === "function") armPlayerWatchdog(i);
+        }).catch(function () {
+          if (playEmbed._tok !== tok || currentMedia !== med || !$modal.classList.contains("open")) return;
+          lv.textContent = serverLabel(s.name) + " no tiene este título.";
+          var next = typeof nextServerIndex === "function" ? nextServerIndex() : -1;
+          if (next >= 0) { showToast(serverLabel(s.name) + " no tiene este título; probando " + serverLabel(SERVERS[next].name) + "…"); if (typeof fb !== "undefined") fb.auto = true; playEmbed(next, document.getElementById("server-btn-" + next)); }
+        });
+        return;
+      }
+      playEmbed._tok = null;
+      mountFrame(s, u);
+    }
+    function mountFrame(s, u) {
       var l = document.createElement("div");
       l.className = "player-loading";
-      l.textContent = "Conectando con " + s.name + "...";
+      l.textContent = "Conectando con " + serverLabel(s.name) + "...";
       var f = document.createElement("iframe");
       try { if (window.TatoNative && TatoNative.playerUrl) TatoNative.playerUrl(window.__tcNT || "", u); } catch (eN) { }   // APK de TV: sin animaciones dentro del reproductor
       f.src = u;
@@ -359,6 +379,7 @@
       prepareSimilarQueue(currentMedia);
       $serverSwitcher.innerHTML = SERVERS.map(function (s, x) {
         if (s.adultAds && typeof isKidProfile === "function" && isKidProfile()) return "";      // perfiles infantiles: sin el servidor con anuncios para adultos
+        if (!serverAvail(s, t)) return "";                                                       // VIM: solo en la app de TV y solo películas
         var isPref = s.name === preferredServer ? "preferred" : "";
         return (
           '<button class="server-btn ' +
@@ -369,7 +390,7 @@
           x +
           '">' +
           s.icon +
-          s.name +
+          serverLabel(s.name, t) +
           "</button>"
         );
       }).join("");
@@ -377,7 +398,8 @@
         return s.name === preferredServer;
       });
       var startIdx = preferredIdx >= 0 ? preferredIdx : 0;
-      if (SERVERS[startIdx] && SERVERS[startIdx].adultAds && typeof isKidProfile === "function" && isKidProfile()) startIdx = 0;   // perfil infantil: nunca empieza en OP5 (aunque fuera el preferido o el recordado)
+      if (SERVERS[startIdx] && SERVERS[startIdx].adultAds && typeof isKidProfile === "function" && isKidProfile()) startIdx = 0;
+      if (!serverAvail(SERVERS[startIdx], t)) startIdx = 0;                                       // el preferido no aplica aquí (VIM en la web o en una serie)   // perfil infantil: nunca empieza en OP5 (aunque fuera el preferido o el recordado)
       if (t === "tv") {
         $tvControls.classList.add("active");
         fetchTMDB("/tv/" + i)

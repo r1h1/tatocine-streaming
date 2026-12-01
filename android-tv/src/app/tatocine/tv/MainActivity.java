@@ -315,7 +315,10 @@ public class MainActivity extends Activity {
             // sirven publicidad (nunca el video, el audio ni los subtítulos de los reproductores)
             "agl003.com", "adnxs.com", "pubmatic.com", "rubiconproject.com", "openx.net", "criteo.com", "criteo.net", "amazon-adsystem.com",
             "adform.net", "smartadserver.com", "spotxchange.com", "springserve.com", "vidoomy.com", "33across.com", "galaksion.com",
-            "onclickperformance.com", "adskeeper.com", "realsrv.com", "trafficjunky.net", "pushwhy.com", "richpush.co", "notix.io"
+            "onclickperformance.com", "adskeeper.com", "realsrv.com", "trafficjunky.net", "pushwhy.com", "richpush.co", "notix.io",
+            // 30 nov 2026: anuncio previo de vimeos (OP2/VIM): red de video adangle, su CDN del «preroll_ru» (red agl) y el registro de impresiones.
+            // El video de la película viene de vimeos.net / vimeos.zip: esos NO se bloquean
+            "adangle.online", "b5c1d2e8c9982e3b965a27ac72ru7284cc.com", "onelink.me"
     };
 
     static boolean blocked(Uri u) {
@@ -510,6 +513,19 @@ public class MainActivity extends Activity {
         public void voiceStop(String t) {
             if (!ok(t)) return;
             runOnUiThread(new Runnable() { @Override public void run() { stopVoice(); } });
+        }
+
+        /** VIM (vimeos, 30 nov 2026): busca la película en hackstore.is y devuelve su reproductor de vimeos a window.__tcHsDone(id, url).
+         *  Solo la página principal (token). Corre en otro hilo: nunca traba la interfaz. */
+        @android.webkit.JavascriptInterface
+        public void hsVimeos(String t, final int id, final String json) {
+            if (!ok(t) || json == null || json.length() > 4000) return;
+            new Thread(new Runnable() { @Override public void run() {
+                String u = "";
+                try { u = Vimeos.find(new org.json.JSONObject(json)); } catch (Throwable e) { u = ""; }
+                final String js = "window.__tcHsDone&&window.__tcHsDone(" + id + "," + org.json.JSONObject.quote(u == null ? "" : u) + ");";
+                runOnUiThread(new Runnable() { @Override public void run() { try { web.evaluateJavascript(js, null); } catch (Throwable e) { } } });
+            } }, "tc-vimeos").start();
         }
 
         @android.webkit.JavascriptInterface
@@ -960,5 +976,89 @@ public class MainActivity extends Activity {
             web.destroy();
         }
         super.onDestroy();
+    }
+
+    /** hackstore.is → vimeos. La página de cada película tiene botones «vimeos / videoapp» con data-player-src="/play.php?u=…": u es la dirección del
+     *  reproductor escondida en capas de base64 + rot13 (una capa de base64 y luego rot13→base64 hasta llegar a «https://»). */
+    static final class Vimeos {
+        static final String UA = "Mozilla/5.0 (Linux; Android 11; TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
+        static final java.util.regex.Pattern BTN = java.util.regex.Pattern.compile("data-player-src=\"(/play\\.php\\?u=[^\"&]+)[^\"]*\"[^>]*>\\s*([^<]{0,40})");
+        static final java.util.regex.Pattern LINK = java.util.regex.Pattern.compile("https://hackstore\\.is/peliculas/([a-z0-9-]+)/");
+        static final java.util.regex.Pattern OK = java.util.regex.Pattern.compile("^https://(www\\.)?vimeos\\.net/embed-[a-z0-9]+\\.html$", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+        static String find(org.json.JSONObject q) throws Exception {
+            String year = q.optString("year", "");
+            org.json.JSONArray ts = q.optJSONArray("titles");
+            java.util.List<String> slugs = new java.util.ArrayList<>();
+            if (ts != null) for (int i = 0; i < ts.length() && i < 3; i++) {
+                String sl = slug(ts.optString(i, ""));
+                if (sl.isEmpty()) continue;
+                if (!year.isEmpty() && !slugs.contains(sl + "-" + year)) slugs.add(sl + "-" + year);
+                if (!slugs.contains(sl)) slugs.add(sl);
+            }
+            // 1) dirección directa: /peliculas/<título>-<año>/ (así nombra hackstore sus páginas)
+            for (String sl : slugs) { String u = fromPage("https://hackstore.is/peliculas/" + sl + "/"); if (u != null) return u; }
+            // 2) buscador de hackstore con el título: primer resultado de película que lleve el año
+            if (ts != null && ts.length() > 0) {
+                String html = get("https://hackstore.is/?s=" + java.net.URLEncoder.encode(ts.optString(0, ""), "UTF-8"));
+                if (html != null) {
+                    java.util.regex.Matcher m = LINK.matcher(html); java.util.List<String> found = new java.util.ArrayList<>();
+                    while (m.find() && found.size() < 8) if (!found.contains(m.group(1))) found.add(m.group(1));
+                    for (String f : found) if (year.isEmpty() || f.endsWith("-" + year)) { String u = fromPage("https://hackstore.is/peliculas/" + f + "/"); if (u != null) return u; }
+                }
+            }
+            return "";
+        }
+
+        static String fromPage(String url) {
+            String html = get(url); if (html == null) return null;
+            java.util.regex.Matcher m = BTN.matcher(html);
+            while (m.find()) {
+                if (!m.group(2).toLowerCase(java.util.Locale.ROOT).contains("vimeos")) continue;
+                String u = decode(m.group(1).substring("/play.php?u=".length()));
+                if (u != null && OK.matcher(u).matches()) return u;
+            }
+            return null;
+        }
+
+        static String decode(String enc) {
+            try {
+                String s = new String(android.util.Base64.decode(java.net.URLDecoder.decode(enc, "UTF-8"), android.util.Base64.DEFAULT), "UTF-8");
+                for (int i = 0; i < 5 && !s.startsWith("https://"); i++) s = new String(android.util.Base64.decode(rot13(s), android.util.Base64.DEFAULT), "UTF-8");
+                return s.startsWith("https://") ? s.trim() : null;
+            } catch (Throwable e) { return null; }
+        }
+
+        static String rot13(String s) {
+            StringBuilder b = new StringBuilder(s.length());
+            for (char c : s.toCharArray()) {
+                if (c >= 'a' && c <= 'z') c = (char) ('a' + (c - 'a' + 13) % 26);
+                else if (c >= 'A' && c <= 'Z') c = (char) ('A' + (c - 'A' + 13) % 26);
+                b.append(c);
+            }
+            return b.toString();
+        }
+
+        /** «Spider-Man: Un nuevo día» → «spider-man-un-nuevo-dia» (como los enlaces de WordPress) */
+        static String slug(String t) {
+            String s = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(java.util.Locale.ROOT);
+            s = s.replace("&", " y ").replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
+            return s.length() > 90 ? s.substring(0, 90) : s;
+        }
+
+        static String get(String url) {
+            java.net.HttpURLConnection c = null;
+            try {
+                c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                c.setConnectTimeout(6000); c.setReadTimeout(8000); c.setInstanceFollowRedirects(true);
+                c.setRequestProperty("User-Agent", UA); c.setRequestProperty("Accept", "text/html");
+                if (c.getResponseCode() != 200) return null;
+                java.io.InputStream in = c.getInputStream(); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[16384]; int n, total = 0;
+                while ((n = in.read(buf)) > 0 && total < 2_000_000) { out.write(buf, 0, n); total += n; }
+                in.close();
+                return out.toString("UTF-8");
+            } catch (Throwable e) { return null; } finally { if (c != null) c.disconnect(); }
+        }
     }
 }
