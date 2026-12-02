@@ -71,6 +71,7 @@ var BK_SANITIZERS = {
       m.lang = typeof x.lang === "string" && /^[a-z]{2,3}$/.test(x.lang) ? x.lang : "";
       m.runtime = bkNum(x.runtime, 0, 1000, 0);
       m.cat = ["movie", "tv", "anime", "doc"].includes(x.cat) ? x.cat : "";
+      if (bkObj(x.mon)) { m.mon = {}; Object.keys(x.mon).filter(function (k) { return /^\d{4}-\d{2}$/.test(k); }).slice(-24).forEach(function (k) { m.mon[k] = bkNum(x.mon[k], 0, 1e8, 0); }); }
       return m;
     }).filter(Boolean) };
   },

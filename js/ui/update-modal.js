@@ -9,14 +9,14 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
-    "Se añaden nuevos servidores y se optimiza código.",
-    "Se implementa Firewall, bloqueo de bots artificiales, bots de IA y se agregan analíticas de mejora del producto.",
-    "Se quitan los tráileres para evitar la saturación de los servicios."
+    "Nuevo resumen «Tu mes en TatoCine» y mensaje de Navidad y Año Nuevo.",
+    "Aviso cuando tu red está inestable y bloqueo de anuncios de casinos.",
+    "Portada solo con títulos disponibles y mejor rendimiento en TVs y navegadores antiguos."
   ],
   en: [
-    "New servers added and code optimized.",
-    "Firewall, artificial-bot and AI-bot blocking added, plus product-improvement analytics.",
-    "Trailers removed to avoid overloading the services."
+    "New “Your month in TatoCine” recap and a Christmas and New Year message.",
+    "Warning when your network is unstable, and casino ads blocked.",
+    "Home banner shows only available titles; better performance on older TVs and browsers."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;
@@ -76,7 +76,7 @@ function tcRunningFp() {
 var tcRunFp = tcRunningFp(), tcLastVersionCheck = 0;
 /** Pregunta (sin caché) cuál es la última versión publicada; si no es la que se está ejecutando, muestra la ventana obligatoria. Sin red no hace nada. */
 function tcCheckForUpdate(force) {
-  if (tcUpdateOpen || !window.fetch || (!force && Date.now() - tcLastVersionCheck < 5 * 60 * 1000)) return;
+  if (tcUpdateOpen || !window.fetch || (!force && Date.now() - tcLastVersionCheck < 30 * 60 * 1000)) return;   // como mucho cada 30 min (menos peticiones a Vercel)
   tcLastVersionCheck = Date.now();
   fetch("build.json?_=" + Date.now(), { cache: "no-store", credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     if (d && typeof d.fp === "string" && /^[0-9a-f]{8}$/.test(d.fp) && d.fp !== tcRunFp) tcShowUpdate(tcForceUpdate);
@@ -108,5 +108,5 @@ function tcForceUpdate() {
   setTimeout(hard, 7000);
 }
 window.addEventListener("load", function () { setTimeout(function () { tcCheckForUpdate(true); }, 1500); });                         // al abrir la app
-document.addEventListener("visibilitychange", function () { if (!document.hidden) tcCheckForUpdate(false); });                       // al volver a ella (como mucho cada 5 min)
-setInterval(function () { tcCheckForUpdate(false); }, 60 * 60 * 1000);                                                              // y cada hora con la app abierta
+document.addEventListener("visibilitychange", function () { if (!document.hidden) tcCheckForUpdate(false); });                       // al volver a ella (como mucho cada 30 min)
+setInterval(function () { if (!document.hidden) tcCheckForUpdate(false); }, 3 * 60 * 60 * 1000);                                   // y cada 3 h con la app abierta y a la vista

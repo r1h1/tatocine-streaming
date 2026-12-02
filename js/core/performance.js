@@ -11,7 +11,7 @@
     var slowNet = !!netInfo.saveData || /(^|-)(2g|3g)$/.test(netInfo.effectiveType || "");
     var lowDevice = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
       (navigator.deviceMemory && navigator.deviceMemory <= 4 && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4 && /Android|Mobile/i.test(navigator.userAgent || ""));      // gama baja: poca memoria o pocos núcleos (móviles de 4 GB y 4 núcleos incluidos)
-    var LITE_FX = LITE_PREF === "on" || (LITE_PREF === "auto" && (IS_TV || slowNet || lowDevice));
+    var LITE_FX = LITE_PREF === "on" || (LITE_PREF === "auto" && (IS_TV || slowNet || lowDevice || (typeof TC_BROWSER !== "undefined" && TC_BROWSER.old)));   // navegadores viejos (Chromium < 80): modo ligero
     var LITE_DATA = LITE_PREF === "on" || (LITE_PREF === "auto" && slowNet);
     if (LITE_FX) document.body.classList.add("lite");
     IMG_BG = "https://image.tmdb.org/t/p/w780";            // 780 px basta para la portada en todos los equipos (la imagen se comprime ~55 % frente a 1280)

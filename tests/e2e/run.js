@@ -352,7 +352,7 @@ async function main() {
     const t = await page.evaluate(() => window.__chg);
     return t.slice(1).map((x, i) => x - t[i]);
   }
-  for (const [name, withTrailer, expected] of [["sin tráiler cada título dura 10 s", false, 10000]]   /* 1 dic 2026: sin tráileres (TC_TRAILERS = false) */) {
+  for (const [name, withTrailer, expected] of [["sin tráiler cada título dura 12 s", false, 12000]]   /* 1 dic 2026: sin tráileres (TC_TRAILERS = false) */) {
     await test("portada: " + name, async (page, ctx) => {
       await ctx.addInitScript(() => { try { localStorage.setItem("tatoHeroTrailer", "on"); } catch (e) { } });
       await page.route("**/api.themoviedb.org/3/**/videos**", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ results: withTrailer ? [{ site: "YouTube", key: "PhgY8cOJiQA", type: "Trailer", official: true, iso_639_1: "es" }] : [] }) }));
@@ -626,10 +626,11 @@ async function main() {
       if (!localStorage.getItem("__s")) { localStorage.setItem("__s", "1"); const items = [it(603, "Matrix", 7800, [28, 878]), it(27205, "Origen", 6000, [28, 878])]; localStorage.setItem("tatoProfile_main_tatoLocalAnalyticsV1", JSON.stringify({ items })); localStorage.setItem("tatoLocalAnalyticsV1", JSON.stringify({ items })); }
     });
     await enter(page); await page.waitForTimeout(8500);
-    const r = await page.evaluate(() => ({ open: document.getElementById("tc-qr-overlay").classList.contains("open"), title: document.getElementById("tc-qr-title").textContent, mark: localStorage.getItem("tatoMonthlyWrappedShown_main"), share: !!document.querySelector('#tc-qr-overlay [data-w="share"]') }));
-    ok(r.open && r.title === "Tu mes en películas" && /^\d{4}-\d{2}$/.test(r.mark) && r.share, "el resumen mensual no apareció: " + JSON.stringify(r));
-    await page.evaluate(() => { closeQr(); monthlyWrappedCheck(); }); await page.waitForTimeout(700);
-    ok(!(await page.evaluate(() => document.getElementById("tc-qr-overlay").classList.contains("open"))), "volvió a salir el mismo mes");
+    // 5.37: pantalla completa «Tu mes en TatoCine» (#tcw) con varias tarjetas y «Compartir»
+    const r = await page.evaluate(() => { const w = document.getElementById("tcw"); return { open: !!w, title: w ? w.querySelector(".tcw-title").textContent : "", mark: localStorage.getItem("tatoMonthlyWrappedShown_main"), share: !!document.getElementById("tcw-one"), slides: w ? w.querySelectorAll(".tcw-slide").length : 0 }; });
+    ok(r.open && r.title === "Tu mes en TatoCine" && /^\d{4}-\d{2}$/.test(r.mark) && r.share && r.slides >= 4, "el resumen mensual no apareció: " + JSON.stringify(r));
+    await page.evaluate(() => { tcwClose(); monthlyWrappedCheck(); }); await page.waitForTimeout(700);
+    ok(!(await page.evaluate(() => !!document.getElementById("tcw"))), "volvió a salir el mismo mes");
   });
   await test("Zona segura de la PWA: con 47 px de barra de estado, la X del reproductor, la ficha y Ajustes quedan debajo", async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -1446,8 +1447,8 @@ async function main() {
     const t = await page.evaluate(() => [...document.querySelectorAll("#rows-container .fav-toolbar > *")].filter((e) => e.textContent.trim()).map((e) => e.textContent.trim()));
     const i = t.findIndex((x) => /Nueva lista/.test(x)); eq(t[i + 1], "Comparte tus vistas", "botón después de «+ Nueva lista»: " + JSON.stringify(t));
     ok(await page.locator("#rows-container .fav-share").count() === 0, "sigue existiendo el bloque antiguo .fav-share");
-    await page.click("#rows-container .mi-mes"); await page.waitForSelector("#tc-qr-overlay.open", { timeout: 5000 });
-    eq(await page.locator("#tc-qr-title").innerText(), "Tu mes en películas", "ventana abierta:");
+    await page.click("#rows-container .mi-mes"); await page.waitForSelector("#tcw", { timeout: 5000 });
+    eq(await page.locator("#tcw .tcw-title").innerText(), "Tu mes en TatoCine", "ventana abierta:");
   });
   await test("Mi cine no ofrece «Compartir tu mes» al perfil Niño", async (page, ctx) => {
     await ctx.addInitScript(() => { try { if (!localStorage.getItem("__k")) { localStorage.setItem("__k", "1"); localStorage.setItem("tatoProfilesV1", JSON.stringify([{ id: "main", name: "Mi perfil" }, { id: "kid1", name: "Peque", kind: "kid" }])); } } catch (e) { } });

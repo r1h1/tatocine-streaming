@@ -318,14 +318,21 @@ public class MainActivity extends Activity {
             "onclickperformance.com", "adskeeper.com", "realsrv.com", "trafficjunky.net", "pushwhy.com", "richpush.co", "notix.io",
             // 30 nov 2026: anuncio previo de vimeos (OP2/VIM): red de video adangle, su CDN del «preroll_ru» (red agl) y el registro de impresiones.
             // El video de la película viene de vimeos.net / vimeos.zip: esos NO se bloquean
-            "adangle.online", "b5c1d2e8c9982e3b965a27ac72ru7284cc.com", "onelink.me"
+            "adangle.online", "b5c1d2e8c9982e3b965a27ac72ru7284cc.com", "onelink.me",
+            // 2 dic 2026: anuncio de casino («1xbet») en OP1 con «Mexicali»: el reproductor pidió reichelcormier.bid y v.quickcore.fun (el video de
+            // la película de OP1 viene de latgw.fun / api-encrypted.moviemaster.lat / tiktokcdn: esos NO se tocan)
+            "reichelcormier.bid", "quickcore.fun", "1xbet.com", "1xbet.mobi", "1x-bet.com", "melbet.com", "mostbet.com", "betwinner.com", "1win.pro",
+            "pin-up.casino", "pinup.casino", "stake.com", "linebet.com", "22bet.com", "bc.game"
     };
+    /** Palabras de casas de apuestas/casinos en el nombre del dominio (cambian de dominio a diario: 1xbet-xx.com, 1xbetxxx.top…). */
+    static final String[] BLOCK_WORDS = { "1xbet", "1x-bet", "xbet-", "melbet", "mostbet", "betwinner", "pin-up", "pinup", "casino", "linebet", "22bet", "1win." };
 
     static boolean blocked(Uri u) {
         String h = u == null ? null : u.getHost();
         if (h == null) return false;
         h = h.toLowerCase(java.util.Locale.ROOT);
         for (String b : BLOCK) if (h.equals(b) || h.endsWith("." + b)) return true;
+        for (String w : BLOCK_WORDS) if (h.contains(w)) return true;
         return false;
     }
 

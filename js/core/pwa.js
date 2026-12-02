@@ -49,7 +49,7 @@
               if (w) w.addEventListener("statechange", function () { if (w.state === "installed") offerUpdate(reg); });
             });
             reg.update();
-            setInterval(function () { reg.update().catch(function () { }); }, 60 * 60 * 1000);                          // busca versiones nuevas cada hora
+            setInterval(function () { if (!document.hidden) reg.update().catch(function () { }); }, 6 * 60 * 60 * 1000);   // busca versiones nuevas cada 6 h y solo a la vista (menos peticiones a Vercel)
             var lastSwCheck = Date.now();
             document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - lastSwCheck > 30 * 60 * 1000) { lastSwCheck = Date.now(); reg.update().catch(function () { }); } });   // como mucho cada 30 min
           }).catch(function () { });

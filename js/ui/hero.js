@@ -227,10 +227,11 @@
     function heroReady() { document.body.classList.add("hero-ready"); }
     function setHero(m) {
       if (!m) return;
+      if (m.isUpcoming && heroMoviesList.length && heroMoviesList.indexOf(m) < 0 && !heroMoviesList[0].isUpcoming) m = heroMoviesList[0];   // sin «Próximamente» en la portada
 
       var request = ++heroRequestId, heroPainted = false, heroDetails = null;   // si los detalles llegan ANTES del cambio de texto (caché), se guardan y se pintan con él
       heroShownAt = Date.now();
-      heroPlan(HERO_DWELL);          // cada título dura 10 s; si tiene tráiler, hero-trailer.js lo amplía a 20 s
+      heroPlan(HERO_DWELL);          // cada título dura 12 s; si tiene tráiler, hero-trailer.js lo amplía a 20 s
       setHeroLoading(false);
 
       currentHeroMedia = m;
@@ -384,8 +385,8 @@
       if (n && n.bg) { var i = new Image(); i.src = n.bg.startsWith("http") ? n.bg : IMG_BG + n.bg; }   // la imagen ya está lista al llegar su turno
     }
     // Rotación de la portada: UN temporizador por título (no un intervalo global), así cada título dura lo mismo aunque
-    // se salte con los puntos, se vuelva de otra pestaña o se espere al selector de perfiles: 10 s (sin tráiler) o 1,8 + 20 + 6 s (con tráiler).
-    var HERO_DWELL = 10000, heroShownAt = 0, heroCarouselOn = false;
+    // se salte con los puntos, se vuelva de otra pestaña o se espere al selector de perfiles: 12 s (sin tráiler) o 1,8 + 20 + 6 s (con tráiler).
+    var HERO_DWELL = 12000, heroShownAt = 0, heroCarouselOn = false;   // 12 s por título (pedido del dueño, 2 dic 2026)
     function heroBlocked() {
       var picker = document.getElementById("tc-profile-overlay");
       return document.hidden || isSearching || heroSectionIsEmpty() || (picker && picker.classList.contains("open")) || document.body.style.overflow === "hidden" ||
@@ -405,7 +406,10 @@
       setTimeout(heroPreloadNext, 1500);
     }
     function startHeroCarousel(m) {
-      heroMoviesList = (m || []).slice(0, 10);          // Top 10 de la semana
+      // 2 dic 2026 (pedido del dueño): en la portada solo lo que YA se puede ver; los «Próximamente» (aún sin estreno) no salen.
+      // Si una búsqueda solo trae estrenos futuros, se muestran igual (si no, la portada quedaría vacía).
+      var ready = (m || []).filter(function (x) { return x && !x.isUpcoming; });
+      heroMoviesList = (ready.length ? ready : (m || [])).slice(0, 10);          // Top 10 de la semana
       currentHeroIndex = 0;
       clearTimeout(heroInterval);
       renderHeroDots();

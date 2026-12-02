@@ -97,6 +97,7 @@
   <link rel="stylesheet" href="css/24-drawer.css?v=9f8a14b6" />
   <link rel="stylesheet" href="css/25-no-motion.css?v=2613993c" />
   <link rel="stylesheet" href="css/26-player.css?v=101ef2f9" />
+  <link rel="stylesheet" href="css/27-avisos.css?v=b7bf1802" />
   <script type="application/ld+json" id="site-structured-data">
 {
   "@context": "https://schema.org",
@@ -159,6 +160,14 @@
 </head>
 
 <body>
+  <!-- JavaScript desactivado: TatoCine no puede funcionar sin él (lo ve solo quien lo tiene apagado) -->
+  <noscript>
+    <div class="tc-noscript">
+      <strong>Tienes JavaScript desactivado</strong>
+      <span>TatoCine necesita JavaScript para mostrar el catálogo y reproducir. Actívalo en la configuración de tu navegador y vuelve a cargar la página.</span>
+      <span lang="en">JavaScript is disabled. TatoCine needs it to work: enable it in your browser settings and reload.</span>
+    </div>
+  </noscript>
   <div id="tc-splash" role="status" aria-label="Cargando TatoCine"><div class="tc-splash-bg" id="tc-splash-bg"></div><div class="tc-splash-center"><div class="tc-splash-logo"><img src="icons/palomera/icon-128.png" width="80" height="80" alt="" decoding="async" fetchpriority="high"></div><div class="tc-splash-name">TatoCine</div></div></div>
   <script src="js/ui/splash.js?v=cf7beb69"></script>
   <div class="modal tc-menu" id="mobile-menu">
@@ -836,6 +845,19 @@
     </section>
   </div>
 
+  <!-- Saludo de fiestas: 24 dic «¡Feliz Navidad!» y 31 dic «¡Feliz Año Nuevo!», una vez al año (js/ui/holiday.js) -->
+  <div class="tc-profile-create-overlay" id="tc-holiday-overlay" role="dialog" aria-modal="true" aria-labelledby="tc-holiday-title" aria-describedby="tc-holiday-text" aria-hidden="true">
+    <section class="tc-profile-create-dialog tc-holiday">
+      <span class="tc-holiday-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l1.8 3.9 4.2.5-3.1 2.9.8 4.2L12 11.4 8.3 13.5l.8-4.2L6 6.4l4.2-.5z"/><path d="M12 14v8M8 22h8"/></svg></span>
+      <h3 id="tc-holiday-title">¡Feliz Navidad!</h3>
+      <p class="tc-holiday-text" id="tc-holiday-text"></p>
+      <p class="tc-holiday-sign" id="tc-holiday-sign"></p>
+      <div class="tc-profile-create-actions">
+        <button class="tc-profile-create-btn" id="tc-holiday-go" type="button" data-act="holiday-ok">¡Gracias!</button>
+      </div>
+    </section>
+  </div>
+
   <!-- Restablecer a cero: confirmación -->
   <div class="tc-profile-create-overlay" id="tc-reset-overlay" role="alertdialog" aria-modal="true" aria-labelledby="tc-reset-title" aria-hidden="true">
     <section class="tc-profile-create-dialog">
@@ -1049,6 +1071,11 @@
   </div>
 
   <div class="toast-container" id="toast-container"></div>
+  <!-- Medidor de red: aviso si la conexión es muy lenta o inestable (js/core/net-quality.js) -->
+  <div class="tc-net-banner" id="tc-net-banner" role="status" aria-live="polite" aria-hidden="true">
+    <span class="tc-net-dot" aria-hidden="true"></span><span class="tc-net-text">Tu red es muy inestable: TatoCine puede presentar fallas o tardar en cargar.</span>
+    <button type="button" aria-label="Cerrar aviso">✕</button>
+  </div>
   <div class="offline-banner" id="offline-banner" style="
         position: fixed;
         bottom: 0;
@@ -1067,14 +1094,14 @@
   </div>
 
 
-    <script defer src="js/core/vercel-insights.js?v=7b5aac2c"></script>
+    <script defer src="js/core/vercel-insights.js?v=d089d205"></script>
     <script defer src="config.js"></script>
   <script defer src="js/core/config.js?v=eb35a793"></script>
   <script defer src="js/core/storage.js?v=ad784e87"></script>
   <script defer src="js/core/extend.js?v=6cfcf5d1"></script>
   <script defer src="js/core/actions.js?v=7d8d4bcc"></script>
   <script defer src="js/core/handlers.js?v=931eac9b"></script>
-  <script defer src="js/core/env.js?v=b3428f0f"></script>
+  <script defer src="js/core/env.js?v=04482065"></script>
   <script defer src="js/core/fold.js?v=e0bfae7a"></script>
   <script defer src="js/core/errors.js?v=302fb3d7"></script>
   <script defer src="js/core/input-guard.js?v=35f2f82b"></script>
@@ -1084,7 +1111,7 @@
   <script defer src="js/core/state.js?v=16580616"></script>
   <script defer src="js/core/ui-utils.js?v=ba78508e"></script>
   <script defer src="js/ui/command-palette.js?v=3e7e6fbd"></script>
-  <script defer src="js/core/tmdb.js?v=a9bd7bc7"></script>
+  <script defer src="js/core/tmdb.js?v=9d6f06d6"></script>
   <script defer src="js/data/profile-backdrops.js?v=3d962c01"></script>
   <script defer src="js/profiles/profile-backdrop.js?v=3ba001e8"></script>
   <script defer src="js/features/analytics.js?v=50f84ee8"></script>
@@ -1095,7 +1122,7 @@
   <script defer src="js/player/servers.js?v=a8247489"></script>
   <script defer src="js/features/share.js?v=ea471e80"></script>
   <script defer src="js/ui/cards.js?v=3130a77b"></script>
-  <script defer src="js/ui/hero.js?v=fbd26e45"></script>
+  <script defer src="js/ui/hero.js?v=2c78e5d9"></script>
   <script defer src="js/core/seo.js?v=f9d19c94"></script>
   <script defer src="js/ui/details.js?v=a6abc3cc"></script>
   <script defer src="js/ui/filters.js?v=9d82f692"></script>
@@ -1108,16 +1135,16 @@
   <script defer src="js/features/kids.js?v=7bde180d"></script>
   <script defer src="js/i18n/i18n.js?v=3443952c"></script>
   <script defer src="js/core/storage-maintenance.js?v=feab3020"></script>
-  <script defer src="js/features/watch-tracking.js?v=2327c686"></script>
+  <script defer src="js/features/watch-tracking.js?v=87732d1c"></script>
   <script defer src="js/features/recommendations.js?v=f1074b62"></script>
-  <script defer src="js/features/favorites-lists.js?v=bfe9e109"></script>
+  <script defer src="js/features/favorites-lists.js?v=ab98ec6c"></script>
   <script defer src="js/features/stats.js?v=297a730e"></script>
   <script defer src="js/features/brands.js?v=f9e755be"></script>
   <script defer src="js/features/recent-searches.js?v=6b00e62f"></script>
   <script defer src="js/profiles/profile-switch.js?v=70615535"></script>
   <script defer src="js/features/pwa-install.js?v=ffef29e1"></script>
   <script defer src="js/ui/tv-navigation.js?v=ecb28ee4"></script>
-  <script defer src="js/core/pwa.js?v=0add20d8"></script>
+  <script defer src="js/core/pwa.js?v=4fcb210e"></script>
   <script defer src="js/features/details-favorite.js?v=a551f4c7"></script>
   <script defer src="js/features/watched.js?v=e76bfa59"></script>
   <script defer src="js/features/details-extras.js?v=b21b12cf"></script>
@@ -1129,7 +1156,7 @@
   <script defer src="js/features/streak.js?v=ad30a2a1"></script>
   <script defer src="js/features/new-episodes.js?v=fa00bb34"></script>
   <script defer src="js/features/qr-payload.js?v=a832cae1"></script>
-  <script defer src="js/features/backup-sanitize.js?v=0c432a88"></script>
+  <script defer src="js/features/backup-sanitize.js?v=0ce0f31f"></script>
   <script defer src="js/features/import-target.js?v=b71cdfd6"></script>
   <script defer src="js/features/backup-crypto.js?v=68895b7c"></script>
   <script defer src="js/features/backup.js?v=1de9889c"></script>
@@ -1139,13 +1166,15 @@
   <script defer src="js/features/watch-later.js?v=c8200e0d"></script>
   <script defer src="js/features/calendar.js?v=6ac3cb5c"></script>
   <script defer src="js/features/release-alerts.js?v=3a2af5bd"></script>
-  <script defer src="js/features/wrapped.js?v=ae0de85c"></script>
+  <script defer src="js/features/wrapped.js?v=080f21b3"></script>
   <script defer src="js/features/couple-picker.js?v=b16e2f21"></script>
   <script defer src="js/features/marathon.js?v=e578025f"></script>
   <script defer src="js/ui/scroll-lock.js?v=8eb3d583"></script>
   <script defer src="js/features/details-sagas.js?v=0a1462d1"></script>
   <script defer src="js/features/legal-hub.js?v=a73ccdbb"></script>
-  <script defer src="js/ui/update-modal.js?v=bd1324ee"></script>
+  <script defer src="js/ui/update-modal.js?v=d1bc8db6"></script>
+  <script defer src="js/core/net-quality.js?v=278d4470"></script>
+  <script defer src="js/ui/holiday.js?v=b62bcaa8"></script>
   <script defer src="js/ui/menu-drawer.js?v=e4821cec"></script>
   <script defer src="js/ui/welcome.js?v=54537677"></script>
   <script defer src="js/i18n/i18n-extra.js?v=82d473c3"></script>
@@ -1162,7 +1191,7 @@
   <script defer src="js/ui/accessibility-prefs.js?v=65c6644b"></script>
   <script defer src="js/features/voice-search.js?v=a79937cb"></script>
   <script defer src="js/ui/onboarding.js?v=b228fc35"></script>
-  <script defer src="js/core/performance.js?v=453b5b09"></script>
+  <script defer src="js/core/performance.js?v=7670f4dc"></script>
   <script defer src="js/core/refresh-rate.js?v=eafff583"></script>
   <script defer src="js/core/diagnostics.js?v=4f9d2b3b"></script>
   <script defer src="js/core/data-guard.js?v=e7f88fce"></script>

@@ -144,6 +144,7 @@ function fetchTMDB(e, q) {
             tmdbPending.delete(key);
             TMDB_STATS.errors++;
             window.tcLastApiError = { status: err && err.status || 0, timeout: !!(err && err.name === "AbortError"), at: Date.now() };
+            if (!(err && err.status >= 400 && err.status < 500) && typeof tcNetFail === "function") tcNetFail();   // red lenta/caída (no un 404): medidor de red
             reject(err);
           },
         );

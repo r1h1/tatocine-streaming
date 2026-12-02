@@ -12,9 +12,14 @@
     if (!/\.vercel\.app$/i.test(location.hostname) || location.protocol !== "https:") return;
     var probe = document.createElement("script");
     if (!("noModule" in probe) || typeof window.fetch !== "function" || typeof window.Promise !== "function") return;
-    ["/_vercel/insights/script.js", "/_vercel/speed-insights/script.js"].forEach(function (src) {
+    // 2 dic 2026 (bajar consumo del plan Hobby): Speed Insights solo en 1 de cada 10 sesiones (la muestra basta para ver el rendimiento real)
+    // y con data-sample-rate; Web Analytics en todas (para contar visitas). Cada sesión decide una vez (sessionStorage).
+    var sp = null; try { sp = sessionStorage.getItem("tcSpeedSample"); if (sp === null) { sp = Math.random() < 0.1 ? "1" : "0"; sessionStorage.setItem("tcSpeedSample", sp); } } catch (e) { sp = "0"; }
+    var list = ["/_vercel/insights/script.js"]; if (sp === "1") list.push("/_vercel/speed-insights/script.js");
+    list.forEach(function (src) {
       var s = document.createElement("script");
       s.defer = true; s.src = src;
+      if (src.indexOf("speed") >= 0) s.setAttribute("data-sample-rate", "0.5");
       (document.head || document.documentElement).appendChild(s);
     });
   } catch (e) { }

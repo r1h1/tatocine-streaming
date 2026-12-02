@@ -14,6 +14,18 @@
     if (IS_TV) document.body.classList.add("tv-mode");
     if (IS_STANDALONE) document.body.classList.add("standalone");
 
+    // ---- Navegador (2 dic 2026): se detecta UNA vez y se marca en <html> para que CSS y JS usen el camino más barato en cada uno ----
+    //  tc-br-chromium / tc-br-safari / tc-br-firefox  ·  tc-br-old = Chromium < 80 (TVs 2018–2019, WebView viejos: menos efectos, sin desenfoques)
+    var TC_BROWSER = (function () {
+      var ua = navigator.userAgent || "", m;
+      var r = { engine: "other", major: 0, old: false };
+      if ((m = /(?:Chrome|Chromium|CriOS)\/(\d+)/.exec(ua))) { r.engine = "chromium"; r.major = +m[1]; r.old = r.major < 80; }
+      else if ((m = /Firefox\/(\d+)/.exec(ua))) { r.engine = "firefox"; r.major = +m[1]; r.old = r.major < 78; }
+      else if (/Safari\//.test(ua) && (m = /Version\/(\d+)/.exec(ua))) { r.engine = "safari"; r.major = +m[1]; r.old = r.major < 14; }
+      try { var h = document.documentElement.classList; h.add("tc-br-" + r.engine); if (r.old) h.add("tc-br-old"); } catch (e) { }
+      return r;
+    })();
+
     // ---- Consola: aviso para evitar engaños (self-XSS) ----
     (function consoleWarning() {
       try {

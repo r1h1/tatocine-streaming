@@ -137,6 +137,11 @@
       }
       it.secs = (it.secs || 0) + 5;
       it.lastPlayedAt = Date.now();
+      // minutos por MES (2 dic 2026, para «Tu mes en TatoCine»): { "2026-12": segundos }; se guardan los últimos 24 meses
+      var dn = new Date(), mk = dn.getFullYear() + "-" + (dn.getMonth() < 9 ? "0" : "") + (dn.getMonth() + 1);
+      if (!it.mon || typeof it.mon !== "object") it.mon = {};
+      it.mon[mk] = (it.mon[mk] || 0) + 5;
+      var mks = Object.keys(it.mon); if (mks.length > 24) { mks.sort(); delete it.mon[mks[0]]; }
       if (!watch.exact) watch.epSecs += 5;
       if (total) setContinuePct(Math.max(1, Math.min(99, Math.round(watch.epSecs / total * 100))));
       if (!watch.counted && total && watch.epSecs >= total * 0.8) markCompleted();
