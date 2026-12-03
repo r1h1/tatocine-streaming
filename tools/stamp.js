@@ -38,7 +38,7 @@ function plan() {
   const index = versionHtml(read("index.html").toString("utf8"), hash);
   const files = walk(ROOT, []).map((p) => path.relative(ROOT, p).split(path.sep).join("/")).filter((r) => {
     if (r === "sw.js") return true;
-    if (r === "icons/inspiration.jpeg") return false;                      // fuente de los iconos: no se publica
+    if (r === "icons/inspiration.jpeg" || r === "icons/palomera-src.png") return false;                     // fuente de los iconos: no se publica
     if (!r.includes("/")) return INCLUDE_ROOT.has(r);
     return /^(css|js|icons)\//.test(r);
   }).sort();

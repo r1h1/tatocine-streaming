@@ -29,7 +29,7 @@ for (const [name, script] of [["stamp", "stamp.js"], ["gen-headers", "gen-header
 // 2) copia limpia
 fs.rmSync(SITE, { recursive: true, force: true }); fs.mkdirSync(SITE, { recursive: true });
 const ROOT_FILES = ["index.html", "offline.html", "404.html", "500.html", "manifest.webmanifest", "config.js", "sw.js", "build.json", "_headers", "netlify.toml", "vercel.json", "robots.txt", "sitemap.xml", "llms.txt", "llm.txt", "LICENSE"];
-const DIRS = ["css", "js", "icons"], SKIP = new Set(["icons/inspiration.jpeg"]);
+const DIRS = ["css", "js", "icons"], SKIP = new Set(["icons/inspiration.jpeg", "icons/palomera-src.png"]);
 function copy(rel) { const from = path.join(ROOT, rel), to = path.join(SITE, rel); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); }
 function walk(dir) { return fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((f) => { const rel = dir + "/" + f.name; return f.isDirectory() ? walk(rel) : [rel]; }); }
 ROOT_FILES.forEach((f) => { if (fs.existsSync(path.join(ROOT, f))) copy(f); });

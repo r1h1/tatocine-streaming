@@ -1,5 +1,5 @@
 /**
- * Iconos de la app (palomera): todos los que piden el manifiesto, index.html y sw.js existen, están en icons/palomera/ (URLs nuevas: los iconos se sirven con caché
+ * Iconos de la app (palomera): todos los que piden el manifiesto, index.html y sw.js existen, están en icons/palomera2/ (URLs nuevas: los iconos se sirven con caché
  * «immutable» de 1 año, así que con la URL vieja un teléfono seguía mostrando el icono anterior del «play») y miden lo que declaran. Ejecutar: node tests/icons.test.js
  */
 const fs = require("node:fs"), path = require("node:path");
@@ -15,7 +15,7 @@ const refs = [];
 (read("sw.js").match(/"icons\/[^"]+\.png"/g) || []).forEach((s) => refs.push([s.slice(1, -1), null]));
 refs.forEach(([src, sizes]) => {
   if (!src || /^icons\/(icon|maskable|favicon)-\d+\.png$|^icons\/apple-touch-icon\.png$/.test(src)) return bad.push("icono con la URL vieja (caché del icono anterior): " + src);
-  if (!/^icons\/(palomera\/|splash\.jpg)/.test(src)) return bad.push("icono fuera de icons/palomera/: " + src);
+  if (!/^icons\/(palomera2\/|splash\.jpg)/.test(src)) return bad.push("icono fuera de icons/palomera2/: " + src);
   if (!fs.existsSync(path.join(ROOT, src))) return bad.push("no existe: " + src);
   const s = /\.png$/.test(src) && pngSize(src);
   if (s && s[0] !== s[1]) bad.push("no es cuadrado: " + src + " " + s.join("×"));
@@ -23,4 +23,4 @@ refs.forEach(([src, sizes]) => {
 });
 if (/os\.path\.join\(root, "icons", "icon-512\.png"\)/.test(read("android-tv/make-icons.py"))) bad.push("la APK toma el icono de la ruta vieja");
 if (bad.length) { console.error("✗ iconos:\n  " + bad.join("\n  ")); process.exit(1); }
-console.log("✓ iconos: " + refs.length + " referencias, todas en icons/palomera/ y con el tamaño declarado");
+console.log("✓ iconos: " + refs.length + " referencias, todas en icons/palomera2/ y con el tamaño declarado");
