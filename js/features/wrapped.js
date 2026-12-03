@@ -4,7 +4,8 @@
  * Apple Music Replay. Varias tarjetas que se deslizan: tu mes (minutos, títulos, terminados, géneros), tus títulos top con su
  * póster, tu título n.º 1, tus géneros, el tiempo que viste y un resumen compacto. Selector de AÑO y MES (arranca en el mes
  * actual) y «Compartir» (la tarjeta que se ve) o «Compartir todas». Imágenes 1080×1920 PNG (historias de Instagram, sin pérdida).
- * SOLO EN LA WEB/PWA: en la app de TV (APK) no se ofrece (allí solo la ven los dueños).
+ * Web/PWA y, desde 5.39, también la app de TV (APK) y los navegadores de TV: allí se maneja con el control (← → cambian de tarjeta,
+ *  ↑ lleva a los selectores de año y mes, Atrás cierra) y no hay «Compartir» (solo ver). El resumen automático al empezar el mes sigue solo en la web/PWA.
  * Datos: los locales del perfil (nada se sube). Desde 5.37 cada título guarda sus segundos POR MES (`mon`); para meses anteriores
  * se usa el criterio de antes: el título cuenta en el mes de su última reproducción.
  *  · Acceso: Estadísticas → «Tu mes en TatoCine» o Ctrl+K.
@@ -13,6 +14,7 @@
  */
 var WRAP_MARK = "tatoMonthlyWrappedShown_";
 var TCW_WEB = !/TatoCine(TV|App)\//.test(navigator.userAgent || "");
+var TCW_TV = !TCW_WEB || (typeof IS_TV !== "undefined" && IS_TV);          /* 5.39: modo control remoto (sin compartir) */
 function wrapKey(y, m) { return y + "-" + (m < 9 ? "0" : "") + (m + 1); }
 function wrapLabel(y, m) {
   var t = wrapKey(y, m);
@@ -222,13 +224,15 @@ function tcwRender(s, d) {
 }
 
 /* ---------- pantalla completa ---------- */
-var tcwEl = null, tcwState = { list: [], d: null, i: 0, urls: [], io: null };
+var tcwReturn = null, tcwEl = null, tcwState = { list: [], d: null, i: 0, urls: [], io: null };
 function tcwClose() {
   if (!tcwEl) return;
   if (tcwState.io) tcwState.io.disconnect();
   tcwState.urls.forEach(function (u) { URL.revokeObjectURL(u); }); tcwState.urls = [];
   tcwEl.parentNode.removeChild(tcwEl); tcwEl = null;
   document.documentElement.classList.remove("tcw-open");
+  var r = tcwReturn; tcwReturn = null;
+  if (r && document.contains(r) && r.focus) try { r.focus({ preventScroll: true }); } catch (e) { }
 }
 function tcwMonthsWithData() {
   var out = {}, now = new Date();
@@ -247,10 +251,13 @@ function openWrapped(y, m) {
   var have = tcwMonthsWithData(), now = new Date();
   var years = {}; Object.keys(have).forEach(function (k) { years[k.slice(0, 4)] = 1; });
   var yl = Object.keys(years).sort().reverse();
-  tcwEl = document.createElement("div"); tcwEl.id = "tcw"; tcwEl.setAttribute("role", "dialog"); tcwEl.setAttribute("aria-modal", "true"); tcwEl.setAttribute("aria-label", L("Tu mes en TatoCine", "Your month in TatoCine"));
+  tcwReturn = document.activeElement;
+  tcwEl = document.createElement("div"); tcwEl.id = "tcw"; if (TCW_TV) tcwEl.className = "tcw-tv"; tcwEl.setAttribute("role", "dialog"); tcwEl.setAttribute("aria-modal", "true"); tcwEl.setAttribute("aria-label", L("Tu mes en TatoCine", "Your month in TatoCine"));
   tcwEl.innerHTML = '<div class="tcw-top"><button type="button" class="tcw-back" aria-label="' + L("Cerrar", "Close") + '"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>' +
     '<b class="tcw-title">' + L("Tu mes en TatoCine", "Your month in TatoCine") + '</b><div class="tcw-sels"><select id="tcw-year" aria-label="' + L("Año", "Year") + '">' + yl.map(function (v) { return '<option value="' + v + '">' + v + "</option>"; }).join("") + '</select>' +
-    '<select id="tcw-month" aria-label="' + L("Mes", "Month") + '"></select></div></div><div class="tcw-pager" id="tcw-pager"></div><div class="tcw-dots" id="tcw-dots"></div>' +
+    '<select id="tcw-month" aria-label="' + L("Mes", "Month") + '"></select></div></div><div class="tcw-pager" id="tcw-pager"' + (TCW_TV ? ' tabindex="0"' : '') + '></div><div class="tcw-dots" id="tcw-dots"></div>' +
+    (TCW_TV ? '<div class="tcw-hint">' + L("◀ ▶ cambia de tarjeta · ▲ año y mes · Atrás para salir", "◀ ▶ change card · ▲ year and month · Back to exit") + "</div>" : "") +
+    '' +
     '<div class="tcw-acts"><button type="button" class="tc-profile-cancel-btn" id="tcw-all">' + L("Compartir todas", "Share all") + '</button><button type="button" class="tc-profile-create-btn" id="tcw-one">' + L("Compartir", "Share") + "</button></div>";
   document.body.appendChild(tcwEl); document.documentElement.classList.add("tcw-open");
   var ySel = tcwEl.querySelector("#tcw-year"), mSel = tcwEl.querySelector("#tcw-month");
@@ -269,6 +276,7 @@ function openWrapped(y, m) {
   var pager = tcwEl.querySelector("#tcw-pager");
   pager.addEventListener("scroll", function () { var i = Math.round(pager.scrollLeft / Math.max(1, pager.clientWidth)); if (i !== tcwState.i) { tcwState.i = i; tcwDots(); } }, { passive: true });
   tcwLoad(Number(ySel.value), Number(mSel.value));
+  if (TCW_TV) setTimeout(function () { if (tcwEl) pager.focus({ preventScroll: true }); }, 60);
 }
 function tcwDots() { var el = tcwEl && tcwEl.querySelector("#tcw-dots"); if (el) el.innerHTML = tcwState.list.map(function (s, i) { return '<i class="' + (i === tcwState.i ? "on" : "") + '"></i>'; }).join(""); }
 function tcwLoad(y, m) {
@@ -308,7 +316,34 @@ function tcwShare(all, btn) {
     showToast(L("Tu navegador no permite compartir imágenes: se guardaron. Súbelas a Instagram desde tu galería.", "Your browser can't share images: they were saved. Upload them to Instagram from your gallery."));
   }).catch(function () { showToast(L("No se pudo compartir", "Could not share")); }).then(function () { btn.disabled = false; btn.textContent = label; });
 }
-document.addEventListener("keydown", function (e) { if (tcwEl && e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); tcwClose(); } }, true);
+/** Ir a la tarjeta i (control remoto / teclado). */
+function tcwGo(i) {
+  var pager = tcwEl && tcwEl.querySelector("#tcw-pager"); if (!pager || !tcwState.list.length) return;
+  i = Math.max(0, Math.min(tcwState.list.length - 1, i));
+  tcwState.i = i; tcwDots();
+  pager.scrollLeft = i * pager.clientWidth;
+}
+/* Teclado y control: Atrás/Escape cierra; ← → cambian de tarjeta; ↑ va a los selectores; ↓ vuelve a las tarjetas. En la TV el foco nunca se escapa
+   a la ventana de Estadísticas que queda detrás (tv-navigation.js no conoce esta capa: por eso se atiende aquí, antes que nadie). */
+document.addEventListener("keydown", function (e) {
+  if (!tcwEl) return;
+  var k = e.key, ae = document.activeElement, inSel = ae && ae.tagName === "SELECT" && tcwEl.contains(ae);
+  var back = k === "Escape" || k === "BrowserBack" || k === "GoBack" || e.keyCode === 4 || e.keyCode === 461 || e.keyCode === 10009 || (k === "Backspace" && !inSel);
+  if (back) { e.preventDefault(); e.stopImmediatePropagation(); tcwClose(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+  var pager = tcwEl.querySelector("#tcw-pager"), top = [].slice.call(tcwEl.querySelectorAll(".tcw-back, #tcw-year, #tcw-month"));
+  var inTop = top.indexOf(ae) >= 0, inActs = ae && ae.closest && ae.closest(".tcw-acts");
+  if (k === "ArrowLeft" || k === "ArrowRight") {
+    if (inTop) { if (!TCW_TV && inSel) return; var j = top.indexOf(ae) + (k === "ArrowRight" ? 1 : -1); if (top[j]) top[j].focus(); }
+    else if (inActs) return;
+    else tcwGo(tcwState.i + (k === "ArrowRight" ? 1 : -1));
+    e.preventDefault(); e.stopImmediatePropagation(); return;
+  }
+  if (!TCW_TV) return;                                                   /* en la web ↑ ↓ y Tab funcionan como siempre */
+  if (k === "ArrowUp") { if (!inTop) (top[2] || top[0]).focus(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (k === "ArrowDown") { if (inTop || ae === tcwEl || !tcwEl.contains(ae)) pager.focus({ preventScroll: true }); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (k === "Tab") { e.preventDefault(); e.stopImmediatePropagation(); pager.focus({ preventScroll: true }); }
+}, true);
 registerAction("open-wrapped", function () { openWrapped(); });
 
 /* ---------- Resumen automático al empezar el mes (el del mes recién terminado), una vez por perfil y mes. Solo web/PWA. ---------- */
@@ -327,10 +362,12 @@ function monthlyWrappedCheck() {
     openWrapped(pm[0], pm[1]);
   } catch (e) { }
 }
-if (TCW_WEB) {
+if (TCW_WEB) {                                                          /* resumen automático: solo web/PWA */
   setTimeout(monthlyWrappedCheck, 6000);
   setInterval(monthlyWrappedCheck, 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(monthlyWrappedCheck, 800); });
+}
+{                                                                       /* 5.39: botón en Estadísticas y comando también en la TV */
   decorate("openStats", function (original) {
     return function () {
       var r = original.apply(this, arguments), wrap = document.querySelector("#stats-modal .stats-wrap");

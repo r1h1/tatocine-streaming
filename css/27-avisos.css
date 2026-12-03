@@ -46,3 +46,15 @@ html.tcw-open body { overflow: hidden; }
 #tcw .tcw-empty { -webkit-flex: 0 0 100%; flex: 0 0 100%; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 32px; color: #a1a1a8; }
 #tcw .tcw-empty b { color: #f3f3f5; font-size: 22px; margin-bottom: 8px; }
 @media (min-width: 900px) { #tcw .tcw-top { max-width: 760px; margin: 0 auto; width: 100%; box-sizing: border-box; } #tcw .tcw-acts { max-width: 560px; margin: 0 auto; width: 100%; box-sizing: border-box; } }
+/* 5.39 · «Tu mes en TatoCine» en la TV (APK y navegadores de TV): solo ver, con el control. Barra arriba en una sola fila, la tarjeta ocupa el alto,
+   sin botones de compartir y con una ayuda corta abajo. El foco se ve en los selectores y en la tarjeta. */
+#tcw.tcw-tv .tcw-acts { display: none !important; }
+#tcw.tcw-tv .tcw-top { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; max-width: none; padding: 0 4vw 1.2vh; }
+#tcw.tcw-tv .tcw-title { -webkit-flex: 0 1 auto; flex: 0 1 auto; margin-right: 24px; }
+#tcw.tcw-tv .tcw-sels { width: auto; margin-top: 0; }
+#tcw.tcw-tv .tcw-back:focus, #tcw.tcw-tv .tcw-sels select:focus { outline: 3px solid #fff; outline-offset: 2px; }
+#tcw.tcw-tv .tcw-pager, #tcw.tcw-tv .tcw-pager:focus, #tcw.tcw-tv .tcw-pager:focus-visible { outline: none !important; box-shadow: none !important; border: 0 !important; }
+#tcw.tcw-tv .tcw-pager:focus .tcw-frame { box-shadow: 0 0 0 3px rgba(255, 255, 255, .9); }
+#tcw.tcw-tv .tcw-frame { max-height: none; }
+#tcw.tcw-tv .tcw-dots { padding: 1.2vh 0 .4vh; }
+#tcw .tcw-hint { text-align: center; color: #a1a1a8; font-size: 14px; padding-bottom: .6vh; }

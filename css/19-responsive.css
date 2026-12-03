@@ -574,3 +574,22 @@ body.tc-profile-screen-open .tc-profile-overlay { z-index: 100000; }
    y js/ui/scroll-lock.js pasa ese movimiento al contenido de la ventana. El relleno da espacio para desplazar aunque la página sea corta. */
 html.tc-tvweb.modal-lock, html.tc-tvweb.modal-lock body { overflow: auto !important; }
 html.tc-tvweb.modal-lock body::after { content: ""; display: block; height: 400vh; }
+
+/* ---------- Portada en celular vertical (web y PWA, 3 dic 2026, pedido del dueño): la imagen se veía cortada y descentrada porque
+   «cover» estiraba la imagen 16:9 a una caja vertical (solo se veía el centro). Ahora se muestra COMPLETA y centrada, del ancho de la
+   pantalla, entre el buscador y el título, con bordes que se funden con el fondo. En TV, escritorio y celular horizontal no cambia nada. ---------- */
+@media (max-width: 814px) and (max-aspect-ratio: 4/5) {
+  .hero .hero-bg {
+    inset: auto 0 auto 0;
+    top: calc(150px + env(safe-area-inset-top));
+    height: 56.25vw;
+    background-size: cover;
+    background-position: center center;
+    background-color: transparent;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 72%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 72%, transparent 100%);
+  }
+  body.brand-view .hero .hero-bg { top: calc(186px + env(safe-area-inset-top)); }
+  .hero .hero-gradient { background: linear-gradient(to top, #000 0%, rgba(0, 0, 0, .55) 34%, transparent 52%); }
+  .hero { background: #000; }
+}

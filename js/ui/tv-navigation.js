@@ -188,6 +188,7 @@
           return;
         }
       }
+      if (document.getElementById("tcw")) return;                                       // 5.39: «Tu mes en TatoCine» atiende sus propias teclas (js/features/wrapped.js)
       // Escape / botón Atrás del mando
       if (e.key === "Escape" || e.key === "BrowserBack" || e.key === "GoBack" || e.keyCode === 461 || e.keyCode === 10009) {
         if (closeV4Overlay()) { e.preventDefault(); e.stopImmediatePropagation(); return; }
@@ -272,6 +273,7 @@
 window.tcHandleBack = function () {
   try {
     var layer = topLayer(), menu = document.getElementById("mobile-menu");
+    if (document.getElementById("tcw")) { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return true; }   // 5.39: cierra «Tu mes»
     if (layer && layer.id === "tc-update-overlay") return true;
     if (layer && layer.id === "tc-profile-overlay" && typeof profilePickerRequired !== "undefined" && profilePickerRequired) return false;   // selector al abrir: Atrás = salir de la app (como Netflix)
     if (layer && layer.id === "disclaimer-modal" && layer.classList.contains("is-pending")) return true;
