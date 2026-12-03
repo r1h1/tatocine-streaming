@@ -962,9 +962,22 @@ public class MainActivity extends Activity {
         super.onStop();
     }
 
+    private void unmuteTv() {
+        try {
+            android.app.UiModeManager ui = (android.app.UiModeManager) getSystemService(UI_MODE_SERVICE);
+            if (ui == null || ui.getCurrentModeType() != android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) return;
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am == null) return;
+            int s = android.media.AudioManager.STREAM_MUSIC;
+            if (am.isStreamMute(s)) am.adjustStreamVolume(s, android.media.AudioManager.ADJUST_UNMUTE, 0);
+            if (am.getStreamVolume(s) == 0) am.setStreamVolume(s, Math.max(1, am.getStreamMaxVolume(s) / 5), 0);
+        } catch (Exception ignored) { }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        unmuteTv();
         web.onResume();
         hideSystemUi();
     }
