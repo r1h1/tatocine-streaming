@@ -17,8 +17,12 @@
   --btn-h: 48px;
   --modal-gap: 16px;
 }
+/* Pantallas táctiles (3 dic 2026, pedido del dueño): 5 px más arriba en todas las ventanas para librar la isla dinámica del iPhone */
+@media (pointer: coarse) {
+  :root { --sat: calc(env(safe-area-inset-top, 0px) + 5px); }
+}
 @media (display-mode: standalone) and (pointer: coarse), (display-mode: fullscreen) and (pointer: coarse), (display-mode: minimal-ui) and (pointer: coarse) {
-  :root { --sat: max(env(safe-area-inset-top, 0px), 28px); }
+  :root { --sat: calc(max(env(safe-area-inset-top, 0px), 28px) + 5px); }
 }
 
 /* ---------- Ventanas a pantalla completa: cabecera y X bajo la barra de estado ---------- */
