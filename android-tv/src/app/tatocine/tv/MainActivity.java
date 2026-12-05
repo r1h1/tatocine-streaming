@@ -980,6 +980,8 @@ public class MainActivity extends Activity {
         unmuteTv();
         web.onResume();
         hideSystemUi();
+        // La TV no debe apagarse ni poner el protector mientras TatoCine esté en pantalla (onStop quita la bandera; aquí se repone al volver)
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     @Override
