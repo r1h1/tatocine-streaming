@@ -9,14 +9,14 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
-    "Cambio visual premium.",
-    "Recomendaciones mejoradas y tus sagas.",
-    "Apps nativas en «Apps» (próximamente)."
+    "Fix: desplazamiento en televisores Samsung, LG, Fire TV y antiguos.",
+    "Fix: la búsqueda te lleva a los resultados o avisa si no hay.",
+    "«Seguir viendo» con pósters."
   ],
   en: [
-    "Premium visual refresh.",
-    "Better recommendations and your sagas.",
-    "Native apps in “Apps” (coming soon)."
+    "Fix: scrolling on Samsung, LG, Fire TV and older TVs.",
+    "Fix: search takes you to the results or tells you if there are none.",
+    "“Continue watching” with posters."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

@@ -18,6 +18,12 @@
  *   - Se rechaza todo lo que parezca una clave (32 hex, api_key, tmdb, bearer, JWT) o un enlace (http, //).
  *   - El QR que genera la app NUNCA incluye la clave de TMDB ni el PIN.
  */
+// Hotfix 7 dic 2026: `/\p{L}/u` es error de sintaxis en Chromium < 64 (TVs 2017) y tumbaba este archivo completo.
+// Se crea con new RegExp dentro de try; sin soporte, se usa una lista de letras latinas equivalente para los nombres.
+var QR_NAME_RE = (function () {
+  try { return new RegExp("^[\\p{L}\\p{N} _\\-.,'’()+!?¡¿:]+$", "u"); }
+  catch (e) { return /^[A-Za-z0-9À-ÖØ-öø-ÿĀ-ž _\-.,'’()+!?¡¿:]+$/; }
+})();
 var QR_PREFIX = "TC1.", QR_HASH_KEY = "tcimport";
 var QR_MAX_TEXT = 4000, QR_MAX_URL = 2600, QR_MAX_JSON = 60 * 1024;
 var QR_TTL_MIN = 10, QR_SKEW_MIN = 3;       // el QR caduca a los 10 min (con 3 min de margen por relojes distintos)
@@ -63,7 +69,7 @@ function qrCleanListName(name) {
   if (typeof name !== "string") return null;
   var n = name.normalize("NFC").trim().replace(/\s+/g, " ");
   if (!n || n.length > QR_NAME_MAX) return null;
-  if (!/^[\p{L}\p{N} _\-.,'’()+!?¡¿:]+$/u.test(n)) return null;
+  if (!QR_NAME_RE.test(n)) return null;
   if (/--/.test(n)) return null;
   if (/(javascript|vbscript|data)\s*:|script|onerror|onload|union\s+select|select\s.+\sfrom|insert\s+into|drop\s+(table|database)|delete\s+from|update\s.+\sset|exec(ute)?\s|content-security-policy|script-src|default-src|unsafe-inline|unsafe-eval/i.test(n)) return null;
   return n;

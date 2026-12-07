@@ -113,9 +113,15 @@
             ? m.bg
             : IMG_CARD + m.bg
           : FALLBACK_IMG;
+        // 7 dic 2026: «Seguir viendo» también con el póster oficial (vertical), igual que las demás filas
+        card.setAttribute("data-id", String(Number(m.id) || 0));
+        card.setAttribute("data-type", m.type === "tv" ? "tv" : "movie");
+        var cwPoster = typeof tcPosterOf === "function" ? tcPosterOf(m.type, m.id, m) : "";
+        if (cwPoster) { imageUrl = tcPosterURL(cwPoster, "card"); card.classList.add("has-poster"); }
 
         var img = document.createElement("img");
         img.src = imageUrl;
+        if (!cwPoster && typeof tcPosterOf === "function") img.setAttribute("data-np", "1");   // js/ui/posters.js lo cambia por el póster
         img.alt = m.title || "Contenido";
         img.loading = "lazy";
         img.decoding = "async";

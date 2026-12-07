@@ -467,35 +467,35 @@ html.tc-tv #tc-profile-create-overlay::before, body.tv-mode #tc-profile-create-o
 @media (min-width: 601px) { :root { --poster-w: clamp(140px, 18vw, 180px); --poster-gap: 14px; } }
 @media (min-width: 1025px) { :root { --poster-w: clamp(160px, 11vw, 240px); --poster-gap: 16px; } }
 html.tc-tv, body.tv-mode { --poster-w: clamp(150px, 11vw, 220px); --poster-gap: 18px; }
-.row:not(.continue-row) > .row-scroll { gap: var(--poster-gap) !important; }
-.row:not(.continue-row) .row-scroll .card, .row:not(.continue-row) .row-scroll .skeleton-card, .row-scroll .brand-tile {
+.row > .row-scroll { gap: var(--poster-gap) !important; }
+.row .row-scroll .card, .row .row-scroll .skeleton-card, .row-scroll .brand-tile {
   -webkit-flex: 0 0 var(--poster-w) !important; flex: 0 0 var(--poster-w) !important; width: var(--poster-w) !important; min-width: 0 !important; height: auto !important; aspect-ratio: 2 / 3; }
 .grid-container { grid-template-columns: repeat(auto-fill, minmax(var(--poster-w), 1fr)) !important; gap: var(--poster-gap) !important; }
 .grid-container .card { aspect-ratio: 2 / 3 !important; height: auto !important; }
-.row:not(.continue-row) .card img, .grid-container .card img { width: 100%; height: 100%; -o-object-fit: cover; object-fit: cover; object-position: center top; }
+.row .card img, .grid-container .card img { width: 100%; height: 100%; -o-object-fit: cover; object-fit: cover; object-position: center top; }
 .rows-container > .row:not(:first-child) { contain-intrinsic-size: auto calc(var(--poster-w) * 1.5 + 70px); }
 @supports not (aspect-ratio: 1) {
-  .row:not(.continue-row) .row-scroll .card, .row:not(.continue-row) .row-scroll .skeleton-card, .row-scroll .brand-tile { height: calc(var(--poster-w) * 1.5) !important; padding-top: 0 !important; }
+  .row .row-scroll .card, .row .row-scroll .skeleton-card, .row-scroll .brand-tile { height: calc(var(--poster-w) * 1.5) !important; padding-top: 0 !important; }
   .grid-container .card::before { padding-top: 150% !important; }
 }
 /* Sobre el póster: sin título, género ni compartir (el póster ya lo dice todo); nota arriba, favoritos y reproducir más pequeños */
-.row:not(.continue-row) .card .card-title, .grid-container .card .card-title, .row:not(.continue-row) .card .card-genre, .grid-container .card .card-genre,
-.row:not(.continue-row) .card .share-card-btn, .grid-container .card .share-card-btn { display: none !important; }
-.row:not(.continue-row) .card .card-overlay, .grid-container .card .card-overlay { background: linear-gradient(0deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 34%) !important; padding: 0 !important; }
-.row:not(.continue-row) .card .card-play-btn, .grid-container .card .card-play-btn { width: 34px !important; height: 34px !important; right: 8px !important; bottom: 8px !important; }
-.row:not(.continue-row) .card .save-btn, .grid-container .card .save-btn { width: 30px !important; height: 30px !important; top: 6px !important; right: 6px !important; }
-.row:not(.continue-row) .card .rating-badge, .grid-container .card .rating-badge { top: 6px !important; left: 6px !important; font-size: calc(11px * var(--ts, 1)) !important; padding: 3px 7px !important; }
-.row:not(.continue-row) .card .badge-upcoming, .grid-container .card .badge-upcoming { font-size: calc(10px * var(--ts, 1)) !important; letter-spacing: .12em !important; }
-.row:not(.continue-row) .card, .grid-container .card { border-radius: 12px !important; }
+.row .card .card-title, .grid-container .card .card-title, .row .card .card-genre, .grid-container .card .card-genre,
+.row .card .share-card-btn, .grid-container .card .share-card-btn { display: none !important; }
+.row .card .card-overlay, .grid-container .card .card-overlay { background: linear-gradient(0deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 34%) !important; padding: 0 !important; }
+.row .card .card-play-btn, .grid-container .card .card-play-btn { width: 34px !important; height: 34px !important; right: 8px !important; bottom: 8px !important; }
+.row .card .save-btn, .grid-container .card .save-btn { width: 30px !important; height: 30px !important; top: 6px !important; right: 6px !important; }
+.row .card .rating-badge, .grid-container .card .rating-badge { top: 6px !important; left: 6px !important; font-size: calc(11px * var(--ts, 1)) !important; padding: 3px 7px !important; }
+.row .card .badge-upcoming, .grid-container .card .badge-upcoming { font-size: calc(10px * var(--ts, 1)) !important; letter-spacing: .12em !important; }
+.row .card, .grid-container .card { border-radius: 12px !important; }
 /* Top 10: número grande abajo a la izquierda, sobre el póster */
-.row:not(.continue-row) .card.top-ranked { --rk: calc(var(--poster-w) * .62); }
-.row:not(.continue-row) .card.top-ranked .top10-rank-badge { left: 2px !important; bottom: 2px !important; letter-spacing: -6px; -webkit-text-stroke-width: 2px; }
-.row:not(.continue-row) .card.top-ranked .card-overlay { padding-left: 0 !important; }
+.row .card.top-ranked { --rk: calc(var(--poster-w) * .62); }
+.row .card.top-ranked .top10-rank-badge { left: 2px !important; bottom: 2px !important; letter-spacing: -6px; -webkit-text-stroke-width: 2px; }
+.row .card.top-ranked .card-overlay { padding-left: 0 !important; }
 /* Plataformas y estudios: mismo tamaño que un póster, nombre abajo */
 .row-scroll .brand-tile { border-radius: 12px !important; }
 .row-scroll .brand-tile span { font-size: calc(14px * var(--ts, 1)) !important; }
 /* TV: el enfoque crece un poco más (la tarjeta es más estrecha) */
-body.tv-mode .row:not(.continue-row) .card:focus { -webkit-transform: scale(1.07) !important; transform: scale(1.07) !important; }
+body.tv-mode .row .card:focus { -webkit-transform: scale(1.07) !important; transform: scale(1.07) !important; }
 
 /* Portada grande con el póster oficial (js/ui/hero.js · heroSetPoster) */
 @media (max-width: 760px) and (orientation: portrait) {
@@ -515,3 +515,44 @@ body.tv-mode .row:not(.continue-row) .card:focus { -webkit-transform: scale(1.07
 @media (min-width: 761px) and (max-width: 1099px) { .hero-poster { height: min(46vh, 420px); } }
 @media (max-height: 500px) and (orientation: landscape) { .hero-poster { top: calc(64px + env(safe-area-inset-top)); height: 62vh; } }
 @supports not (aspect-ratio: 1) { .hero-poster { width: calc(min(52vh, 600px) * .6667); } }
+
+/* «Seguir viendo» con póster: el texto (temporada/episodio, «Reanudar») va abajo, pequeño, sobre un degradado */
+.continue-row .continue-card .card-overlay { display: block !important; position: absolute !important; top: auto !important; left: 0 !important; right: 0 !important; bottom: 0 !important; height: auto !important; -webkit-transform: none !important; transform: none !important; padding: 28px 8px 12px !important; background: linear-gradient(0deg, rgba(0,0,0,.85) 0%, rgba(0,0,0,0) 45%) !important; }
+.continue-row .continue-card .card-title { display: block !important; font-size: calc(13px * var(--ts, 1)) !important; line-height: 1.25 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.continue-row .continue-card .card-overlay > div:not(.card-title) { font-size: calc(11px * var(--ts, 1)) !important; margin-top: 2px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.continue-row .continue-card .continue-remove-btn { width: 30px !important; height: 30px !important; top: 6px !important; right: 6px !important; }
+
+/* ═══════════════════════ 16 · HOTFIX TV VIEJAS (7 dic 2026) ═══════════════════════
+   Tizen y webOS de 2017–2020, Fire TV y WebView de Chromium < 88 no entienden clamp()/min() ni aspect-ratio (y < 84, el
+   gap en flex): las tarjetas de póster quedaban en 0×0, el control no tenía dónde enfocar y la pantalla ya no bajaba.
+   Aquí van medidas fijas en píxeles, sin variables ni funciones nuevas, para esos motores. */
+@supports not (aspect-ratio: 1 / 1) {
+  .row > .row-scroll { gap: 0 !important; }
+  .row .row-scroll .card, .row .row-scroll .skeleton-card, .row-scroll .brand-tile {
+    -webkit-box-flex: 0 !important; -webkit-flex: 0 0 132px !important; flex: 0 0 132px !important; width: 132px !important; min-width: 132px !important;
+    height: 198px !important; padding-top: 0 !important; margin: 0 10px 0 0 !important; }
+  .grid-container { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)) !important; grid-gap: 10px !important; }
+  .grid-container .card::before { padding-top: 150% !important; }
+  .rows-container > .row:not(:first-child) { contain-intrinsic-size: 300px; }
+  .row .card.top-ranked .top10-rank-badge { font-size: 80px !important; }
+  .hero-poster { display: none !important; }   /* sin aspect-ratio el póster grande no se puede medir: queda el fondo */
+}
+@supports not (aspect-ratio: 1 / 1) { @media (min-width: 601px) {
+  .row .row-scroll .card, .row .row-scroll .skeleton-card, .row-scroll .brand-tile { -webkit-flex-basis: 160px !important; flex-basis: 160px !important; width: 160px !important; min-width: 160px !important; height: 240px !important; margin-right: 14px !important; }
+  .grid-container { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) !important; }
+  .row .card.top-ranked .top10-rank-badge { font-size: 96px !important; }
+} }
+@supports not (aspect-ratio: 1 / 1) { @media (min-width: 1025px) {
+  .row .row-scroll .card, .row .row-scroll .skeleton-card, .row-scroll .brand-tile { -webkit-flex-basis: 190px !important; flex-basis: 190px !important; width: 190px !important; min-width: 190px !important; height: 285px !important; margin-right: 16px !important; }
+  .grid-container { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)) !important; }
+  .row .card.top-ranked .top10-rank-badge { font-size: 116px !important; }
+} }
+@supports not (aspect-ratio: 1 / 1) {
+  html.tc-tv .row .row-scroll .card, html.tc-tv .row .row-scroll .skeleton-card, html.tc-tv .row-scroll .brand-tile,
+  body.tv-mode .row .row-scroll .card, body.tv-mode .row .row-scroll .skeleton-card, body.tv-mode .row-scroll .brand-tile {
+    -webkit-flex-basis: 180px !important; flex-basis: 180px !important; width: 180px !important; min-width: 180px !important; height: 270px !important; margin-right: 18px !important; }
+}
+/* Navegadores sin clamp() pero con aspect-ratio (no existen en la práctica) y sin variables: mismas medidas, por si acaso */
+@supports not (width: clamp(1px, 1vw, 2px)) {
+  :root { --poster-w: 160px; --poster-gap: 14px; --card-w: 280px; --gutter: 32px; }
+}

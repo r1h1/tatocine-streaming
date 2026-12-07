@@ -14,8 +14,9 @@
       $heroVideoWrap.innerHTML = "";
       $heroVideoWrap.dataset.key = "";
       heroBgClear();
-      $heroTitle.textContent = "No encontramos resultados";
-      $heroYear.textContent = 'Búsqueda: "' + q + '"';
+      $heroTitle.textContent = L("No se encontró «" + q + "»", "Nothing found for “" + q + "”");
+      try { window.scrollTo(0, 0); } catch (e) { }
+      $heroYear.textContent = L("Sin resultados", "No results");
       $heroMeta.innerHTML = "";
       $heroDesc.textContent =
         "No encontramos películas, series o anime con ese nombre. Prueba con otro título o revisa la escritura.";
@@ -40,6 +41,22 @@
       $heroActions.style.display = "none";
       $rowsContainer.innerHTML = "";
       $loadMoreContainer.innerHTML = "";
+    }
+    /** Hotfix 7 dic 2026 («le doy buscar y se queda en el menú principal»): la búsqueda respondía tan rápido que los resultados
+     *  aparecían debajo de la portada sin que la pantalla se moviera, y parecía que no pasaba nada. Ahora se baja a la fila de
+     *  resultados, en TV se enfoca la primera tarjeta y un aviso corto dice cuántos se encontraron. */
+    function revealSearchResults(q, n) {
+      try {
+        var row = $rowsContainer.querySelector(".row");
+        if (row) {
+          var top = row.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0);
+          var nav = document.querySelector(".top-nav");
+          var off = nav && getComputedStyle(nav).position === "fixed" ? nav.offsetHeight + 8 : 12;
+          window.scrollTo(0, Math.max(0, top - off));
+          if (typeof IS_TV !== "undefined" && IS_TV) { var c = row.querySelector(".card, [tabindex]"); if (c && c.focus) c.focus(); }
+        }
+        if (typeof showToast === "function" && n) showToast(n === 1 ? L("1 resultado para «" + q + "»", "1 result for “" + q + "”") : L(n + " resultados para «" + q + "»", n + " results for “" + q + "”"));
+      } catch (e) { }
     }
     function performSearch(q) {
       q = bkText(q, 100);
@@ -96,6 +113,7 @@
               setHero(list[0]);
               renderRow('Resultados para "' + q + '"', list);
               startHeroCarousel(list);
+              revealSearchResults(q, list.length);
             } else setSearchEmptyState(q);
           };
           var finish = function (list) {

@@ -86,11 +86,15 @@ var SEARCH_INTENT = (function () {
     });
     if (unknown > 0) return null;                                                 // queda algo que no es género ni tipo: es (parte de) un título
     if (!genre && !anime) return null;                                            // «películas» o «mejores» solos no bastan
+    // Hotfix 7 dic 2026: una palabra de género SOLA («robots», «terror») también puede ser parte de un título; la página busca
+    // primero los títulos y deja el género después (antes salía «Películas de ciencia ficción» con la misma portada del inicio
+    // y parecía que la búsqueda no hacía nada).
+    var bare = !type && !best && !recent && !year && !anime;
     if (anime) { type = type || "tv"; }
     type = type || "movie";
     var gid = genre ? (type === "tv" ? genre.tv : genre.movie) : null;
     if (genre && gid == null) { type = "movie"; gid = genre.movie; }              // ese género no existe en series: se muestran películas
-    return { type: type, genre: gid, best: best, recent: recent, year: year, anime: anime, label: genre ? genre.label : ["Anime", "Anime"] };
+    return { type: type, genre: gid, best: best, recent: recent, year: year, anime: anime, bare: bare, label: genre ? genre.label : ["Anime", "Anime"] };
   }
 
   /** Parámetros de /discover para la intención */
@@ -140,16 +144,36 @@ if (typeof decorate === "function" && typeof document !== "undefined") {
         var kind = it.anime ? L("Anime", "Anime") : (it.type === "tv" ? L("Series", "Series") : L("Películas", "Movies"));
         var g = it.label[UI_LANG === "en" ? 1 : 0];
         var title = (it.best ? L("Las mejores · ", "Best · ") : it.recent ? L("Lo más nuevo · ", "Newest · ") : "") + kind + (it.genre ? (it.anime ? " · " + g : L(" de ", ": ") + g.toLowerCase()) : "") + (it.year ? " · " + it.year : "");
-        var show = function (items) {
+        var show = function (items, titles) {
           if (myId !== searchRequestId) return;
-          if (!items.length) { setSearchEmptyState(text); return; }
+          titles = titles || [];
+          if (!items.length && !titles.length) { setSearchEmptyState(text); return; }
           $rowsContainer.innerHTML = "";
+          if (titles.length) {                                                    // primero lo que se llama así
+            setHero(titles[0]);
+            renderRow(L("Resultados para «", "Results for “") + text + L("»", "”"), titles);
+            if (items.length) renderRow(L("También: ", "Also: ") + title, items);
+            startHeroCarousel(titles.slice(0, 10));
+            if (typeof revealSearchResults === "function") revealSearchResults(text, titles.length);
+            return;
+          }
           setHero(items[0]);
           renderRow(title, items);
           startHeroCarousel(items.slice(0, 10));
+          if (typeof revealSearchResults === "function") revealSearchResults(text, items.length);
+          if (it.bare && typeof showToast === "function") showToast(L("No hay títulos llamados «" + text + "»: te mostramos " + title.toLowerCase(), "No titles named “" + text + "”: showing " + title.toLowerCase()));
         };
-        if (kidsContext()) kidsFilterSearch(list).then(show).catch(function () { show([]); });
-        else show(list);
+        var withTitles = function (items) {
+          if (!it.bare) { show(items); return; }
+          fetchTMDB("/search/multi", "&include_adult=false&query=" + encodeURIComponent(text)).then(function (d) {
+            var t = ((d && d.results) || []).filter(function (r) { return (r.media_type === "movie" || r.media_type === "tv") && (r.backdrop_path || r.poster_path); })
+              .map(function (r) { return r.media_type === "tv" ? mapTvResult(r) : mapMovieResult(r); });
+            if (kidsContext()) kidsFilterSearch(t).then(function (k) { show(items, k); }).catch(function () { show(items); });
+            else show(items, t);
+          }).catch(function () { show(items); });
+        };
+        if (kidsContext()) kidsFilterSearch(list).then(withTitles).catch(function () { withTitles([]); });
+        else withTitles(list);
       }).catch(function () { if (myId === searchRequestId) setSearchErrorState(); });
     };
   });

@@ -75,6 +75,7 @@ function openPersonCredits(id, name) {
     if (acted.length) renderRow(L("Con ", "With ") + name, acted);
     if (directed.length) renderRow(L("Dirigidas por ", "Directed by ") + name, directed);
     startHeroCarousel((acted.length ? acted : directed).slice(0, 5));
+    if (typeof revealSearchResults === "function") revealSearchResults(name || "", acted.length + directed.length);
   }).catch(function () { if (my === searchRequestId) setSearchErrorState(); });
 }
 
