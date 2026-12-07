@@ -9,11 +9,13 @@
      con copia algo vieja se muestra al instante y se actualiza en segundo plano; solo si es muy vieja o no hay copia va a la red (con la copia como respaldo sin
      conexión). Ficha, reparto, vídeos, actor, géneros: fresca 24 h / válida 14 días. Tendencias y estrenos: fresca 2 h / válida 2 días. Búsquedas: fresca 6 h / válida 3 días.
    - Nunca intercepta reproductores ni YouTube. */
-const VERSION = "5.6-4742394b";
+const VERSION = "5.6-00afb542";
 const SHELL_CACHE = "tatocine-shell-" + VERSION;
 const API_CACHE = "tatocine-api-v1";
 const IMG_CACHE = "tatocine-img-v1";
 const MAX_IMG = 1200;
+const HD_CACHE = "tatocine-hd-v1";       // 5.42: portadas en 1280 px / originales (pesan 0,3–3 MB): caché propio con tope menor
+const MAX_HD = 150;
 const SHELL = ["./", "index.html", "offline.html", "404.html", "500.html", "js/core/error-page.js", "manifest.webmanifest", "config.js", "icons/palomera2/icon-128.png", "icons/palomera2/icon-192.png", "icons/palomera2/icon-512.png", "icons/splash.jpg", "icons/palomera2/maskable-192.png", "icons/palomera2/apple-touch-icon.png", "js/vendor/qrcode.js", "js/vendor/jsQR.js"];
 const MAX_API = 800;
 const H = 3600 * 1000;
@@ -59,7 +61,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      const keep = [SHELL_CACHE, API_CACHE, IMG_CACHE];
+      const keep = [SHELL_CACHE, API_CACHE, IMG_CACHE, HD_CACHE];
       const names = await caches.keys();
       await Promise.all(names.filter((n) => n.startsWith("tatocine-") && !keep.includes(n)).map((n) => caches.delete(n)));
       if (self.registration.navigationPreload) { try { await self.registration.navigationPreload.disable(); } catch (e) { } }   // sin precarga de navegación: era una petición extra por apertura
@@ -161,14 +163,18 @@ self.addEventListener("fetch", (event) => {
 
   if (url.hostname === "image.tmdb.org") {                                              // imágenes: caché primero (la URL es inmutable)
     event.respondWith((async () => {
-      const cache = await caches.open(IMG_CACHE);
+      const hd = /\/t\/p\/(original|w1280)\//.test(url.pathname), cname = hd ? HD_CACHE : IMG_CACHE;
+      const cache = await caches.open(cname);
       const hit = await cache.match(req.url);
       if (hit) return hit;
       try {
         // CORS: la copia no es «opaca» (las opacas pesan 7 MB de cuota cada una). Se reenvía el Accept del navegador: el CDN de TMDB responde WebP (≈ 30–50 % menos bytes) solo si el
         // Accept lo anuncia; con el Accept por defecto de fetch() llegaba JPEG.
-        const res = await fetch(new Request(req.url, { mode: "cors", credentials: "omit", headers: { Accept: req.headers.get("accept") || "image/webp,image/*,*/*;q=0.8" } }));
-        if (res.ok) { cache.put(req.url, res.clone()).then(() => trim(IMG_CACHE, MAX_IMG)); }
+        // cache: "reload": TMDB solo manda Access-Control-Allow-Origin si la petición trae Origin y NO responde «Vary: Origin». Si el navegador ya
+        // tenía la imagen de una carga sin CORS (primera visita, antes de que el SW controle la página), reusarla rompía esta petición CORS y la
+        // imagen nunca quedaba guardada en el equipo. Con «reload» se descarga limpia (una sola vez) y queda en el caché del SW para siempre.
+        const res = await fetch(new Request(req.url, { mode: "cors", credentials: "omit", cache: "reload", headers: { Accept: req.headers.get("accept") || "image/webp,image/*,*/*;q=0.8" } }));
+        if (res.ok) { cache.put(req.url, res.clone()).then(() => trim(cname, hd ? MAX_HD : MAX_IMG)); }
         return res;
       } catch (e) { return fetch(req); }
     })());

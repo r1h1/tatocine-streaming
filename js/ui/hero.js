@@ -218,7 +218,7 @@
         var list = heroMoviesList || [], i = list.findIndex(function (x) { return x && x.id === m.id && x.type === m.type; });
         var nx = i > -1 && list.length > 1 ? list[i + 1] : null;                 // sin vuelta: en el último título no se precarga nada
         if (!nx) return;
-        if (nx.bg) { var img = new Image(); img.decoding = "async"; img.src = nx.bg.startsWith("http") ? nx.bg : IMG_BG + nx.bg; }
+        if (nx.bg) { var img = new Image(); img.decoding = "async"; img.src = nx.bg.startsWith("http") ? nx.bg : IMG_BG.replace("/t/p/original", "/t/p/w1280") + nx.bg; }   // precarga liviana (el original se baja al mostrarla)
         if (typeof htTrailerKeys === "function") htTrailerKeys(nx);
         fetchTMDB((nx.type === "tv" ? "/tv/" : "/movie/") + nx.id, nx.type === "tv" ? "&append_to_response=content_ratings" : "&append_to_response=release_dates").catch(function () { });
       } catch (e) { }
@@ -230,6 +230,9 @@
       if (m.isUpcoming && heroMoviesList.length && heroMoviesList.indexOf(m) < 0 && !heroMoviesList[0].isUpcoming) m = heroMoviesList[0];   // sin «Próximamente» en la portada
 
       var request = ++heroRequestId, heroPainted = false, heroDetails = null;   // si los detalles llegan ANTES del cambio de texto (caché), se guardan y se pintan con él
+      // 5.42: el texto de la portada vuelve a entrar con suavidad en cada título (no solo el primero). Reinicia la animación CSS quitando la
+      // clase y forzando un reflujo: funciona igual en Chromium 2017+, Safari, Firefox, Tizen, webOS y Fire TV (en TV/modo ligero no hay animación).
+      try { var hc = document.getElementById("hero-content"); if (hc) { hc.classList.remove("tc-swap"); void hc.offsetWidth; hc.classList.add("tc-swap"); } } catch (e) { }
       heroShownAt = Date.now();
       heroPlan(HERO_DWELL);          // cada título dura 12 s; si tiene tráiler, hero-trailer.js lo amplía a 20 s
       setHeroLoading(false);
@@ -254,8 +257,14 @@
 
         if (m.bg) {
           var u = m.bg.startsWith("http") ? m.bg : IMG_BG + m.bg;
-
-          heroSwapBg(u, request);        // fundido cruzado entre dos capas: sin parpadeo ni salto
+          // 5.42 · Portada HD progresiva: con el original (hasta 1,5 MB) se muestra primero la de 1280 px (30–80 KB, al instante) y, al terminar
+          // de bajar el original, se cambia con el mismo fundido. Misma calidad final, la portada aparece mucho antes.
+          if (/\/t\/p\/original\//.test(u)) {
+            heroSwapBg(u.replace("/t/p/original/", "/t/p/w1280/"), request);
+            var hd = new Image(); hd.decoding = "async";
+            hd.onload = function () { if (request === heroRequestId) heroSwapBg(u, request); };
+            hd.src = u;
+          } else heroSwapBg(u, request);        // fundido cruzado entre dos capas: sin parpadeo ni salto
         } else {
           heroBgClear();
         }
@@ -382,7 +391,7 @@
     function heroPreloadNext() {
       if (heroMoviesList.length < 2 || heroBlocked()) return;                       // sin precargar si la portada no se está viendo
       var n = heroMoviesList[currentHeroIndex + 1];                                    // sin vuelta al primero
-      if (n && n.bg) { var i = new Image(); i.src = n.bg.startsWith("http") ? n.bg : IMG_BG + n.bg; }   // la imagen ya está lista al llegar su turno
+      if (n && n.bg) { var i = new Image(); i.src = n.bg.startsWith("http") ? n.bg : IMG_BG.replace("/t/p/original", "/t/p/w1280") + n.bg; }   // la imagen ya está lista al llegar su turno
     }
     // Rotación de la portada: UN temporizador por título (no un intervalo global), así cada título dura lo mismo aunque
     // se salte con los puntos, se vuelva de otra pestaña o se espere al selector de perfiles: 12 s (sin tráiler) o 1,8 + 20 + 6 s (con tráiler).

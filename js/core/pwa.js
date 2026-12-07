@@ -42,6 +42,8 @@
           tcShowUpdate(function () { wantReload = true; reg.waiting.postMessage({ type: "SKIP_WAITING" }); });          // ventana obligatoria (js/ui/update-modal.js)
         }
         window.addEventListener("load", function () {
+          // 5.42: pedir almacenamiento persistente para que el navegador no borre las portadas guardadas (Chromium 55+; si no existe, no pasa nada)
+          try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(function (p) { if (!p) navigator.storage.persist(); }).catch(function () { }); } catch (e) { }
           navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
             offerUpdate(reg);
             reg.addEventListener("updatefound", function () {

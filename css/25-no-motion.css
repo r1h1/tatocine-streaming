@@ -1,8 +1,14 @@
 /**
  * TatoCine · css/25-no-motion.css
- * SIN animaciones en toda la app (más fluido, sobre todo en equipos modestos y TV): ninguna transición, fundido, desplazamiento animado ni brillo de esqueleto.
- * Va al final del paquete para ganar a todo lo demás. El JS tampoco anima: js/ui/open-motion.js desactivado y los desplazamientos son instantáneos.
+ * Animaciones (5.42): SOLO se apagan donde hacen falta — TV y modo ligero (body.lite / tv-mode), navegadores viejos (lite), pantallas lentas o
+ * ahorro de batería (html.hz-low), «Reducir movimiento» de Ajustes (body.rm) o del sistema, y alto contraste (body.hc). En celular, tableta y
+ * computadora la app se anima (css/28-premium.css). Nada del JS espera «animationend»/«transitionend»: todo parte de un estado visible.
  */
-*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-/* Desde 5.24 se QUITAN del todo (antes duraban ~0): nada del JS espera «animationend»/«transitionend» y ninguna animación es necesaria para que algo se vea
-   (todas parten de un estado visible: brillos de esqueleto, avisos, entrada de ventanas). Menos trabajo de pintado en TV y equipos modestos. */
+body.lite *, body.lite *::before, body.lite *::after,
+body.tv-mode *, body.tv-mode *::before, body.tv-mode *::after,
+body.rm *, body.rm *::before, body.rm *::after,
+body.hc *, body.hc *::before, body.hc *::after,
+html.hz-low *, html.hz-low *::before, html.hz-low *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

@@ -14,7 +14,7 @@
  * respaldo de OP2 en otro dominio; antes tukiplay, caído) → OP5 (anuncios; con sandbox). La app de TV además avisa al instante («tc-player-unavailable») si el documento dice «no disponible».
  * Límite: un servidor sin mensajes que responde con una página de error también «carga».
  */
-var PLAYER_LOAD_TIMEOUT = 8000, PLAYER_SLOW_TIMEOUT = 20000, FALLBACK_ORDER = ["OP1", "VIM", "OP4", "OP2", "OP3", "OP5"], TITLE_SERVER_KEY = "tatoTitleServer", TITLE_SERVER_MAX = 200;
+var PLAYER_LOAD_TIMEOUT = 8000, PLAYER_SLOW_TIMEOUT = 20000, FALLBACK_ORDER = ["OP2", "OP1", "VIM", "OP3", "OP4", "OP5"], TITLE_SERVER_KEY = "tatoTitleServer", TITLE_SERVER_MAX = 200;
 var titleServers = readLocalJSON(profileStorageKey(TITLE_SERVER_KEY), {});
 if (!titleServers || typeof titleServers !== "object" || Array.isArray(titleServers)) titleServers = {};
 var fb = { tried: {}, timer: null, manual: false, auto: false, silent: false, keepGlobal: true, current: null, fellBack: false };
@@ -111,8 +111,9 @@ decorate("openPlayer", function (original) {
   return function (i, t) {
     clearTimeout(fb.timer);
     fb.tried = {}; fb.current = null; fb.fellBack = false; fb.manual = false; fb.auto = false; fb.keepGlobal = true;
-    var mem = titleServers[t + ":" + i], base = persistedServerName();
-    preferredServer = mem && SERVERS.some(function (s) { return s.name === mem.s; }) ? mem.s : base;
+    // 7 dic 2026 (pedido del dueño): SIEMPRE empieza con VideoAPI (nombre interno OP2), en la web y en la TV. Si no carga, el cambio
+    // automático sigue FALLBACK_ORDER (MovieMaster → VIM → VideoApp → UnLimPlay → FacilitoPlay). Elegir otro a mano sigue funcionando.
+    preferredServer = "OP2";
     return original.apply(this, arguments);
   };
 });

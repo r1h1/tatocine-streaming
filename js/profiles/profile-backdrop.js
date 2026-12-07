@@ -173,7 +173,7 @@
         image.decoding = "async";
         image.onload = function () { finish(image.naturalWidth > 0 ? image : null); };
         image.onerror = function () { finish(null); };
-        item._tcBackdropUrl = IMG_BG + item.backdrop_path;
+        item._tcBackdropUrl = IMG_BG.replace("/t/p/original", "/t/p/w1280") + item.backdrop_path;   // 5.42: fondo del selector (oscurecido): 1280 px basta; el original pesaba hasta 1,5 MB
         image.src = item._tcBackdropUrl;
         if (image.complete && image.naturalWidth > 0) finish(image);
       });
@@ -249,7 +249,7 @@
         }
 
         var targetLayerIndex = profileBackdropLayerIndex === 0 ? 1 : 0;
-        currentLayers[targetLayerIndex].style.backgroundImage = "url(\"" + (item._tcBackdropUrl || IMG_BG + item.backdrop_path) + "\")";
+        currentLayers[targetLayerIndex].style.backgroundImage = "url(\"" + (item._tcBackdropUrl || IMG_BG.replace("/t/p/original", "/t/p/w1280") + item.backdrop_path) + "\")";
         currentLayers[targetLayerIndex].style.backgroundPosition = "center 35%";
         currentLayers[targetLayerIndex].classList.add("visible");
         currentLayers[profileBackdropLayerIndex].classList.remove("visible");
@@ -259,7 +259,7 @@
         profileBackdropNextIndex = (normalizedIndex + 1) % total;
         profileBackdropHasVisibleImage = true;
         try { localStorage.setItem("tatoSplashBgV1", item.backdrop_path); } catch (e2) { }
-        tcStoreSplashSeed(item.backdrop_path, item._tcBackdropUrl || IMG_BG + item.backdrop_path);       // la pantalla de carga de la próxima vez empieza con esta misma imagen
+        tcStoreSplashSeed(item.backdrop_path, item._tcBackdropUrl || IMG_BG.replace("/t/p/original", "/t/p/w1280") + item.backdrop_path);       // la pantalla de carga de la próxima vez empieza con esta misma imagen
         profileBackdropLoading = false;
 
         // Prepara el próximo fondo antes de que llegue el siguiente intervalo.

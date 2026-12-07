@@ -14,8 +14,14 @@
     var LITE_FX = LITE_PREF === "on" || (LITE_PREF === "auto" && (IS_TV || slowNet || lowDevice || (typeof TC_BROWSER !== "undefined" && TC_BROWSER.old)));   // navegadores viejos (Chromium < 80): modo ligero
     var LITE_DATA = LITE_PREF === "on" || (LITE_PREF === "auto" && slowNet);
     if (LITE_FX) document.body.classList.add("lite");
-    IMG_BG = "https://image.tmdb.org/t/p/w780";            // 780 px basta para la portada en todos los equipos (la imagen se comprime ~55 % frente a 1280)
-    if (window.innerWidth <= 820) IMG_BG = "https://image.tmdb.org/t/p/w780";            // en móvil y tableta la portada no necesita 1280 px (ahorra ~50 % de bytes)
+    // 5.42 · Calidad de imágenes (pedido del dueño: «que no se vea pixeleada ni súper HD»):
+    //   portada a 1280 px (780 se veía borrosa a pantalla completa en celular, computadora y TV 1080p);
+    //   tarjetas a 780 px en pantallas de alta densidad (celulares, Mac, laptops) y 300 px en TV / modo ligero / pantallas normales.
+    IMG_BG = "https://image.tmdb.org/t/p/w1280";
+    // 5.42b · Portada aún más HD: en pantallas grandes de alta densidad (Mac Retina, iPad, celulares grandes a pantalla completa) la
+    // portada usa el archivo ORIGINAL de TMDB (hasta 3840 px). En TV y modo ligero se queda en 1280 (menos memoria al decodificar).
+    if (!IS_TV && !LITE_FX && !LITE_DATA && (Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1)) > 2200) IMG_BG = "https://image.tmdb.org/t/p/original";
+    if (!IS_TV && !LITE_FX && (window.devicePixelRatio || 1) >= 1.5) IMG_CARD = "https://image.tmdb.org/t/p/w780";
     if (LITE_DATA) { IMG_CARD = "https://image.tmdb.org/t/p/w185"; IMG_BG = "https://image.tmdb.org/t/p/w780"; }
     var LITE_LABELS = {
       auto: "Automático: se activa en TV, conexiones lentas y equipos modestos",

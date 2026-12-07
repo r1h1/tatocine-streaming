@@ -105,6 +105,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        ErrLog.init(this);
+        final Thread.UncaughtExceptionHandler prevHandler = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override public void uncaughtException(Thread th, Throwable ex) {
+                StackTraceElement[] st = ex.getStackTrace();
+                ErrLog.add("nativo", String.valueOf(ex), st.length > 0 ? st[0].toString() : "");
+                if (prevHandler != null) prevHandler.uncaughtException(th, ex);
+            }
+        });
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
@@ -182,6 +191,7 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                ErrLog.add("webview", "motor del WebView cerrado (crash=" + (Build.VERSION.SDK_INT >= 26 && detail.didCrash()) + ")", "");
                 recreate();                          // si el motor del WebView se cae (poca memoria), la app se recupera sola
                 return true;
             }
@@ -482,7 +492,52 @@ public class MainActivity extends Activity {
     }
 
     /** Puente JS. Todo lo que cambia algo pide el token de la página principal (los reproductores de terceros no lo tienen). */
+
+    /** 7 dic 2026 · Registro COMPACTO de errores (pedido del dueño). Cada error distinto UNA vez con conteo, primera y última vez; máx. 200
+     *  (~40 KB). Archivo: /sdcard/Android/data/app.tatocine.tv/files/tatocine-errores.json
+     *  Leer:  adb shell cat /sdcard/Android/data/app.tatocine.tv/files/tatocine-errores.json
+     *  Lo alimentan: la web (TatoNative.errlog), los cierres nativos de la app y la caída del motor del WebView. */
+    static final class ErrLog {
+        private static java.io.File file;
+        static void init(Context c) {
+            try { java.io.File d = c.getExternalFilesDir(null); if (d == null) d = c.getFilesDir(); file = new java.io.File(d, "tatocine-errores.json"); } catch (Exception e) { }
+        }
+        private static String clip(String s, int n) { s = s == null ? "" : s; return s.length() > n ? s.substring(0, n) : s; }
+        static synchronized void add(String src, String msg, String at) {
+            if (file == null) return;
+            try {
+                String m = clip(msg, 300), w = clip(at, 120), key = clip(src, 16) + "|" + m.replaceAll("[0-9]+", "#") + "|" + w.replaceAll(":[0-9]+$", "");
+                org.json.JSONArray arr = new org.json.JSONArray();
+                if (file.exists() && file.length() < 400000) {
+                    java.io.FileInputStream in = new java.io.FileInputStream(file); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[8192]; int r; while ((r = in.read(buf)) > 0) bo.write(buf, 0, r); in.close();
+                    try { arr = new org.json.JSONArray(bo.toString("UTF-8")); } catch (Exception bad) { arr = new org.json.JSONArray(); }
+                }
+                long now = System.currentTimeMillis(); boolean found = false;
+                for (int i = 0; i < arr.length(); i++) {
+                    org.json.JSONObject o = arr.optJSONObject(i); if (o == null || !key.equals(o.optString("key"))) continue;
+                    o.put("n", o.optInt("n", 1) + 1); o.put("last", now); found = true; break;
+                }
+                if (!found) {
+                    org.json.JSONObject o = new org.json.JSONObject();
+                    o.put("key", key); o.put("src", clip(src, 16)); o.put("msg", m); o.put("at", w); o.put("n", 1); o.put("first", now); o.put("last", now);
+                    arr.put(o);
+                }
+                while (arr.length() > 200) { int old = 0; long t = Long.MAX_VALUE; for (int i = 0; i < arr.length(); i++) { long l = arr.optJSONObject(i).optLong("last"); if (l < t) { t = l; old = i; } } arr.remove(old); }
+                java.io.File tmp = new java.io.File(file.getPath() + ".tmp"); java.io.FileOutputStream out = new java.io.FileOutputStream(tmp);
+                out.write(arr.toString().getBytes("UTF-8")); out.close(); tmp.renameTo(file);
+            } catch (Exception e) { }
+        }
+    }
+
     final class NativeBridge {
+        /** Registro de errores de la web (ver ErrLog). */
+        @android.webkit.JavascriptInterface
+        public void errlog(String t, String kind, String msg, String at) {
+            if (!ok(t)) return;
+            ErrLog.add("web:" + (kind == null ? "" : kind), msg, at);
+        }
+
         private boolean ok(String t) { return t != null && token.equals(t); }
 
         @android.webkit.JavascriptInterface

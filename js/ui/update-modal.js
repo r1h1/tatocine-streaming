@@ -9,14 +9,14 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
-    "Nuevo resumen «Tu mes en TatoCine» y mensaje de Navidad y Año Nuevo.",
-    "Aviso cuando tu red está inestable y bloqueo de anuncios de casinos.",
-    "Portada solo con títulos disponibles y mejor rendimiento en TVs y navegadores antiguos."
+    "Nuevo diseño premium: portada con movimiento de cámara, tarjetas que se elevan y animaciones suaves.",
+    "Portadas y miniaturas en mejor calidad, sin verse pixeladas.",
+    "Botones compactos y elegantes en el celular, la computadora y la TV."
   ],
   en: [
-    "New “Your month in TatoCine” recap and a Christmas and New Year message.",
-    "Warning when your network is unstable, and casino ads blocked.",
-    "Home banner shows only available titles; better performance on older TVs and browsers."
+    "New premium design: moving hero, cards that lift and smooth animations.",
+    "Sharper hero images and thumbnails, no more pixelation.",
+    "Compact, elegant buttons on phone, computer and TV."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

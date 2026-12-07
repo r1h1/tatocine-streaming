@@ -34,6 +34,7 @@
       scope.querySelectorAll(FOCUSABLE).forEach(function (el) {
         var c = el.classList;
         if (c.contains("row-nav") || c.contains("cast-nav") || c.contains("share-card-btn") || c.contains("save-btn") || c.contains("continue-remove-btn") || el.getAttribute("tabindex") === "-1") return;
+        if (IS_TV && c.contains("hero-dot")) return;                                    // 5.42: con el mando, los puntos de la portada no son paradas (↓ desde «Ver» va directo a las filas)
         var r = el.getBoundingClientRect();
         if (r.width < 2 || r.height < 2 || r.bottom < -1500 || r.top > H + 1500 || r.right < -W || r.left > 2 * W) return;
         if (HAS_CHECK_VISIBILITY ? !el.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true }) : (el.closest("[hidden]") || getComputedStyle(el).visibility === "hidden")) return;
@@ -72,6 +73,23 @@
         if (el === tvKbAllowed && document.hasFocus()) tvKbAllowed = null;
         if (el && el.getAttribute && el.getAttribute("data-tv-im") === "1") { el.readOnly = false; el.removeAttribute("data-tv-im"); }
       }, true);
+      // 5.42 · Al elegir perfil con el mando, el foco quedaba en el <body> (nada seleccionado). Ahora va a «Ver» de la portada en cuanto aparece.
+      (function profileFocus() {
+        var ov = document.getElementById("tc-profile-overlay"), wasOpen = false;
+        if (!ov) return;
+        new MutationObserver(function () {
+          var open = ov.classList.contains("open");
+          if (wasOpen && !open) {
+            var tries = 0, t = setInterval(function () {
+              var ae = document.activeElement, btn = document.getElementById("hero-play-btn");
+              if (ae && ae !== document.body && !ov.contains(ae)) { clearInterval(t); return; }
+              if (btn && !btn.disabled && btn.offsetParent) { btn.focus({ preventScroll: true }); clearInterval(t); return; }
+              if (++tries > 40) clearInterval(t);
+            }, 150);
+          }
+          wasOpen = open;
+        }).observe(ov, { attributes: true, attributeFilter: ["class"] });
+      })();
       // Ficha del título: su contenido llega después de abrirla (TMDB) y el foco caía en lo único que había, el enlace «Aviso legal» del final (fuera de la
       // pantalla): OK parecía no hacer nada. En TV el foco espera al botón «Ver» (o «Reanudar») y se pone ahí.
       (function detailsFocus() {
@@ -153,6 +171,20 @@
       // porque el centro del buscador (muy ancho) quedaba lejos a la derecha; ahora va al buscador, que está encima.
       var cur = ae.getBoundingClientRect(), cx = cur.left + cur.width / 2, cy = cur.top + cur.height / 2, best = null, bestScore = Infinity;
       var horiz = key === "ArrowLeft" || key === "ArrowRight";
+      // 5.42 · Menú superior: ↑ no tiene a dónde ir (antes «se colaba» hacia el buscador de abajo); ↓ baja al buscador o a «Ver».
+      if (!layer && ae.classList.contains("nav-item")) {
+        if (key === "ArrowUp") return true;
+      }
+      // 5.42 · Primero la FILA más cercana en la dirección de la flecha y, dentro de ella, la más alineada (como las TV): antes, desde el
+      // corazón de la portada, ↑ saltaba al menú (alineado pero lejos) en vez del buscador que está justo encima.
+      var band = Infinity;
+      if (!horiz) visibleFocusables(scope).forEach(function (c) {
+        if (c.el === ae || c.el.contains(ae) || ae.contains(c.el)) return;
+        var r = c.r, y = r.top + r.height / 2, d;
+        if (key === "ArrowDown") { if (y <= cy + 4) return; d = r.top - cur.bottom; } else { if (y >= cy - 4) return; d = cur.top - r.bottom; }
+        if (Math.max(d, 0) < band) band = Math.max(d, 0);
+      });
+      var bandMax = band + Math.max(28, cur.height * 0.6);
       visibleFocusables(scope).forEach(function (c) {
         if (c.el === ae || c.el.contains(ae) || ae.contains(c.el)) return;
         var r = c.r, x = r.left + r.width / 2, y = r.top + r.height / 2, prim;
@@ -161,9 +193,11 @@
         else if (key === "ArrowDown") { if (y <= cy + 4) return; prim = r.top - cur.bottom; }
         else if (key === "ArrowUp") { if (y >= cy - 4) return; prim = cur.top - r.bottom; }
         else return;
+        if (!horiz && Math.max(prim, 0) > bandMax) return;                               // fuera de la fila más cercana
         var gap = horiz ? Math.max(0, Math.max(r.top, cur.top) - Math.min(r.bottom, cur.bottom))      // separación en el eje perpendicular (0 = se superponen)
                         : Math.max(0, Math.max(r.left, cur.left) - Math.min(r.right, cur.right));
         var off = horiz ? Math.abs(y - cy) : Math.abs(x - cx);                                         // desempate: el más alineado
+        if (!horiz && cur.width > r.width * 1.6) off = Math.abs(r.left - cur.left);                    // 5.42: desde algo ancho (buscador) se alinea por la izquierda: ↓ va a «Ver», no a «Info»
         var score = Math.max(prim, 0) + 3 * gap + 0.08 * off;
         if (score < bestScore) { bestScore = score; best = c.el; }
       });

@@ -1146,8 +1146,10 @@ async function main() {
       await c2.close();
     } finally { s2.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
   });
-  await test("Sin animaciones, sin tirón negro en el splash (imagen guardada completa desde el primer cuadro) y menú que no queda bajo el notch", async (page, ctx) => {
+  // 5.42: las animaciones volvieron en celular y computadora (pedido del dueño); en TV / modo ligero NO debe quedar ninguna.
+  await test("Sin animaciones en TV/modo ligero, sin tirón negro en el splash (imagen guardada completa desde el primer cuadro) y menú que no queda bajo el notch", async (page, ctx) => {
     await enter(page);
+    await page.evaluate(() => document.body.classList.add("lite"));
     const mo = await page.evaluate(() => { const els = [".card", ".hero-content", "#settings-modal", ".top-nav", ".hero-btn"].map((q) => document.querySelector(q)).filter(Boolean); return els.map((e) => { const c = getComputedStyle(e); return parseFloat(c.transitionDuration) + "/" + (parseFloat(c.animationDuration) < 0.001 ? 0 : 1); }); });
     ok(mo.every((x) => x === "0/0"), "quedan transiciones o animaciones: " + JSON.stringify(mo));
     ok(await page.evaluate(() => motionOk() === false), "la ficha todavía se anima (open-motion)");

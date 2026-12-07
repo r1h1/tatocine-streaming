@@ -358,7 +358,7 @@
       saveLocalProfiles();
       [
         ["tatoList", "[]"], ["tatoContinue", "[]"],
-        ["tatoLocalAnalyticsV1", '{"items":[]}'], ["tatoServer", '"OP1"'],
+        ["tatoLocalAnalyticsV1", '{"items":[]}'], ["tatoServer", '"OP2"'],
         ["tatoAutoNextEpisode", "true"]
       ].forEach(function (pair) { safeStorageSet("tatoProfile_" + id + "_" + pair[0], pair[1]); });
       safeStorageSet("tatoProfile_" + id + "_tatoServer", defaultServerFor(profileFormLang));

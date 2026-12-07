@@ -26,13 +26,23 @@
     // Servidores, de los que funcionan mejor a los que menos (revisados en una Google TV con El rey león 2019, TMDB 420818): videoapi traía la versión correcta;
     // unlimplay a veces no carga o trae otra película y facilitoplay dio 404 con anuncios para adultos (por eso NO se ofrece en perfiles infantiles: adultAds).
     // El cambio automático de servidor sigue este mismo orden.
-    // ORDEN del mejor al peor (30 nov 2026; el botón muestra «OP» + su posición: serverLabel(); el nombre interno no cambia para no perder
+    // 7 dic 2026 (pedido del dueño): NUEVO ORDEN visible → OP1 VideoAPI · OP2 MovieMaster · (VIM solo TV) · OP3 VideoApp · OP4 UnLimPlay · OP5 FacilitoPlay.
+    // Los NOMBRES internos no cambian (se conservan el servidor preferido y el recordado por título).
+    // ORDEN anterior (30 nov 2026; el botón muestra «OP» + su posición: serverLabel(); el nombre interno no cambia para no perder
     // el servidor preferido ni el recordado por título): OP1 moviemaster (720p estable, latino) · VIM vimeos (1080p dual, solo app de TV) ·
     // OP4 unlimplay (1080p; a veces otra película) · OP2 videoapi (avisa si no tiene el título) · OP3 videoapp (respaldo de OP2) · OP5 (anuncios adultos).
     // 1 dic 2026 (pedido del dueño): SIN tráileres (portada y fichas) para bajar la carga de la TV y de Vercel; lo importante es el reproductor.
     // El código sigue en hero-trailer.js / details.js: poner true para volver a activarlos.
     var TC_TRAILERS = false;
     const SERVERS = [
+      {
+        name: "OP2",                                  // VideoAPI (videoapi.la): embed público por ID de TMDB, películas y series (antes ESP4)
+        icon: icons.film,
+        url: (i, t, s, e) =>
+          t === "tv"
+            ? `https://videoapi.la/e/tv/${i}/${s}/${e}?autoplay=1`
+            : `https://videoapi.la/e/movie/${i}?autoplay=1`,
+      },
       {
         name: "OP1",                                  // MovieMaster (moviemaster.lat): latino obligatorio
         icon: icons.lightning,
@@ -55,22 +65,6 @@
         url: () => "https://vimeos.net/",
       },
       {
-        name: "OP4",                                  // UnLimPlay (unlimplay.com) (antes ESP3): a veces no carga o trae otra película
-        icon: icons.play,
-        url: (i, t, s, e) =>
-          t === "tv"
-            ? `https://unlimplay.com/f/embed/tv/${i}/${s}/${e}`
-            : `https://unlimplay.com/f/embed/movie/${i}`,
-      },
-      {
-        name: "OP2",                                  // VideoAPI (videoapi.la): embed público por ID de TMDB, películas y series (antes ESP4)
-        icon: icons.film,
-        url: (i, t, s, e) =>
-          t === "tv"
-            ? `https://videoapi.la/e/tv/${i}/${s}/${e}?autoplay=1`
-            : `https://videoapi.la/e/movie/${i}?autoplay=1`,
-      },
-      {
         // VideoApp (videoapp.zip): reproductor externo de la misma empresa que OP2 (videoapi), por ID de TMDB, películas y series; abre el video de
         // vimeos.net (el «vimeos dual 1080p» de hackstore). 30 nov 2026: reemplaza a TukiPlay (tukiplay.com), que daba error 525 de Cloudflare
         // («se rechazó la conexión») con TODAS las películas. Queda como respaldo de OP2 en otro dominio.
@@ -80,6 +74,14 @@
           t === "tv"
             ? `https://videoapp.zip/e/tv/${i}/${s}/${e}`
             : `https://videoapp.zip/e/movie/${i}`,
+      },
+      {
+        name: "OP4",                                  // UnLimPlay (unlimplay.com) (antes ESP3): a veces no carga o trae otra película
+        icon: icons.play,
+        url: (i, t, s, e) =>
+          t === "tv"
+            ? `https://unlimplay.com/f/embed/tv/${i}/${s}/${e}`
+            : `https://unlimplay.com/f/embed/movie/${i}`,
       },
       {
         name: "OP5",                                  // FacilitoPlay (facilitoplay.com): /e/pelicula y /e/serie por ID de TMDB; anuncios para adultos
@@ -174,5 +176,19 @@
           }
         }
         localStorage.setItem("tatoServersV3", "1");
+      } catch (e) { }
+    })();
+    // 7 dic 2026: VideoAPI (nombre interno OP2) pasa a ser el primer servidor. Quien tenía guardado MovieMaster (OP1, el de fábrica) como
+    // preferido pasa UNA vez a VideoAPI. La memoria por título (lo que funcionó con cada película) no se toca.
+    (function migrateDefaultServerV4() {
+      try {
+        if (localStorage.getItem("tatoServersV4") === "1") return;
+        for (var n = localStorage.length - 1; n >= 0; n--) {
+          var k = localStorage.key(n);
+          if (!k || !/(^|_)tatoServer$/.test(k)) continue;
+          var v = String(localStorage.getItem(k) || "").replace(/"/g, "");
+          if (v === "OP1") localStorage.setItem(k, k === "tatoServer" ? JSON.stringify("OP2") : "OP2");
+        }
+        localStorage.setItem("tatoServersV4", "1");
       } catch (e) { }
     })();

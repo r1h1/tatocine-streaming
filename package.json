@@ -1,0 +1,9 @@
+{
+  "name": "tatocine",
+  "private": true,
+  "description": "TatoCine: el sitio es estático; esta dependencia solo la usa la función api/errlog.js (registro de errores en Vercel Blob).",
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  },
+  "engines": { "node": ">=20" }
+}
