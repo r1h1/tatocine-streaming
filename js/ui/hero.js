@@ -369,6 +369,7 @@
       $heroBg.parentNode.insertBefore(b2, $heroBg.nextSibling);
       heroBgLayers = [$heroBg, b2];
     }
+    var heroBgHideT = 0;
     function heroSwapBg(url, request) {
       heroBgInit();
       var front = heroBgLayers[heroBgFront], back = heroBgLayers[1 - heroBgFront], img = new Image();
@@ -378,8 +379,13 @@
         back.style.backgroundImage = "url('" + url + "')";
         back.style.opacity = "1";                       // la capa nueva se funde por encima (transición en CSS)
         heroBgFront = 1 - heroBgFront;
-        setTimeout(function () {                        // la anterior ya está tapada: se vacía sin animación
-          front.style.transition = "none"; front.style.opacity = "0"; void front.offsetWidth; front.style.transition = "";
+        // 5.42b · Arreglo: con la portada HD progresiva hay DOS cambios seguidos (1280 → original). La orden pendiente del primer cambio
+        // escondía la capa que el segundo acababa de poner al frente y la portada desaparecía a los ~0,4 s. Ahora cada cambio cancela la
+        // orden anterior y nunca se esconde la capa que está al frente.
+        clearTimeout(heroBgHideT);
+        heroBgHideT = setTimeout(function () {          // la anterior ya está tapada: se vacía sin animación
+          var cur = heroBgLayers[heroBgFront];
+          heroBgLayers.forEach(function (l) { if (l !== cur) { l.style.transition = "none"; l.style.opacity = "0"; void l.offsetWidth; l.style.transition = ""; } });
         }, 1000);
       };
       img.src = url;
