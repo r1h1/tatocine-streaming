@@ -150,3 +150,73 @@ html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero-dot.active:last-child:
 html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .skeleton-card { animation: tcBreath 1.6s ease-in-out infinite !important; }
 html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .card img.loaded { transition: opacity .35s ease !important; }
 @media (prefers-reduced-motion: reduce) { body.tv-mode *, body.tv-mode *::before, body.tv-mode *::after { animation: none !important; transition: none !important; } }
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════
+   5.43 · Ideas de «inspirationtatocine» adaptadas a TatoCine (sin cambiar su estructura)
+   ═══════════════════════════════════════════════════════════════════════════════════════════════ */
+/* etiquetas sobre el título de la portada: «🔥 En tendencia» y géneros en píldoras de vidrio */
+.hero-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 12px; }
+.hero-tags[hidden] { display: none !important; }
+.hero-tag { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; letter-spacing: -.005em;
+  color: #fff; background: rgba(255,255,255,.14); box-shadow: inset 0 .5px 0 rgba(255,255,255,.2), 0 0 0 .5px var(--ap-hair); }
+.hero-tag-hot { background: rgba(0,0,0,.32); }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  body:not(.lite):not(.tv-mode) .hero-tag { -webkit-backdrop-filter: saturate(170%) blur(16px); backdrop-filter: saturate(170%) blur(16px); }
+}
+@media (max-width: 480px) { .hero-tags { gap: 6px; margin-bottom: 10px; } .hero-tag { height: 26px; padding: 0 10px; font-size: 12px; } }
+
+/* flechas de vidrio de la portada (solo con ratón; en TV y táctil se usan el mando y el gesto) */
+.hero-arrows { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  body:not(.tv-mode) .hero-arrows:not([hidden]) { display: flex; gap: 10px; position: absolute; right: 40px; bottom: 96px; z-index: 6; }
+  .hero-arrow { width: 44px; height: 44px; border-radius: 50%; border: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: #fff;
+    background: rgba(255,255,255,.14); box-shadow: inset 0 .5px 0 rgba(255,255,255,.2), 0 0 0 .5px var(--ap-hair);
+    transition: transform .25s cubic-bezier(.34, 1.36, .64, 1), background-color .2s ease; }
+  .hero-arrow svg { width: 20px; height: 20px; }
+  .hero-arrow:hover { background: rgba(255,255,255,.26); }
+  .hero-arrow:active { transform: scale(.92); }
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    body:not(.lite) .hero-arrow { -webkit-backdrop-filter: saturate(170%) blur(18px); backdrop-filter: saturate(170%) blur(18px); }
+  }
+}
+@media (max-width: 1100px) { body:not(.tv-mode) .hero-arrows:not([hidden]) { right: 24px; } }
+
+/* ▶ en cada tarjeta: círculo blanco abajo a la derecha. Con ratón aparece al pasar por encima; en táctil queda siempre visible (más chico) */
+.card-play-btn { position: absolute; right: 10px; bottom: 10px; z-index: 4; width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; background: #fff; color: #000; box-shadow: 0 4px 14px rgba(0,0,0,.4);
+  transition: opacity .25s ease, transform .3s cubic-bezier(.34, 1.36, .64, 1); }
+.card-play-btn svg { width: 18px; height: 18px; margin-left: 2px; }
+.card:not(.upcoming) .card-title { padding-right: 46px; }
+@media (hover: hover) and (pointer: fine) {
+  .card-play-btn { opacity: 0; transform: scale(.8); }
+  .card:hover .card-play-btn, .card:focus-within .card-play-btn { opacity: 1; transform: none; }
+  .card-play-btn:hover { transform: scale(1.08) !important; }
+}
+@media (hover: none), (pointer: coarse) { .card-play-btn { width: 34px; height: 34px; right: 8px; bottom: 8px; } .card-play-btn svg { width: 15px; height: 15px; } }
+.card-play-btn:active { transform: scale(.9) !important; }
+
+/* etiqueta de género de vidrio sobre el título de la tarjeta (al pasar el ratón) */
+.card-genre { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  body:not(.tv-mode) .card-genre { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; margin-bottom: 6px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    color: #fff; background: rgba(255,255,255,.18); box-shadow: inset 0 .5px 0 rgba(255,255,255,.2); opacity: 0; transform: translate3d(0, 6px, 0);
+    transition: opacity .25s ease, transform .3s cubic-bezier(.22, 1, .36, 1); }
+  body:not(.tv-mode) .card:hover .card-genre { opacity: 1; transform: none; }
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) { body:not(.lite):not(.tv-mode) .card-genre { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); } }
+}
+.card-genre { align-self: flex-start; }
+
+/* «Ver todo» junto al título de la fila: píldora de vidrio; la fila se despliega en cuadrícula */
+.row-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.row-see-all { flex: none; height: 30px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600; color: #fff;
+  background: rgba(255,255,255,.1); box-shadow: inset 0 .5px 0 rgba(255,255,255,.14), 0 0 0 .5px var(--ap-hair); transition: background-color .2s ease, transform .2s ease; }
+@media (hover: hover) and (pointer: fine) { .row-see-all:hover { background: rgba(255,255,255,.2); } }
+.row-see-all:active { transform: scale(.95); }
+.row.row-expanded .row-nav { display: none !important; }
+.row.row-expanded .row-scroll { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; overflow: visible !important; scroll-snap-type: none !important; }
+.row.row-expanded .row-scroll .card { width: 100% !important; min-width: 0 !important; height: auto !important; aspect-ratio: 16 / 9; flex: none !important; margin: 0 !important; }
+@media (max-width: 760px) { .row.row-expanded .row-scroll { grid-template-columns: repeat(2, 1fr); gap: 10px; } .row-see-all { height: 28px; padding: 0 12px; font-size: 12px; } }
+
+/* TV: nada de esto agrega paradas al control (sin ▶ ni «Ver todo» ni flechas); las etiquetas de la portada sí se ven */
+body.tv-mode .card-play-btn, body.tv-mode .row-see-all, body.tv-mode .hero-arrows, html.tc-tv .card-play-btn, html.tc-tv .row-see-all, html.tc-tv .hero-arrows { display: none !important; }
+body.tv-mode .card .card-title, html.tc-tv .card .card-title { padding-right: 0 !important; }

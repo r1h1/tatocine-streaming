@@ -14,7 +14,7 @@ if (typeof i18nAdd === "function") i18nAdd({
   "Catálogo e imágenes de TMDB.": "Catalog and images from TMDB.",
   "Los videos los sirven reproductores de terceros (más detalles en Legal).": "Videos are served by third-party players (more details in Legal).",
   "Elige o crea tu perfil": "Choose or create your profile",
-  "En la siguiente pantalla verás tus perfiles. Toca «Mi perfil» para entrar o «Agregar perfil» para crear uno nuevo (hasta 6).": "On the next screen you will see your profiles. Tap “My profile” to enter or “Add profile” to create a new one (up to 6).",
+  "En la siguiente pantalla verás tus perfiles. Toca «Mi perfil» para entrar o «Agregar perfil» para crear uno nuevo (hasta 5: 4 personas + Invitado).": "On the next screen you will see your profiles. Tap “My profile” to enter or “Add profile” to create a new one (up to 5: 4 people + Guest).",
   "Nombre, avatar e idioma (español o inglés).": "Name, avatar and language (Spanish or English).",
   "PIN de 4 números, si quieres protegerlo.": "A 4-digit PIN, if you want to protect it.",
   "Perfil Niño: solo contenido infantil, con horarios y límites que tú eliges.": "Kid profile: children's content only, with schedules and limits you choose.",
@@ -99,3 +99,16 @@ function welcomeFinish() {
 })();
 
 /* El aviso legal obligatorio lo gestiona js/ui/legal-gate.js (sale después de la bienvenida y de elegir perfil, y no se puede saltar). */
+
+/* Fondo de la bienvenida: la misma portada que muestra el selector de perfiles (un usuario nuevo aún no tiene portada guardada).
+   Mientras la bienvenida está abierta se copia la imagen visible del selector (css/30-studio.css usa --tw-bg). */
+(function welcomeBackdrop() {
+  var tries = 0;
+  var t = setInterval(function () {
+    var w = document.getElementById("tc-welcome");
+    if (!w || ++tries > 60 || (!w.classList.contains("open") && tries > 6)) { clearInterval(t); return; }
+    var l = document.querySelector(".tc-profile-backdrop-layer.visible") || document.querySelector(".tc-profile-backdrop-layer");
+    var bg = l && l.style.backgroundImage;
+    if (bg && bg !== "none" && w.style.getPropertyValue("--tw-bg") !== bg) w.style.setProperty("--tw-bg", bg);
+  }, 500);
+})();

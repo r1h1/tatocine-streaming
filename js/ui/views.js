@@ -44,7 +44,15 @@
       $genreContainer.innerHTML = "";
       $loadMoreContainer.innerHTML = "";
       $rowsContainer.innerHTML = buildSkeletonRows();
-      if (v !== "list") { setHeroLoading(true); setTimeout(function () { setHeroLoading(false); }, 12000); }
+      if (v !== "list" && v !== "apps") { setHeroLoading(true); setTimeout(function () { setHeroLoading(false); }, 12000); }
+      if (v === "apps" || v === "list") tcPageBackdrop();                // Mi cine / Apps: portada actual desenfocada arriba (css/30-studio.css §10)
+      if (v === "apps") {                                                 // Apps: pantalla completa como Mi cine (js/features/legal-hub.js)
+        $heroSection.style.display = "none";
+        document.body.classList.add("view-list");
+        setHeroLoading(false);
+        renderAppsView();
+        return;
+      }
       if (v === "list") {
         $heroSection.style.display = "none";
         document.body.classList.add("view-list");                          // el espaciado bajo la barra superior (con zona segura) lo da css/20-modales.css
@@ -69,6 +77,16 @@
       } else if (v.indexOf("brand:") === 0) {
         loadBrandView(v.slice(6));
       }
+    }
+    /** Mi cine y Apps: la última portada vista se usa desenfocada como fondo superior de la página (se desvanece hacia el negro). */
+    function tcPageBackdrop() {
+      try {
+        var best = "", ls = document.querySelectorAll("#hero-section .hero-bg");
+        for (var i = 0; i < ls.length; i++) { var st = ls[i].style, bi = st.backgroundImage || ""; if (bi && bi !== "none" && (st.opacity === "" || Number(st.opacity) > 0.5)) best = bi; }
+        if (!best && currentHeroMedia && currentHeroMedia.bg) best = 'url("' + (String(currentHeroMedia.bg).indexOf("http") === 0 ? currentHeroMedia.bg : IMG_BG + currentHeroMedia.bg) + '")';
+        best = best.replace(/\/t\/p\/(original|w1280)\//, "/t/p/w780/");
+        if (best) document.body.style.setProperty("--tc-page-bg", best);
+      } catch (e) { }
     }
     function buildDiscoverQuery() {
       var parts = [];
@@ -312,7 +330,7 @@
         });
     }
 
-    function loadTop10AndCollections(snapshot) {
+    function loadTop10AndCollections(snapshot, skipTop10) {
       var collections = [
         { title: "Colección · Acción y aventura", query: "&with_genres=28|12&sort_by=popularity.desc&vote_count.gte=80&page=1" },
         { title: "Colección · Ciencia ficción y fantasía", query: "&with_genres=878|14&sort_by=popularity.desc&vote_count.gte=60&page=1" },
@@ -330,7 +348,7 @@
           media.topRank = index + 1;
           return media;
         });
-        if (ranked.length) renderRow("Top 10 de la semana", ranked);
+        if (ranked.length && !skipTop10) renderRow("Top 10 de la semana", ranked);
         collections.forEach(function (collection, index) {
           var data = results[index + 1];
           if (!data || !data.results || !data.results.length) return;
@@ -352,7 +370,7 @@
         ["/discover/movie", "&certification_country=US&certification=G&without_genres=27,53,80,10752&sort_by=popularity.desc&page=1", "movie"],
         ["/discover/tv", "&certification_country=US&certification=TV-Y|TV-Y7|TV-G&without_genres=27,53,80,10752&sort_by=popularity.desc&page=1", "tv"]
       ];
-      else jobs = [["/trending/all/week", "", "all"]];
+      else jobs = [["/discover/movie", tcRegionTrendQuery(), "movie"], ["/discover/tv", tcRegionTrendQuery(), "tv"]];      // 5.43: Top 10 del país del usuario
       Promise.all(jobs.map(function (j) { return fetchTMDB(j[0], j[1]).catch(function () { return null; }); })).then(function (res) {
         if (snapshot !== catalogRequestId || currentView !== view) return;
         var lists = res.map(function (r, i) {
@@ -364,6 +382,14 @@
         });
         var top = [];
         for (var k = 0; top.length < 10 && k < 10; k++) lists.forEach(function (l) { if (l[k] && top.length < 10) top.push(l[k]); });
+        if (view === "home" && top.length < 3) {                                       // sin datos de ese país: tendencias globales como antes
+          return fetchTMDB("/trending/all/week").then(function (d) {
+            if (snapshot !== catalogRequestId || currentView !== view || currentHeroIndex > 0) return;
+            var g = ((d && d.results) || []).filter(function (x) { return x && x.id && (x.backdrop_path || x.poster_path) && (x.media_type === "movie" || x.media_type === "tv"); })
+              .slice(0, 10).map(function (x) { return x.media_type === "tv" ? mapTvResult(x) : mapMovieResult(x); });
+            if (g.length >= 3) { startHeroCarousel(g); setHero(g[0]); }
+          }).catch(function () { });
+        }
         if (top.length < 3 || currentHeroIndex > 0) return;
         startHeroCarousel(top);
         setHero(top[0]);
@@ -409,14 +435,47 @@
       setTimeout(check, 50);
     }
 
+    // 5.43 · País del usuario para las tendencias, SIN servicios externos: zona horaria del equipo (America/Guatemala → GT) y, si no
+    // alcanza, la región del idioma (es-CR → CR). Las tendencias de Inicio son lo más popular disponible en ese país (TMDB watch_region).
+    var TC_TZ_REGION = { "America/Guatemala": "GT", "America/Costa_Rica": "CR", "America/El_Salvador": "SV", "America/Tegucigalpa": "HN", "America/Managua": "NI",
+      "America/Panama": "PA", "America/Belize": "BZ", "America/Mexico_City": "MX", "America/Cancun": "MX", "America/Monterrey": "MX", "America/Merida": "MX", "America/Tijuana": "MX",
+      "America/Chihuahua": "MX", "America/Hermosillo": "MX", "America/Mazatlan": "MX", "America/Bahia_Banderas": "MX", "America/Matamoros": "MX", "America/Bogota": "CO", "America/Lima": "PE",
+      "America/Santiago": "CL", "America/Punta_Arenas": "CL", "America/Montevideo": "UY", "America/Asuncion": "PY", "America/La_Paz": "BO", "America/Caracas": "VE",
+      "America/Guayaquil": "EC", "America/Santo_Domingo": "DO", "America/Puerto_Rico": "PR", "America/Havana": "CU", "America/Port-au-Prince": "HT", "America/Jamaica": "JM",
+      "Europe/Madrid": "ES", "Atlantic/Canary": "ES", "Europe/Lisbon": "PT", "Europe/London": "GB", "Europe/Paris": "FR", "Europe/Berlin": "DE", "Europe/Rome": "IT",
+      "America/Toronto": "CA", "America/Vancouver": "CA", "America/Edmonton": "CA", "America/Winnipeg": "CA", "America/Halifax": "CA" };
+    function tcUserRegion() {
+      if (tcUserRegion.v) return tcUserRegion.v;
+      var r = "";
+      try {
+        var tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+        r = TC_TZ_REGION[tz] || (/^America\/Argentina\//.test(tz) || tz === "America/Buenos_Aires" ? "AR" : "") ||
+          (/^America\/(Sao_Paulo|Fortaleza|Recife|Bahia|Belem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Maceio|Araguaina|Santarem|Noronha)$/.test(tz) ? "BR" : "") ||
+          (/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Indiana\/.+|Kentucky\/.+|Boise)$|^Pacific\/Honolulu$/.test(tz) ? "US" : "");
+      } catch (e) { }
+      if (!r) { var langs = navigator.languages || [navigator.language || ""]; for (var i = 0; i < langs.length && !r; i++) { var m = /^[a-z]{2,3}-([A-Z]{2})$/i.exec(langs[i] || ""); if (m) r = m[1].toUpperCase(); } }
+      tcUserRegion.v = r || (UI_EN ? "US" : "MX");
+      return tcUserRegion.v;
+    }
+    var TC_REGION_ES = { GT: "Guatemala", CR: "Costa Rica", SV: "El Salvador", HN: "Honduras", NI: "Nicaragua", PA: "Panamá", BZ: "Belice", MX: "México", CO: "Colombia", PE: "Perú",
+      CL: "Chile", AR: "Argentina", UY: "Uruguay", PY: "Paraguay", BO: "Bolivia", VE: "Venezuela", EC: "Ecuador", DO: "República Dominicana", PR: "Puerto Rico", CU: "Cuba", BR: "Brasil",
+      US: "Estados Unidos", CA: "Canadá", ES: "España", PT: "Portugal", GB: "Reino Unido", FR: "Francia", DE: "Alemania", IT: "Italia", HT: "Haití", JM: "Jamaica" };
+    function tcRegionName(r) {
+      try { if (window.Intl && Intl.DisplayNames) return new Intl.DisplayNames([UI_EN ? "en" : "es"], { type: "region" }).of(r); } catch (e) { }
+      return UI_EN ? r : (TC_REGION_ES[r] || r);
+    }
+    /** Lo más popular disponible en el país (películas o series); vacío → la vista usa las tendencias globales. */
+    function tcRegionTrendQuery() { return "&watch_region=" + tcUserRegion() + "&with_watch_monetization_types=flatrate|free|ads|rent|buy&sort_by=popularity.desc&page=1"; }
+
     function loadHomeView() {
       var snapshot = catalogRequestId;
-      var upQ = "&region=" + (UI_EN ? "US" : "GT");
+      var upQ = "&region=" + tcUserRegion();
       Promise.all([
-        fetchTMDB("/trending/movie/week"),
+        fetchTMDB("/discover/movie", tcRegionTrendQuery()).then(function (d) { return d && d.results && d.results.length >= 6 ? d : fetchTMDB("/trending/movie/week"); }, function () { return fetchTMDB("/trending/movie/week"); }),
         fetchTMDB("/movie/upcoming", upQ),
         fetchTMDB("/movie/popular"),
         fetchTMDB("/tv/popular"),
+        fetchTMDB("/trending/all/week"),                                     // Top 10 de la semana (va justo después de las tendencias del país)
       ].map(function (pr) { return pr.catch(function () { return null; }); }))      // una fila que falla no tumba la portada
         .then(function (res) {
           if (snapshot !== catalogRequestId || currentView !== "home") return;
@@ -428,20 +487,23 @@
           $rowsContainer.innerHTML = "";
           var h = null;
           renderContinueRow();
-          if (typeof reservePersonalSlot === "function") reservePersonalSlot();   // hueco de «Hecho para ti» (sin saltos)
+          // Orden (pedido del dueño, 7 dic): Continuar viendo → Plataformas y estudios → Tendencias en <país> → Top 10 de la semana →
+          // Hecho para ti → Próximos estrenos → Series populares → Películas populares → resto (colecciones, mejor calificadas…).
+          renderBrandRow();
           if (t.results && t.results.length) {
             var m = t.results.map(mapMovieResult);
             h = m[0];
-            renderRow("Tendencias de la semana", m);
+            renderRow(L("Tendencias en ", "Trending in ") + tcRegionName(tcUserRegion()), m);
             startHeroCarousel(m);
           }
           if (!res[0]) rowOrRetry("Tendencias de la semana", "/trending/movie/week", "", mapMovieResult, null);
+          var tw = res[4], ranked = ((tw && tw.results) || []).filter(function (it) { return it && it.id && (it.media_type === "movie" || it.media_type === "tv"); })
+            .slice(0, 10).map(function (it, i) { var md = it.media_type === "tv" ? mapTvResult(it) : mapMovieResult(it); md.topRank = i + 1; return md; });
+          if (ranked.length) renderRow("Top 10 de la semana", ranked);
+          if (typeof reservePersonalSlot === "function") reservePersonalSlot();   // hueco de «Hecho para ti» (sin saltos)
           rowOrRetry("Próximos Estrenos", "/movie/upcoming", upQ, mapMovieResult, u);
-          rowOrRetry("Películas Populares", "/movie/popular", "", mapMovieResult, p);
           rowOrRetry("Series Populares", "/tv/popular", "", mapTvResult, s);
-          // Orden: Continuar viendo → Nuevos episodios → Hecho para ti → catálogo (Tendencias, Estrenos, Populares) → Plataformas y estudios → resto.
-          // Lo personal va primero; las plataformas son exploración complementaria (sus logos se cargan solo al acercarse).
-          renderBrandRow();
+          rowOrRetry("Películas Populares", "/movie/popular", "", mapMovieResult, p);
           if (h) setHero(h);
           heroTop10("home", snapshot);
           renderLoadMore(t.total_pages || 1);
@@ -453,7 +515,7 @@
           // Filas de abajo: solo se piden cuando el final del contenido se acerca a la pantalla (un scroll corto basta). Si el usuario se
           // queda en la portada, no se hacen estas peticiones. Cada tarea comprueba la vista para no insertar resultados obsoletos.
           lazyHomeRows(snapshot, [
-            function () { return loadTop10AndCollections(snapshot); },
+            function () { return loadTop10AndCollections(snapshot, true); },
             function () {
               return fetchTMDB("/discover/movie", "&sort_by=vote_average.desc&vote_count.gte=300&page=1")
                 .then(function (d) {

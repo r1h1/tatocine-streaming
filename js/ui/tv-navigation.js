@@ -6,7 +6,7 @@
  */
     // ---- Teclado, mando de TV y protección básica del código ----
     var FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
-    var LAYER_IDS = ["tc-pin-overlay", "tc-install-overlay", "tc-wizard-overlay", "tc-fav-overlay", "tc-list-overlay", "tc-profile-create-overlay", "stats-modal", "tc-profile-overlay", "actor-modal", "filters-modal", "settings-modal", "details-modal", "disclaimer-modal", "mobile-menu", "player-modal", "tc-update-overlay", "tc-welcome", "tc-reset-overlay", "tc-adult-warn", "tc-qr-overlay", "tc-cmd-overlay", "legal-modal", "tc-adult-lock"];
+    var LAYER_IDS = ["tc-pin-overlay", "tc-install-overlay", "tc-wizard-overlay", "tc-fav-overlay", "tc-list-overlay", "tc-profile-create-overlay", "stats-modal", "tc-profile-overlay", "actor-modal", "filters-modal", "settings-modal", "details-modal", "disclaimer-modal", "mobile-menu", "player-modal", "tc-update-overlay", "tc-welcome", "tc-reset-overlay", "tc-adult-warn", "tc-qr-overlay", "tc-cmd-overlay", "legal-modal", "apps-modal", "tc-adult-lock"];
     /** La capa visible más alta (por z-index), sea la que sea: bienvenida, actualización, aviso legal, selector, cualquier ventana o diálogo. Con el mando, el foco
      *  solo se mueve dentro de ella (antes la bienvenida y la actualización no estaban en la lista y las flechas movían el foco a la página de atrás). */
     function topLayer() {
@@ -33,7 +33,7 @@
       var out = [], H = window.innerHeight, W = window.innerWidth;
       scope.querySelectorAll(FOCUSABLE).forEach(function (el) {
         var c = el.classList;
-        if (c.contains("row-nav") || c.contains("cast-nav") || c.contains("share-card-btn") || c.contains("save-btn") || c.contains("continue-remove-btn") || el.getAttribute("tabindex") === "-1") return;
+        if (c.contains("row-nav") || c.contains("cast-nav") || c.contains("card-play-btn") || c.contains("row-see-all") || c.contains("hero-arrow") || c.contains("share-card-btn") || c.contains("save-btn") || c.contains("continue-remove-btn") || el.getAttribute("tabindex") === "-1") return;
         if (IS_TV && c.contains("hero-dot")) return;                                    // 5.42: con el mando, los puntos de la portada no son paradas (↓ desde «Ver» va directo a las filas)
         var r = el.getBoundingClientRect();
         if (r.width < 2 || r.height < 2 || r.bottom < -1500 || r.top > H + 1500 || r.right < -W || r.left > 2 * W) return;

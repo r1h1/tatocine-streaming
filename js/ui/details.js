@@ -198,7 +198,7 @@ function openDetails(id, type) {
               trailerUrl +
               '" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="origin"></iframe><a class="details-trailer-external" href="' +
               watchUrl +
-              '" target="_blank" rel="noopener noreferrer">Abrir en YouTube</a><button class="details-trailer-close" type="button" data-act="close-trailer" aria-label="Cerrar tráiler">✕</button>';
+              '" target="_blank" rel="noopener noreferrer">Abrir en YouTube</a><button class="details-trailer-close" type="button" data-act="close-trailer" aria-label="Cerrar tráiler"><svg class="ic-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
             trailerBtn.querySelector("span").textContent = L("Tráiler", "Trailer"); trailerBtn.classList.add("is-on"); trailerBtn.setAttribute("aria-pressed", "true");
           };
         } else trailerBtn.style.display = "none";

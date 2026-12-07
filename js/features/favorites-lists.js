@@ -229,7 +229,7 @@
         '<button class="genre-chip" data-act="start-marathon">' + L("Maratón de películas", "Movie marathon") + '</button>' +
         '<span class="fav-toolbar-gap"></span>' +
         (favLists.length < 12 ? '<button class="genre-chip chip-primary" data-act="open-list" data-id="">+ Nueva lista</button>' : "") + shareMonth +
-        '<button class="genre-chip" data-act="open-calendar">' + L("Calendario", "Calendar") + '</button><button class="genre-chip" data-act="open-stats">Estadísticas</button></div>';
+        '<button class="genre-chip" data-act="open-calendar">' + L("Calendario", "Calendar") + '</button><button class="genre-chip" data-act="open-stats">Estadísticas</button><button class="genre-chip" data-act="open-legal">Legal</button></div>';
       var cards = favLists.length ? '<section class="fav-lists"><div class="row-header"><h2 class="row-title">Mis listas</h2></div><div class="list-cards">' + favLists.map(listCardHTML).join("") + "</div></section>" : "";
       var body = "";
       if (!myList.length && !favLists.length && favFilter !== "later" && favFilter !== "watched") {

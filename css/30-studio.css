@@ -1,0 +1,373 @@
+/**
+ * TatoCine · css/30-studio.css (5.43) — diseño «Studio»: un solo lenguaje visual en TODA la app (inspirado en el concepto de vidrio de
+ * visionOS que eligió el dueño, con la esencia oscura de TatoCine).
+ *  · El diseño de TatoCine se mantiene: de la inspiración solo se toman el fondo con el color de la portada (js/ui/ambient.js) y el cristal.
+ *  · En todos los equipos: splash, selector de perfiles, bienvenida, Mi cine, Legal, Ajustes y demás ventanas con el mismo vidrio,
+ *    celdas agrupadas, tipografía y botones. Las ventanas siguen a pantalla completa (pedido anterior del dueño), ahora translúcidas.
+ *  · Compatible con equipos de 2017: sin :has, sin `inset`, sin gap en flex (márgenes), grid con grid-gap, desenfoque solo dentro de
+ *    @supports (si no existe: fondos sólidos equivalentes). Sin emojis: solo iconos SVG.
+ */
+
+/* ═══════════════════════ 1 · SPLASH (pantalla de carga) ═══════════════════════
+   Pedido del dueño: sin vidrio; solo la palomera y «TatoCine», igual que en el selector de perfiles, sobre la portada oscurecida. */
+#tc-splash { background: #000 !important; }
+#tc-splash .tc-splash-bg { -webkit-filter: none; filter: none; opacity: .45 !important; }
+#tc-splash::before { background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.35) 45%, rgba(0,0,0,.85) 100%) !important; }
+#tc-splash .tc-splash-center { padding: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+#tc-splash .tc-splash-center::after { display: none !important; }
+#tc-splash .tc-splash-logo { width: 88px !important; height: 88px !important; border-radius: 22px !important; box-shadow: 0 0 0 .5px rgba(255,255,255,.18), 0 24px 60px rgba(0,0,0,.6) !important; }
+#tc-splash .tc-splash-name { font-size: calc(clamp(26px, 2.6vw, 34px) * var(--ts, 1)) !important; font-weight: 800 !important; letter-spacing: -.04em !important; margin-top: 16px !important; text-shadow: 0 4px 30px rgba(0,0,0,.6); }
+
+/* ═══════════════════════ 2 · SELECTOR DE PERFILES (estilo Netflix: barra lateral a la izquierda) ═══════════════════════
+   Izquierda: barra con los perfiles en lista vertical (avatar cuadrado redondeado + nombre), máximo 5 (4 personas + Invitado).
+   Derecha: palomera, «TatoCine» e información sobre la portada de fondo. Mismos tonos sólidos que la app (sin vidrio).
+   Celular: la marca arriba en pequeño y la lista debajo. Compatible 2017+: flex sin gap, grid con grid-gap, sin :has ni inset. */
+.tc-profile-overlay { padding: 0 !important; background: #000 !important; -webkit-box-align: stretch !important; -webkit-align-items: stretch !important; align-items: stretch !important; }
+.tc-profile-overlay.startup { background: #000 !important; }
+.tc-profile-backdrop { -webkit-filter: none; filter: none; }
+.tc-profile-overlay::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,.2) 45%, rgba(0,0,0,.5) 100%), linear-gradient(0deg, rgba(0,0,0,.75) 0%, rgba(0,0,0,0) 45%); }
+.tc-profile-panel.tc-pf-split { position: relative; z-index: 1; display: -webkit-box; display: -webkit-flex; display: flex; width: 100% !important; max-width: none !important;
+  height: 100%; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; overflow: hidden !important; }
+.tc-pf-side { position: static; -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 420px; max-width: 44%; height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center;
+  padding: 40px 40px 40px 44px; background: linear-gradient(90deg, rgba(0,0,0,.9) 0%, rgba(0,0,0,.78) 70%, rgba(0,0,0,0) 100%); }
+.tc-pf-side .tc-profile-heading { position: static !important; display: block !important; margin: 0 0 22px !important; text-align: left !important; }
+.tc-pf-side .tc-profile-heading h2 { font-size: calc(clamp(24px, 2.4vw, 32px) * var(--ts, 1)) !important; font-weight: 750 !important; letter-spacing: -.03em !important; line-height: 1.1; margin: 0; }
+.tc-pf-side .tc-profile-close { position: absolute; z-index: 3; top: calc(20px + env(safe-area-inset-top)); right: 24px; left: auto; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(118,118,128,.26); color: #fff;
+  display: -webkit-inline-box; display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+.tc-profile-overlay.startup .tc-profile-close { display: none !important; }
+/* lista vertical */
+.tc-pf-side .tc-profile-grid { display: block !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+.tc-pf-side .tc-profile-heading, .tc-pf-side .tc-profile-heading > div { width: 100% !important; padding: 0 !important; margin-left: 0 !important; }
+.tc-pf-side .tc-profile-card, .tc-pf-side .tc-profile-skel { position: relative; display: block !important; width: 100% !important; max-width: none !important; min-height: 0 !important;
+  margin: 0 0 8px !important; padding: 0 !important; border: 0 !important; border-radius: 16px !important; background: transparent !important; box-shadow: none !important;
+  -webkit-transform: none !important; transform: none !important; -webkit-transition: background-color .2s ease; transition: background-color .2s ease; }
+.tc-pf-side .tc-profile-select-btn, .tc-pf-side .tc-profile-add-card { display: grid !important; grid-template-columns: 64px 1fr; grid-template-rows: auto auto; grid-column-gap: 16px; grid-row-gap: 0; gap: 0 16px !important;
+  -webkit-align-content: center; align-content: center; -webkit-box-align: center; align-items: center; width: 100%; min-height: 0 !important; padding: 10px 12px !important; margin: 0 !important;
+  border: 0 !important; border-radius: 16px !important; background: transparent !important; box-shadow: none !important; color: #fff; text-align: left !important; cursor: pointer; }
+.tc-pf-side .tc-profile-card-avatar { grid-column: 1; grid-row: 1 / span 2; width: 64px !important; height: 64px !important; margin: 0 !important; border-radius: 14px !important; overflow: hidden;
+  font-size: calc(28px * var(--ts, 1)) !important; font-weight: 650; border: 0 !important; box-shadow: 0 0 0 .5px rgba(255,255,255,.12), 0 8px 20px rgba(0,0,0,.45) !important; }
+.tc-pf-side .tc-profile-card:not(.has-av) .tc-profile-card-avatar:not(.has-av) { background: linear-gradient(145deg, #4a4a52 0%, #1f1f24 100%) !important; }
+.tc-pf-side .tc-profile-card.active .tc-profile-card-avatar { box-shadow: 0 0 0 2.5px #fff, 0 8px 20px rgba(0,0,0,.45) !important; }
+.tc-pf-side .tc-profile-add-card .tc-profile-add-initial { background: rgba(255,255,255,.05) !important; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.26) !important; font-weight: 300 !important; color: rgba(255,255,255,.85); }
+.tc-pf-side .tc-profile-card-name { grid-column: 2; grid-row: 1; -webkit-align-self: end; align-self: end; display: block; margin: 0; font-size: calc(17px * var(--ts, 1)) !important; font-weight: 650 !important; letter-spacing: -.01em; text-align: left; }
+.tc-pf-side .tc-profile-active-label { grid-column: 2; grid-row: 2; -webkit-align-self: start; align-self: start; display: block; margin: 2px 0 0; color: rgba(235,235,245,.55) !important; font-size: calc(12.5px * var(--ts, 1)) !important; text-align: left; }
+.tc-pf-side .tc-profile-card.active { background: rgba(255,255,255,.08) !important; }
+.tc-pf-side .tc-profile-edit-btn { top: 50% !important; right: 12px !important; margin-top: -16px; width: 32px !important; height: 32px !important; border: 0 !important; background: rgba(118,118,128,.26) !important; box-shadow: none !important; }
+.tc-pf-side .tc-profile-card-editable .tc-profile-select-btn { padding-right: 52px !important; }
+.tc-pf-side .tc-profile-skel { display: grid !important; grid-template-columns: 64px 1fr; grid-column-gap: 16px; padding: 10px 12px !important; -webkit-align-items: center; align-items: center; }
+.tc-pf-side .tc-profile-skel span { width: 64px; height: 64px; border-radius: 14px; }
+.tc-pf-side .tc-profile-skel i { width: 120px; height: 14px; margin: 0; }
+.tc-profile-select-btn:focus, .tc-profile-add-card:focus { outline: none !important; }
+@media (hover: hover) and (pointer: fine) {
+  .tc-pf-side .tc-profile-card:hover, .tc-pf-side .tc-profile-add-card:hover { background: rgba(255,255,255,.06) !important; }
+}
+.tc-pf-side .tc-profile-select-btn:focus, .tc-pf-side .tc-profile-add-card:focus { background: rgba(255,255,255,.12) !important; }
+body.tv-mode .tc-pf-side .tc-profile-select-btn:focus, body.tv-mode .tc-pf-side .tc-profile-add-card:focus { background: #fff !important; color: #000 !important; -webkit-transform: none !important; transform: none !important; }
+body.tv-mode .tc-pf-side .tc-profile-select-btn:focus .tc-profile-card-name, body.tv-mode .tc-pf-side .tc-profile-add-card:focus .tc-profile-card-name { color: #000 !important; }
+body.tv-mode .tc-pf-side .tc-profile-select-btn:focus .tc-profile-active-label, body.tv-mode .tc-pf-side .tc-profile-add-card:focus .tc-profile-active-label { color: rgba(0,0,0,.6) !important; }
+body.tv-mode .tc-pf-side .tc-profile-card:focus { -webkit-transform: none !important; transform: none !important; }
+/* marca a la derecha */
+.tc-pf-brand { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column;
+  -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; padding: 40px; text-align: center; }
+.tc-pf-logo { display: block; width: 88px; height: 88px; border-radius: 22px; overflow: hidden; margin: 0 0 18px; box-shadow: 0 0 0 .5px rgba(255,255,255,.18), 0 24px 60px rgba(0,0,0,.6); }
+.tc-pf-logo img { display: block; width: 100%; height: 100%; }
+.tc-pf-brand .tc-profile-brand { font-size: calc(clamp(26px, 2.6vw, 34px) * var(--ts, 1)) !important; font-weight: 800 !important; letter-spacing: -.04em !important; line-height: 1; margin: 0 0 14px; opacity: 1; text-shadow: 0 4px 30px rgba(0,0,0,.6); }
+.tc-pf-brand .tc-profile-note { max-width: 560px; margin: 0 0 10px; color: rgba(235,235,245,.85) !important; font-size: calc(clamp(18px, 1.6vw, 22px) * var(--ts, 1)) !important; line-height: 1.45; text-shadow: 0 2px 12px rgba(0,0,0,.7); }
+.tc-pf-brand .tc-pf-limit { color: rgba(235,235,245,.65) !important; font-size: calc(clamp(16px, 1.3vw, 18px) * var(--ts, 1)) !important; }
+@media (max-width: 760px) {
+  .tc-profile-panel.tc-pf-split { -webkit-box-orient: vertical; -webkit-flex-direction: column-reverse; flex-direction: column-reverse; overflow-y: auto !important; }
+  .tc-pf-brand { -webkit-flex: 0 0 auto; flex: 0 0 auto; padding: calc(30px + env(safe-area-inset-top)) 24px 18px; }
+  .tc-pf-logo { width: 60px; height: 60px; border-radius: 15px; margin-bottom: 10px; }
+  .tc-pf-brand .tc-profile-brand { font-size: calc(24px * var(--ts, 1)) !important; margin-bottom: 8px; }
+  .tc-pf-brand .tc-profile-note { font-size: calc(16px * var(--ts, 1)) !important; }
+  .tc-pf-brand .tc-pf-limit { font-size: calc(14.5px * var(--ts, 1)) !important; }
+  .tc-pf-side { width: 100%; max-width: none; height: auto; -webkit-flex: 1 0 auto; flex: 1 0 auto; -webkit-justify-content: flex-start; justify-content: flex-start;
+    padding: 24px 16px calc(28px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.82) 60px, rgba(0,0,0,.92) 100%); }
+  .tc-pf-side .tc-profile-close { top: calc(14px + env(safe-area-inset-top)); right: 14px; }
+}
+
+/* ═══════════════════════ 3 · VENTANAS: Ajustes, Legal y Apps con el mismo aspecto que «Mi cine» ═══════════════════════
+   Fondo negro OLED, título grande a la izquierda (como «Mi cine») y cabecera fija difuminada: el contenido pasa por debajo y se
+   desvanece con un degradado negro + desenfoque suave (desenfoque solo con @supports; si no, el degradado basta). Celdas iguales a Ajustes. */
+#settings-modal > .settings-content, #legal-modal > .settings-content, .tc-apps-page > .settings-content { background: #000 !important; }
+#settings-modal .modal-header, #legal-modal .modal-header, .tc-apps-page .modal-header {
+  position: -webkit-sticky; position: sticky; top: 0; z-index: 5; border: 0 !important; border-bottom: 0 !important;
+  padding: calc(22px + env(safe-area-inset-top)) clamp(16px, 2.6vw, 36px) 18px !important;
+  background: linear-gradient(180deg, rgba(0,0,0,.94) 0%, rgba(0,0,0,.78) 65%, rgba(0,0,0,0) 100%) !important; }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  html:not(.tc-tv) body:not(.lite) #settings-modal .modal-header, html:not(.tc-tv) body:not(.lite) #legal-modal .modal-header, html:not(.tc-tv) body:not(.lite) .tc-apps-page .modal-header {
+    background: linear-gradient(180deg, rgba(0,0,0,.82) 0%, rgba(0,0,0,.55) 70%, rgba(0,0,0,0) 100%) !important; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+}
+#settings-modal .modal-title, #legal-modal .modal-title, .tc-apps-page .modal-title {
+  font-size: calc(clamp(30px, 3.2vw, 44px) * var(--ts, 1)) !important; font-weight: 800 !important; letter-spacing: -.035em !important; line-height: 1.05; padding: 0 !important; margin: 0 !important; }
+#settings-modal .modal-body, #legal-modal .modal-body { padding: 24px clamp(16px, 2.6vw, 36px) 36px !important; background: transparent !important; }
+#legal-modal .settings-option, .tc-apps-page .settings-option { background: #1c1c1e !important; border: 0 !important; border-radius: 14px !important; box-shadow: 0 0 0 .5px var(--ap-hair, rgba(255,255,255,.08)) !important; }
+#settings-modal .settings-option, #legal-modal .settings-option, .tc-apps-page .settings-option { margin: 0 0 10px !important; }
+#legal-modal .settings-option .label, .tc-apps-page .settings-option .label { font-weight: 600 !important; letter-spacing: -.01em; }
+#legal-modal .settings-option .sub-label, .tc-apps-page .settings-option .sub-label { color: var(--ap-label2, rgba(235,235,245,.6)) !important; }
+#legal-modal .settings-option .danger-btn, #legal-modal .settings-option a.danger-btn, #legal-modal .settings-option button {
+  border: 0 !important; background: rgba(118,118,128,.24) !important; color: #fff !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.1) !important; font-weight: 600 !important; }
+@media (hover: hover) and (pointer: fine) { #legal-modal .settings-option .danger-btn:hover, #legal-modal .settings-option button:hover { background: rgba(118,118,128,.36) !important; } }
+#legal-modal .legal-third, #legal-modal .legal-tmdb { padding-left: 4px !important; padding-right: 4px !important; }
+.modal .modal-close, .modal .details-close { border: 0 !important; background: rgba(118,118,128,.26) !important; color: #fff !important;
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.16) !important; display: -webkit-inline-box !important; display: -webkit-inline-flex !important; display: inline-flex !important; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+.modal .modal-close svg, .modal .details-close svg { width: 20px; height: 20px; }
+.details-trailer-close svg { width: 18px; height: 18px; }
+@media (min-width: 1024px) {
+  #legal-modal .modal-body { width: 100%; max-width: 1120px; margin: 0 auto; padding: 24px 32px 40px !important;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-gap: 14px; gap: 14px; -webkit-align-content: start; align-content: start; }
+  #legal-modal .modal-body .settings-option, .tc-apps-grid .settings-option { margin: 0 !important; min-height: auto !important; }
+  #legal-modal .modal-body { align-content: start !important; grid-auto-rows: auto; }
+  #legal-modal .modal-body .legal-third, #legal-modal .modal-body .legal-tmdb, .tc-apps-page .tc-apps-intro { grid-column: 1 / -1; }
+  #settings-modal .modal-header, #legal-modal .modal-header, .tc-apps-page .modal-header { padding-left: 32px !important; padding-right: 32px !important; }
+}
+@media (min-width: 1184px) {
+  #settings-modal .modal-header, #legal-modal .modal-header, .tc-apps-page .modal-header { padding-left: calc((100% - 1120px) / 2 + 32px) !important; }
+}
+/* Apps: icono + texto + pastilla «Próximamente» */
+.tc-apps-intro { margin: 0 0 18px; max-width: 640px; color: rgba(235,235,245,.65); font-size: calc(15px * var(--ts, 1)); line-height: 1.5; }
+.tc-app-ic { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 46px; height: 46px; margin-right: 14px; border-radius: 12px; background: rgba(118,118,128,.22); color: #fff;
+  display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; }
+.tc-soon { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 12px; padding: 7px 14px; border-radius: 999px; background: rgba(118,118,128,.18); color: rgba(235,235,245,.7); font-size: calc(13px * var(--ts, 1)); font-weight: 600; white-space: nowrap; }
+
+/* Bienvenida (onboarding): mismo lenguaje que el selector de perfiles — portada a pantalla completa oscurecida desde la izquierda,
+   contenido alineado a la izquierda con título grande, cabecera y pie transparentes (sin barras ni líneas) y botones en píldora. */
+#tc-welcome > .settings-content { background: linear-gradient(90deg, rgba(0,0,0,.94) 0%, rgba(0,0,0,.8) 42%, rgba(0,0,0,.35) 100%), linear-gradient(0deg, rgba(0,0,0,.8) 0%, rgba(0,0,0,0) 40%),
+  var(--tw-bg, var(--tc-seed-bg, url("../icons/splash.jpg"))) center 35% / cover no-repeat, #000 !important; }
+#tc-welcome .modal-header { background: transparent !important; border: 0 !important; padding: calc(22px + env(safe-area-inset-top)) clamp(20px, 7vw, 120px) 0 !important; }
+#tc-welcome .modal-header .modal-title { font-size: calc(22px * var(--ts, 1)) !important; font-weight: 800 !important; letter-spacing: -.03em !important; }
+#tc-welcome .tw-body { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center;
+  padding: 24px clamp(20px, 7vw, 120px) !important; background: transparent !important; }
+#tc-welcome .tw-slide { max-width: 620px; margin: 0 !important; text-align: left; }
+#tc-welcome .tw-icon, #tc-welcome .tw-logo { width: 76px !important; height: 76px !important; border-radius: 20px !important; overflow: hidden; background: rgba(28,28,30,.85) !important;
+  box-shadow: 0 0 0 .5px rgba(255,255,255,.16), 0 18px 44px rgba(0,0,0,.5) !important; border: 0 !important; }
+#tc-welcome .tw-slide h2, #tc-welcome .tw-slide h3 { font-size: calc(clamp(30px, 3.6vw, 48px) * var(--ts, 1)) !important; font-weight: 800 !important; letter-spacing: -.04em !important; line-height: 1.06; margin: 24px 0 12px !important; text-shadow: 0 4px 30px rgba(0,0,0,.5); }
+#tc-welcome .tw-slide p { color: rgba(235,235,245,.78) !important; font-size: calc(clamp(16px, 1.3vw, 19px) * var(--ts, 1)) !important; line-height: 1.55 !important; }
+#tc-welcome .tw-slide li { color: rgba(235,235,245,.72) !important; font-size: calc(15.5px * var(--ts, 1)) !important; line-height: 1.5; margin: 6px 0; }
+#tc-welcome .tw-foot { border: 0 !important; background: transparent !important; padding: 18px clamp(20px, 7vw, 120px) calc(26px + env(safe-area-inset-bottom)) !important; }
+#tc-welcome .tw-btns .hero-btn { border-radius: 999px !important; height: 48px !important; padding: 0 28px !important; font-weight: 700 !important; border: 0 !important; }
+#tc-welcome .tw-btns .tw-next { background: #fff !important; color: #000 !important; box-shadow: 0 8px 24px rgba(0,0,0,.35) !important; outline: none !important; }
+#tc-welcome .tw-btns .tw-back { background: rgba(18,18,20,.55) !important; color: #fff !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 0 0 .5px rgba(255,255,255,.08) !important; }
+#tc-welcome .tw-btns .tw-next:focus-visible { box-shadow: 0 0 0 3px rgba(255,255,255,.45), 0 8px 24px rgba(0,0,0,.35) !important; }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  html:not(.tc-tv) body:not(.lite) #tc-welcome .tw-btns .tw-back { background: rgba(18,18,20,.4) !important; -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+}
+@media (max-width: 760px) {
+  #tc-welcome > .settings-content { background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,.82) 42%, rgba(0,0,0,.96) 100%), var(--tw-bg, var(--tc-seed-bg, url("../icons/splash.jpg"))) center top / cover no-repeat, #000 !important; }
+  #tc-welcome .tw-body { -webkit-justify-content: flex-end; justify-content: flex-end; }
+}
+
+/* Ficha del título a PANTALLA COMPLETA en todas partes (7 dic, pedido del dueño: antes en computadora era una hoja flotante con bordes).
+   La X queda siempre visible arriba a la derecha (no se va con el desplazamiento) y al cerrar se vuelve a la sección donde estabas. */
+html:not(.tc-tv) body:not(.tv-mode) #details-modal { padding: 0 !important; background: #000 !important; }
+html:not(.tc-tv) body:not(.tv-mode) #details-modal > .details-content { width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important; min-height: 0 !important;
+  border-radius: 0 !important; box-shadow: none !important; background: #000 !important; }
+#details-modal .details-content { position: relative; }
+#details-modal .details-close { position: absolute !important; top: calc(20px + env(safe-area-inset-top)) !important; right: calc(24px + env(safe-area-inset-right)) !important; left: auto !important; z-index: 30 !important;
+  width: 44px !important; height: 44px !important; border-radius: 50% !important; background: rgba(18,18,20,.55) !important; color: #fff !important;
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 0 0 .5px rgba(255,255,255,.08), 0 8px 24px rgba(0,0,0,.3) !important; }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  html:not(.tc-tv) body:not(.tv-mode):not(.tc-lite) #details-modal .details-close { -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+}
+@media (min-width: 1100px) { #details-modal .details-body { padding-left: clamp(40px, 5vw, 96px) !important; padding-right: clamp(40px, 5vw, 96px) !important; } }
+.details-genres span, .details-meta span { border-radius: 999px !important; }
+
+/* ═══════════════════════ 4 · MI CINE ═══════════════════════ */
+.fav-title { font-size: calc(40px * var(--ts, 1)) !important; font-weight: 750 !important; letter-spacing: -.035em !important; }
+.fav-summary { color: rgba(235,235,245,.6) !important; }
+.fav-toolbar .genre-chip, .fav-seg-btn { border: 0 !important; background: rgba(255,255,255,.08) !important; color: rgba(235,235,245,.85) !important;
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.1), 0 0 0 .5px rgba(255,255,255,.06) !important; font-weight: 600 !important; }
+.fav-toolbar .genre-chip.active, .fav-seg-btn.active { background: #fff !important; color: #000 !important; box-shadow: 0 6px 18px rgba(0,0,0,.3) !important; }
+@media (hover: hover) and (pointer: fine) { .fav-toolbar .genre-chip:not(.active):hover, .fav-seg-btn:not(.active):hover { background: rgba(255,255,255,.16) !important; } }
+.fav-empty { max-width: 560px; margin: 28px auto !important; padding: 44px 32px !important; border-radius: 32px; text-align: center;
+  background: rgba(255,255,255,.05); box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 0 0 .5px rgba(255,255,255,.07); }
+.fav-empty h3, .fav-empty strong { font-size: calc(24px * var(--ts, 1)) !important; font-weight: 750 !important; letter-spacing: -.03em !important; }
+.fav-empty p { color: rgba(235,235,245,.62) !important; line-height: 1.55 !important; }
+.fav-empty .hero-btn, .fav-empty button { border-radius: 999px !important; }
+.list-card { border-radius: 24px !important; overflow: hidden; box-shadow: 0 0 0 .5px rgba(255,255,255,.09), 0 10px 28px rgba(0,0,0,.35) !important; border: 0 !important; }
+.list-name { font-weight: 700 !important; letter-spacing: -.015em; }
+.list-qty { color: rgba(235,235,245,.62) !important; }
+.fav-section .row-title { letter-spacing: -.025em !important; }
+
+/* ═══════════════════════ 5 · NEGRO OLED ═══════════════════════
+   Pedido del dueño (7 dic): toda la app en negro puro; solo la portada se difumina hacia abajo hasta el negro. */
+html, body { background: #000 !important; }
+
+/* ═══════════════════════ 6 · PLATAFORMAS Y ESTUDIOS: mismo «zoom out» y elevación que las tarjetas ═══════════════════════ */
+.row-scroll .brand-tile { border: 0 !important; border-radius: 14px !important; box-shadow: 0 0 0 .5px rgba(255,255,255,.09), 0 6px 18px rgba(0,0,0,.32);
+  -webkit-transform: translateZ(0); transform: translateZ(0);
+  -webkit-transition: -webkit-transform .38s cubic-bezier(.22,1,.36,1), box-shadow .38s ease; transition: transform .38s cubic-bezier(.22,1,.36,1), box-shadow .38s ease; }
+.row-scroll .brand-tile .brand-bg { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; background-size: cover; background-position: center; opacity: 0;
+  -webkit-transform: scale(1.06); transform: scale(1.01); -webkit-transition: opacity .5s ease, -webkit-transform .6s cubic-bezier(.22,1,.36,1); transition: opacity .5s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+.row-scroll .brand-tile .brand-bg.loaded { opacity: 1; -webkit-transform: none; transform: none; }
+.row-scroll .brand-tile::after { z-index: 1; }
+.row-scroll .brand-tile span { z-index: 2; }
+@media (hover: hover) and (pointer: fine) {
+  body:not(.lite) .row-scroll .brand-tile:hover { -webkit-transform: translate3d(0,-2px,0) scale(1.01) !important; transform: translate3d(0,-2px,0) scale(1.01) !important; z-index: 3;
+    box-shadow: 0 0 0 .5px rgba(255,255,255,.16), 0 18px 40px rgba(0,0,0,.6) !important; }
+  body:not(.lite) .row-scroll .brand-tile:hover .brand-bg.loaded { -webkit-transform: none; transform: none; }
+}
+body.tv-mode .row-scroll .brand-tile:focus { -webkit-transform: scale(1.05) !important; transform: scale(1.05) !important; z-index: 3; }
+
+/* ═══════════════════════ 7 · ZOOM LIGERO (pedido del dueño: «solo un pequeño zoom, súper ligero») ═══════════════════════
+   Mismo movimiento en toda la app, pero más corto: portada (Ken Burns) 1.00→1.05, tarjetas al pasar el ratón 1.02, al cargar 1.02→1,
+   foco de la TV 1.05. (7 dic: aún más mínimo: tarjetas 1.01, carga 1.01→1) Redefinir las @keyframes con el mismo nombre reemplaza a las de 28-premium.css. */
+@-webkit-keyframes tcKen { 0% { -webkit-transform: scale(1.01); transform: scale(1.01); } 100% { -webkit-transform: scale(1.05) translate3d(-.7%, -.5%, 0); transform: scale(1.05) translate3d(-.7%, -.5%, 0); } }
+@keyframes tcKen { 0% { -webkit-transform: scale(1.01); transform: scale(1.01); } 100% { -webkit-transform: scale(1.05) translate3d(-.7%, -.5%, 0); transform: scale(1.05) translate3d(-.7%, -.5%, 0); } }
+@-webkit-keyframes tcSettle { from { opacity: 0; -webkit-transform: scale(1.01); transform: scale(1.01); } to { opacity: 1; -webkit-transform: none; transform: none; } }
+@keyframes tcSettle { from { opacity: 0; -webkit-transform: scale(1.01); transform: scale(1.01); } to { opacity: 1; -webkit-transform: none; transform: none; } }
+@media (hover: hover) and (pointer: fine) {
+  body:not(.lite) .row-scroll .card:hover, body:not(.lite) .grid-container .card:hover { -webkit-transform: translate3d(0,-2px,0) scale(1.01) !important; transform: translate3d(0,-2px,0) scale(1.01) !important; }
+  body:not(.lite) .row-scroll .card:hover img, body:not(.lite) .grid-container .card:hover img { -webkit-transform: none !important; transform: none !important; }
+}
+body:not(.lite) .row-scroll .card:focus-visible, body:not(.lite) .grid-container .card:focus-visible { -webkit-transform: translate3d(0,-2px,0) scale(1.015) !important; transform: translate3d(0,-2px,0) scale(1.015) !important; }
+body.tv-mode .card:focus, body.tv-mode .similar-card:focus, body.tv-mode .cast-item:focus, body.tv-mode .brand-tile:focus, body.tv-mode .tc-profile-card:focus,
+body.tv-mode .cp-card:focus, body.tv-mode .ep-item:focus, body.tv-mode .list-card:focus, body.tv-mode .wiz-result:focus { -webkit-transform: scale(1.05) !important; transform: scale(1.05) !important; }
+/* Ajustes / Legal / Apps: el contenido se difumina al pasar bajo el título (como la barra de «Mi cine») */
+#settings-modal .modal-body, #legal-modal .modal-body {
+  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0) 0, #000 28px); mask-image: linear-gradient(180deg, rgba(0,0,0,0) 0, #000 28px); }
+.tc-app-h { margin: 12px 0 3px; color: #fff; font-size: calc(12.5px * var(--ts, 1)); font-weight: 700; letter-spacing: .02em; text-transform: uppercase; opacity: .85; }
+.tc-app-req { margin: 0; color: rgba(235,235,245,.7); font-size: calc(13.5px * var(--ts, 1)); line-height: 1.5; }
+.tc-app-steps { margin: 0; padding-left: 20px; color: rgba(235,235,245,.7); font-size: calc(13.5px * var(--ts, 1)); line-height: 1.5; }
+.tc-app-steps li { margin: 2px 0; }
+@media (max-width: 480px) { .tc-soon { padding: 6px 10px; font-size: calc(12px * var(--ts, 1)); } .tc-app-ic { width: 40px; height: 40px; margin-right: 12px; } }
+
+/* ═══════════════════════ 8 · MENÚ CENTRADO (como Apple TV) ═══════════════════════
+   Los enlaces quedan justo en el centro de la barra, entre el logo y los botones de la derecha. Solo donde caben (≥ 1000 px y TV). */
+@media (min-width: 1000px) {
+  .top-nav .nav-links, .top-nav .nav-skel-links { position: absolute; left: 50%; top: auto; -webkit-transform: translateX(-50%); transform: translateX(-50%); margin: 0 !important; white-space: nowrap; }
+}
+body.tv-mode .top-nav .nav-links, body.tv-mode .top-nav .nav-skel-links { position: absolute; left: 50%; top: auto; -webkit-transform: translateX(-50%); transform: translateX(-50%); margin: 0 !important; white-space: nowrap; }
+.tc-apps-page .settings-option, #legal-modal .settings-option { height: auto !important; max-height: none !important; overflow: visible !important; }
+/* Barra superior con aire arriba (12 px) en computadora, TV y pantallas grandes; en móvil queda igual */
+@media (min-width: 815px) { .top-nav { box-sizing: border-box !important; padding-top: 12px !important; height: 92px !important; } }
+body.tv-mode .top-nav, html.tc-tv .top-nav { box-sizing: border-box !important; padding-top: 12px !important; height: 92px !important; }
+
+/* Apps igual que Ajustes/Legal: fila compacta (icono · nombre y descripción · «Próximamente» · botón «Cómo instalar») y detalles desplegables */
+.tc-apps-page .tc-app-row { display: -webkit-box !important; display: -webkit-flex !important; display: flex !important; -webkit-flex-wrap: wrap !important; flex-wrap: wrap !important;
+  -webkit-box-orient: horizontal !important; -webkit-flex-direction: row !important; flex-direction: row !important; -webkit-box-align: center !important; -webkit-align-items: center !important; align-items: center !important; text-align: left !important; }
+.tc-apps-page .tc-app-main { -webkit-box-flex: 1; -webkit-flex: 1 1 140px; flex: 1 1 140px; min-width: 0; text-align: left !important; }
+.tc-apps-page .tc-app-row .danger-btn { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 10px; border: 0 !important; background: rgba(118,118,128,.24) !important; color: #fff !important; font-weight: 600 !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.1) !important; }
+@media (hover: hover) and (pointer: fine) { .tc-apps-page .tc-app-row .danger-btn:hover { background: rgba(118,118,128,.36) !important; } }
+.tc-apps-page .tc-app-more { -webkit-flex: 0 0 100%; flex: 0 0 100%; width: 100%; padding: 4px 0 2px 60px; text-align: left; }
+.tc-apps-page .tc-app-more[hidden] { display: none !important; }
+@media (max-width: 600px) {
+  .tc-apps-page .tc-app-main { -webkit-flex-basis: calc(100% - 60px); flex-basis: calc(100% - 60px); }
+  .tc-apps-page .tc-soon { margin: 10px 0 0 60px; }
+  .tc-apps-page .tc-app-row .danger-btn { margin: 10px 0 0 auto; }
+  .tc-apps-page .tc-app-more { padding-left: 0; }
+}
+/* Selector de perfiles: la portada de fondo se ve también detrás de la lista (antes la tapaban dos capas oscuras) */
+.tc-profile-backdrop::after { background: linear-gradient(90deg, rgba(0,0,0,.5) 0%, rgba(0,0,0,.18) 50%, rgba(0,0,0,.35) 100%), linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,.7) 100%) !important; }
+.tc-profile-overlay::before { background: none !important; }
+.tc-pf-side { background: linear-gradient(90deg, rgba(0,0,0,.62) 0%, rgba(0,0,0,.38) 65%, rgba(0,0,0,0) 100%) !important; }
+.tc-pf-side .tc-profile-card-name, .tc-pf-side .tc-profile-heading h2 { text-shadow: 0 2px 14px rgba(0,0,0,.7); }
+@media (max-width: 760px) { .tc-pf-side { background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.45) 80px, rgba(0,0,0,.7) 100%) !important; } }
+
+/* Apps como pantalla: mismas celdas de Ajustes en rejilla de 2 columnas (1 en móvil) */
+.tc-apps-page .tc-apps-intro { margin: 4px 0 20px; }
+.tc-apps-grid { display: block; }
+.tc-apps-grid .settings-option { margin: 0 0 12px !important; }
+@media (min-width: 1024px) {
+  .tc-apps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-gap: 14px; gap: 14px; -webkit-align-items: start; align-items: start; }
+  .tc-apps-grid .settings-option { margin: 0 !important; }
+}
+
+/* ═══════════════════════ 9 · CRISTAL OSCURO EN LA BARRA (legible sobre portadas claras, p. ej. «Mi pobre angelito») ═══════════════════════
+   Menú (píldora con los enlaces) y botones de la derecha (descargar, pantalla completa, ajustes, perfil) + botón de menú del móvil:
+   vidrio tintado oscuro como el buscador. Sin desenfoque en TV/modo ligero (fondo oscuro sólido equivalente). */
+.top-nav .nav-links { padding: 4px !important; border-radius: 999px; background: rgba(18,18,20,.55); box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 0 0 .5px rgba(255,255,255,.08), 0 8px 24px rgba(0,0,0,.25); }
+.top-nav .nav-links .nav-item { margin: 0 1px; }
+.top-nav .nav-right .tc-fs-btn, .top-nav .tc-profile-trigger, .top-nav .hamburger-btn {
+  background: rgba(18,18,20,.55) !important; color: #fff !important; border: 0 !important;
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 0 0 .5px rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.25) !important; }
+.top-nav .hamburger-btn { width: 40px; height: 40px; border-radius: 50% !important; display: -webkit-inline-box; display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+@media (min-width: 815px) { .top-nav .hamburger-btn { display: none; } }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  html:not(.tc-tv) body:not(.lite) .top-nav .nav-links,
+  html:not(.tc-tv) body:not(.lite) .top-nav .nav-right .tc-fs-btn,
+  html:not(.tc-tv) body:not(.lite) .top-nav .tc-profile-trigger,
+  html:not(.tc-tv) body:not(.lite) .top-nav .hamburger-btn {
+    background-color: rgba(18,18,20,.4) !important; -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+}
+html.tc-tv .top-nav .nav-links, body.lite .top-nav .nav-links { background: rgba(14,14,16,.78); }
+@media (hover: hover) and (pointer: fine) {
+  .top-nav .nav-right .tc-fs-btn:hover, .top-nav .tc-profile-trigger:hover, .top-nav .hamburger-btn:hover { background-color: rgba(60,60,66,.6) !important; }
+}
+.tc-apps-page .tc-app-main { width: auto !important; max-width: none !important; } .tc-apps-page .tc-app-ic { margin-bottom: 0 !important; }
+
+/* ═══════════════════════ 10 · MI CINE Y APPS: CABECERA DIFUMINADA ═══════════════════════
+   La última portada, muy desenfocada y oscurecida, llena la parte superior de la página y se desvanece hasta el negro OLED.
+   En TV/modo ligero: sin desenfoque (más oscura). */
+body.view-list::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 78vh; z-index: 0; pointer-events: none;
+  background-image: linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.55) 55%, #000 100%), var(--tc-page-bg, none); background-size: cover; background-position: center 30%;
+  -webkit-filter: blur(48px) saturate(150%); filter: blur(48px) saturate(150%); -webkit-transform: scale(1.15); transform: scale(1.15); opacity: .85; }
+body.view-list .main-content { position: relative; z-index: 1; }
+body.view-list { overflow-x: hidden; }
+html.tc-tv body.view-list::before, body.lite.view-list::before { -webkit-filter: none; filter: none; opacity: .35; -webkit-transform: none; transform: none; }
+body.view-list .fav-toolbar .genre-chip:not(.active), body.view-list .tc-apps-page .settings-option { background-color: rgba(28,28,30,.72) !important; }
+
+/* Menú e iconos de la barra: texto e iconos blancos (mismo blanco que «Info» y «¿Qué ver?») con buen contraste sobre el cristal oscuro */
+.top-nav .nav-links .nav-item { color: #fff !important; opacity: 1 !important; font-weight: 600 !important; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+.top-nav .nav-links .nav-item:not(.active) { color: rgba(255,255,255,.92) !important; }
+.top-nav .nav-links .nav-item.active { background: rgba(255,255,255,.2) !important; color: #fff !important; }
+.top-nav .nav-right .tc-fs-btn svg, .top-nav .hamburger-btn svg, .top-nav .tc-profile-trigger { color: #fff !important; stroke: currentColor; opacity: 1 !important; }
+.top-nav .nav-brand { color: #fff !important; text-shadow: 0 1px 10px rgba(0,0,0,.45); }
+
+/* Buscador más delgado y corto (pedido del dueño): «Busca algo...» */
+.hero-content .search-wrap { max-width: 340px !important; margin-bottom: 20px !important; }
+.hero-content .search-input-large { padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 44px !important; font-size: calc(15px * var(--ts, 1)) !important; }
+.hero-content .search-wrap > svg:first-child, .hero-content .search-wrap .search-icon { left: 16px !important; width: 18px !important; height: 18px !important; }
+@media (max-width: 600px) { .hero-content .search-wrap { max-width: none !important; } }
+body.tv-mode .hero-content .search-wrap { max-width: 380px !important; }
+
+/* 7 dic · Selector de perfiles: las imágenes del fondo van ligeramente desenfocadas y oscurecidas (como la bienvenida), así el texto de la derecha se lee siempre. Sin velos ni recuadros. */
+html:not(.tc-br-old) body:not(.tv-mode):not(.tc-lite) .tc-profile-backdrop-layer { -webkit-filter: blur(2px); filter: blur(2px); -webkit-transform: scale(1.02); transform: scale(1.02); }   /* desenfoque muy ligero (18 px y 4 px quedaban demasiado) */
+.tc-profile-backdrop::after { background: linear-gradient(90deg, rgba(0,0,0,.8) 0%, rgba(0,0,0,.55) 40%, rgba(0,0,0,.62) 100%), linear-gradient(0deg, rgba(0,0,0,.7) 0%, rgba(0,0,0,0) 40%) !important; }   /* oscurecido como la bienvenida */
+body.tv-mode .tc-profile-backdrop::after, body.tc-lite .tc-profile-backdrop::after { background: linear-gradient(90deg, rgba(0,0,0,.82) 0%, rgba(0,0,0,.62) 45%, rgba(0,0,0,.74) 100%) !important; }
+
+/* 7 dic · Bienvenida: la palomera junto a «TatoCine» arriba, como en el selector. */
+#tc-welcome .modal-title { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; }
+#tc-welcome .tw-head-logo { display: block; width: 32px; height: 32px; border-radius: 8px; margin-right: 10px; -webkit-flex: 0 0 auto; flex: 0 0 auto; box-shadow: 0 0 0 .5px rgba(255,255,255,.18); }
+
+/* 7 dic · Más aire arriba del menú y de los iconos en todas partes (web, PWA, TV, Android, iPhone, Mac y Windows): en la ventana del Mac se veía pegado al borde. */
+@media (min-width: 815px) { .top-nav { padding-top: calc(20px + env(safe-area-inset-top)) !important; height: calc(100px + env(safe-area-inset-top)) !important; } }
+body.tv-mode .top-nav, html.tc-tv .top-nav { padding-top: 22px !important; height: 102px !important; }
+@media (max-width: 814px) { .top-nav { padding-top: calc(16px + env(safe-area-inset-top)) !important; height: calc(86px + env(safe-area-inset-top)) !important; } }
+
+/* 7 dic · Movimiento de la portada (Ken Burns) más rápido: el doble que antes (18 s → 13 s; ficha 22 s → 16 s; TV 26 s → 18 s; 9 s quedaba demasiado rápido). */
+html:not(.tc-br-old) body:not(.rm):not(.hc) .hero .hero-bg { -webkit-animation-duration: 13s !important; animation-duration: 13s !important; }
+html:not(.tc-br-old) body:not(.rm):not(.hc) .details-backdrop { -webkit-animation-duration: 16s !important; animation-duration: 16s !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero .hero-bg { -webkit-animation-duration: 18s !important; animation-duration: 18s !important; }
+
+/* 7 dic · Bienvenida con el mismo desenfoque ligero (2 px) que el selector de perfiles: la imagen va en una capa propia (::before)
+   y los degradados encima (::after), así el texto no se desenfoca. */
+#tc-welcome > .settings-content { position: relative; isolation: isolate; overflow: hidden; background: #000 !important; }
+#tc-welcome > .settings-content::before, #tc-welcome > .settings-content::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
+#tc-welcome > .settings-content::before { z-index: -2; background: var(--tw-bg, var(--tc-seed-bg, url("../icons/splash.jpg"))) center 35% / cover no-repeat; }
+html:not(.tc-br-old) body:not(.tv-mode):not(.tc-lite) #tc-welcome > .settings-content::before { -webkit-filter: blur(2px); filter: blur(2px); -webkit-transform: scale(1.02); transform: scale(1.02); }
+#tc-welcome > .settings-content::after { z-index: -1; background: linear-gradient(90deg, rgba(0,0,0,.94) 0%, rgba(0,0,0,.8) 42%, rgba(0,0,0,.35) 100%), linear-gradient(0deg, rgba(0,0,0,.8) 0%, rgba(0,0,0,0) 40%); }
+@media (max-width: 760px) {
+  #tc-welcome > .settings-content::before { background-position: center top; }
+  #tc-welcome > .settings-content::after { background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,.82) 42%, rgba(0,0,0,.96) 100%); }
+}
+
+/* 7 dic · Selector de perfiles: la lista se separa más del borde izquierdo (más «centrada»), solo en pantallas grandes. */
+@media (min-width: 761px) {
+  .tc-pf-side { width: 520px; max-width: 48%; padding-left: clamp(56px, 8vw, 140px) !important; padding-right: 40px !important; box-sizing: border-box; }
+}
+/* 7 dic · Ficha: la imagen de arriba se funde con el negro (sin corte duro). */
+#details-modal .details-backdrop { -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%); }
+
+/* 7 dic · «Tus sagas» (Mi cine e inicio): título con el porcentaje, línea de detalle y barra de progreso fina. */
+.tc-sagas { margin: 8px 0 12px; }
+.tc-sagas-title { margin: 18px 0 6px; padding: 0; font-size: calc(24px * var(--ts, 1)); font-weight: 800; letter-spacing: -.02em; color: #fff; }
+.tc-saga-head { -webkit-box-align: end; -webkit-align-items: flex-end; align-items: flex-end; }
+.tc-saga-titles { min-width: 0; -webkit-flex: 1 1 auto; flex: 1 1 auto; }
+.tc-saga-sub { margin: 4px 0 8px; color: rgba(235,235,245,.62); font-size: calc(14px * var(--ts, 1)); }
+.tc-saga-bar { width: min(360px, 100%); height: 4px; border-radius: 999px; background: rgba(255,255,255,.14); overflow: hidden; }
+.tc-saga-bar span { display: block; height: 100%; border-radius: inherit; background: #fff; }
+
+.tc-sagas .tc-saga-row { margin-bottom: 18px; }

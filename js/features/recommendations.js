@@ -141,7 +141,7 @@
           var yr = Number(String(c.raw.release_date || c.raw.first_air_date || "").slice(0, 4)) || 0, age = yr ? thisYear - yr : 99;
           var recent = age <= 2 ? 1 : age <= 5 ? 0.6 : age <= 10 ? 0.3 : 0;
           var neg = g.length ? g.reduce(function (sum, id) { return sum + (negW[id] || 0); }, 0) / (g.length * negMax) : 0;   // 0…1: cuánto se parece a lo que no te gustó
-          var score = 1.4 * Math.min(1, sim) + Math.min(3, c.seedHits) * 0.55 + (c.discover ? 0.1 : 0) + quality * 0.8 + pop * 0.2 + typeShare[c.type] * 0.35 + lang + recent * 0.35 - 0.9 * neg;
+          var score = 1.4 * Math.min(1, sim) + Math.min(3, c.seedHits) * 0.55 + (c.discover ? 0.1 : 0) + quality * 0.8 + pop * 0.2 + typeShare[c.type] * 0.35 + lang + recent * 0.35 - 0.9 * neg + (typeof sagaBoost === "function" ? sagaBoost(c.type, c.raw.id) : 0);   // 7 dic 2026: lo que te falta de tus sagas sube
           var mapped = c.type === "tv" ? mapTvResult(c.raw) : mapMovieResult(c.raw);
           if (mapped.isUpcoming) return null;
           mapped._tasteScore = score;

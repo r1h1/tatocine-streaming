@@ -200,7 +200,7 @@
           return;
         }
         setProfileBackdrop(profileBackdropNextIndex, 0);
-      }, 6000);
+      }, 12000);   // 7 dic: 12 s por imagen (antes 6 s; pasaban demasiado rápido)
     }
 
     function setProfileBackdrop(index, attempts) {
@@ -345,7 +345,7 @@
         var cur = JSON.parse(localStorage.getItem("tatoSplashBgDataV1") || "null");
         if (cur && cur.p === path) return;
         if (!window.fetch || !window.FileReader) return;
-        fetch(url, { mode: "cors", credentials: "omit", headers: { Accept: "image/jpeg,image/*;q=0.8" } }).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) {
+        fetch(url, { mode: "cors", credentials: "omit", cache: "reload", headers: { Accept: "image/jpeg,image/*;q=0.8" } }).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) {
           if (!b || b.size > 160 * 1024 || !/^image\/jpeg/.test(b.type)) return;
           var fr = new FileReader();
           fr.onload = function () { try { if (localStorage.getItem("tatoSplashBgV1") === path) localStorage.setItem("tatoSplashBgDataV1", JSON.stringify({ p: path, d: String(fr.result) })); } catch (e) { } };

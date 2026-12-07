@@ -89,7 +89,7 @@ function wizardReason(item, topTaste) {
   else if (wizardState.time) parts.push(item.type === "movie"
     ? L("dura menos de " + wizardState.time + " min", "runs under " + wizardState.time + " min")
     : L("episodios de menos de " + wizardState.time + " min", "episodes under " + wizardState.time + " min"));
-  if (item.rating >= 7.5) parts.push(L("muy bien valorada (", "highly rated (") + Number(item.rating).toFixed(1) + " ★)");
+  if (item.rating >= 7.5) parts.push(L("muy bien valorada (", "highly rated (") + Number(item.rating).toFixed(1) + "/10)");
   if ((item.genre_ids || []).some(function (id) { return topTaste.includes(id); })) parts.push(L("coincide con lo que sueles ver", "matches what you usually watch"));
   if (wizardState.who === "family") parts.push(L("apta para ver en familia", "suitable for family viewing"));
   return parts.slice(0, 3).join(" · ");
@@ -230,7 +230,7 @@ function renderWizardResults(requestOk, reuse) {
     var saved = isSaved(m);
     return '<article class="wiz-result" data-i="' + i + '"><img loading="lazy" decoding="async" alt="" src="' + escapeHTML((picks.length === 1 ? IMG_BG : IMG_CARD) + m.bg) + '" data-fb="card">' +
       '<div class="wiz-info"><h4 class="wiz-title" data-i18n="skip">' + escapeHTML(m.title) + '</h4>' +
-      '<div class="wiz-meta">' + (m.type === "tv" ? L("Serie", "Series") : L("Película", "Movie")) + (m.year ? " · " + m.year : "") + (m.rating ? " · ★ " + Number(m.rating).toFixed(1) : "") + "</div>" +
+      '<div class="wiz-meta">' + (m.type === "tv" ? L("Serie", "Series") : L("Película", "Movie")) + (m.year ? " · " + m.year : "") + (m.rating ? " · " + icons.star + Number(m.rating).toFixed(1) : "") + "</div>" +
       '<p class="wiz-reason">' + escapeHTML(m._reason) + '</p>' +
       '<div class="wiz-btns"><button type="button" class="wiz-btn primary" data-wiz="play" data-i="' + i + '">' + WIZ_ICONS.play + L("Ver", "Watch") + '</button>' +
       '<button type="button" class="wiz-btn" data-wiz="info" data-i="' + i + '">' + WIZ_ICONS.info + 'Info</button>' +

@@ -7,3 +7,9 @@ node_modules/
 tools/tv-debug/tv/
 ios/build-device/
 ios/build-mac/
+
+# Copia del sitio empaquetado (lleva la clave real de TMDB): la genera tools/build-apps.sh
+ios/TatoCine/site/
+windows/site/
+windows/node_modules/
+windows/dist/

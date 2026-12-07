@@ -79,7 +79,7 @@
     }
     function openProfileCreateModal() {
       if (!canManageProfiles()) { showToast("Solo un perfil de adulto puede administrar perfiles"); return; }
-      if (localProfiles.length >= 6) { showToast("Puedes crear hasta 6 perfiles"); return; }
+      if (localProfiles.length >= 5) { showToast(L("Hasta 5 perfiles: 4 personas + Invitado", "Up to 5 profiles: 4 people + Guest")); return; }
       editingLocalProfileId = null;
       setProfileModalMode("create", null);
       var overlay = document.getElementById("tc-profile-create-overlay");
@@ -232,7 +232,7 @@
           '</div>';
       });
 
-      if (localProfiles.length < 6) {
+      if (localProfiles.length < 5) {
         cards.push('<button type="button" class="tc-profile-card tc-profile-add-card" data-profile-action="create" aria-label="Agregar perfil"><span class="tc-profile-card-avatar tc-profile-add-initial" aria-hidden="true">+</span><span class="tc-profile-card-name">' + L("Agregar perfil", "Add profile") + '</span><span class="tc-profile-active-label">' + L("Crear nuevo", "Create new") + '</span></button>');
       }
 
@@ -342,7 +342,7 @@
       reloadApp();
     }
     function createLocalProfile() {
-      if (localProfiles.length >= 6) { showToast("Puedes crear hasta 6 perfiles"); return; }
+      if (localProfiles.length >= 5) { showToast(L("Hasta 5 perfiles: 4 personas + Invitado", "Up to 5 profiles: 4 people + Guest")); return; }
       var input = document.getElementById("tc-new-profile-name");
       var name = bkText(input && input.value || "", 24);
       if (!name) { showToast("Escribe un nombre para el perfil"); if (input) input.focus(); return; }

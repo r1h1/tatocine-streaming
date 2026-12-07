@@ -75,7 +75,7 @@ function cpPickScreen(who) {
     '<div class="tc-profile-create-actions"><button type="button" class="tc-profile-create-btn cp-choice" data-cp="done" disabled></button></div>';
   var chips = $("cp-chips"), box = $("cp-results"), doneBtn = qrBody().querySelector('[data-cp="done"]');
   function paintChips() {
-    chips.innerHTML = picked.map(function (m, i) { return '<span class="cp-chip"><span>' + escapeHTML(m.title) + '</span><button type="button" data-rm="' + i + '" aria-label="' + L("Quitar", "Remove") + '">×</button></span>'; }).join("");
+    chips.innerHTML = picked.map(function (m, i) { return '<span class="cp-chip"><span>' + escapeHTML(m.title) + '</span><button type="button" data-rm="' + i + '" aria-label="' + L("Quitar", "Remove") + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>'; }).join("");
     chips.querySelectorAll("[data-rm]").forEach(function (b) { b.onclick = function () { picked.splice(Number(b.getAttribute("data-rm")), 1); cpSave(); paintChips(); paintDone(); search(); }; });
   }
   function paintDone() { doneBtn.disabled = picked.length < 1; doneBtn.innerHTML = PLAY + "<span>" + L("Listo", "Done") + " (" + picked.length + "/" + CP_COUNT + ")</span>"; }
@@ -86,7 +86,7 @@ function cpPickScreen(who) {
       var has = picked.some(function (p) { return cpKey(p) === cpKey(m); }), full = picked.length >= CP_COUNT && !has;
       var row = document.createElement("button");
       row.type = "button"; row.className = "cp-res" + (has ? " on" : ""); row.disabled = full;
-      row.innerHTML = '<img alt="" loading="lazy" decoding="async" src="' + (m.bg ? "https://image.tmdb.org/t/p/w92" + escapeHTML(m.bg) : FALLBACK_IMG) + '"><span class="cp-res-t"><strong>' + escapeHTML(m.title) + "</strong><span>" + (m.type === "tv" ? L("Serie", "Series") : L("Película", "Movie")) + (m.year ? " · " + escapeHTML(m.year) : "") + '</span></span><span class="cp-res-a" aria-hidden="true">' + (has ? "✓" : "+") + "</span>";
+      row.innerHTML = '<img alt="" loading="lazy" decoding="async" src="' + (m.bg ? "https://image.tmdb.org/t/p/w92" + escapeHTML(m.bg) : FALLBACK_IMG) + '"><span class="cp-res-t"><strong>' + escapeHTML(m.title) + "</strong><span>" + (m.type === "tv" ? L("Serie", "Series") : L("Película", "Movie")) + (m.year ? " · " + escapeHTML(m.year) : "") + '</span></span><span class="cp-res-a" aria-hidden="true">' + (has ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>' : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>') + "</span>";
       row.onclick = function () {
         var idx = picked.findIndex(function (p) { return cpKey(p) === cpKey(m); });
         var added = false;

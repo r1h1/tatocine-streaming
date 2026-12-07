@@ -18,7 +18,7 @@
       if (!("serviceWorker" in navigator)) return;
       // En desarrollo (localhost / 127.0.0.1) no se usa Service Worker: así siempre se ve el último código.
       // Para probarlo allí: abre la app una vez con ?sw=1 (y ?sw=0 para volver a desactivarlo).
-      var devHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      var devHost = (location.hostname === "localhost" || location.hostname === "127.0.0.1") && location.port !== "47321";   // :47321 = apps con servidor local
       try {
         if (/[?&]sw=1/.test(location.search)) localStorage.setItem("tatoDevSw", "1");
         if (/[?&]sw=0/.test(location.search)) localStorage.removeItem("tatoDevSw");

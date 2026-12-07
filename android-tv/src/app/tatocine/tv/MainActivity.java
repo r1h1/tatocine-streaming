@@ -102,9 +102,28 @@ public class MainActivity extends Activity {
             // En una TV no hay orientación que bloquear: screen.orientation.lock() rechaza y algunos reproductores abortan la pantalla completa. Se ignora el error.
             + "<script>try{var so=screen.orientation;if(so&&so.lock){var l=so.lock.bind(so);so.lock=function(){return l.apply(null,arguments).catch(function(){})}}}catch(e){}</script>";
 
+    /** 7 dic 2026 · Pantallas de 90/120/144 Hz: se pide el modo de mayor frecuencia con la misma resolución (la web y el desplazamiento van más fluidos). */
+    private void preferHighRefreshRate() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        if (getPackageManager().hasSystemFeature("android.software.leanback")) return;   // TV: cambiar de modo apaga la pantalla unos segundos
+        try {
+            android.view.Display d = getWindowManager().getDefaultDisplay();
+            android.view.Display.Mode cur = d.getMode(), best = cur;
+            for (android.view.Display.Mode m : d.getSupportedModes()) {
+                if (m.getPhysicalWidth() == cur.getPhysicalWidth() && m.getPhysicalHeight() == cur.getPhysicalHeight() && m.getRefreshRate() > best.getRefreshRate()) best = m;
+            }
+            if (best.getModeId() != cur.getModeId()) {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.preferredDisplayModeId = best.getModeId();
+                getWindow().setAttributes(lp);
+            }
+        } catch (Throwable ignored) { }
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        preferHighRefreshRate();
         ErrLog.init(this);
         final Thread.UncaughtExceptionHandler prevHandler = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
@@ -444,6 +463,7 @@ public class MainActivity extends Activity {
      */
     private void preferHighestRefreshRate() {
         if (Build.VERSION.SDK_INT < 23) return;
+        if (getPackageManager().hasSystemFeature("android.software.leanback")) return;   // TV: cambiar de modo apaga la pantalla unos segundos
         try {
             android.view.Display d = getWindowManager().getDefaultDisplay();
             android.view.Display.Mode cur = d.getMode(), best = cur;

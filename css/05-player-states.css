@@ -85,7 +85,8 @@
     }
 
     .server-btn.preferred::after {
-      content: "★";
+      content: "";
+      display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; vertical-align: middle;
       color: #fff;
       margin-left: 4px;
       font-size: calc(10px * var(--ts, 1));

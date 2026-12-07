@@ -10,9 +10,13 @@
 		2B0F18A210D042621191BCFC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D1C35D936547FBD52F50571C /* Assets.xcassets */; };
 		31415D6F5213F32B15BE35DB /* WebViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7CD8776D53D2C1D1923CAA2 /* WebViewController.swift */; };
 		910F770900F8282A0CA3160B /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6671F678BA08BD25A8C1227 /* AppDelegate.swift */; };
+		EE84E812B75636F945073A58 /* LocalServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16AB4B5B01F6E77DE8DF8820 /* LocalServer.swift */; };
+		F3B059DE70130B434400126C /* site in Resources */ = {isa = PBXBuildFile; fileRef = 2B9B4D6AF1044F38244C9062 /* site */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		16AB4B5B01F6E77DE8DF8820 /* LocalServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalServer.swift; sourceTree = "<group>"; };
+		2B9B4D6AF1044F38244C9062 /* site */ = {isa = PBXFileReference; lastKnownFileType = folder; name = site; path = TatoCine/site; sourceTree = SOURCE_ROOT; };
 		85F90348AF72777463AE01F4 /* TatoCine.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TatoCine.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A6671F678BA08BD25A8C1227 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		B7CD8776D53D2C1D1923CAA2 /* WebViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebViewController.swift; sourceTree = "<group>"; };
@@ -23,6 +27,7 @@
 		04792EBB43FEB5D2481AF310 = {
 			isa = PBXGroup;
 			children = (
+				2B9B4D6AF1044F38244C9062 /* site */,
 				DE2D0F6A91AF7C7A5200EB6D /* App */,
 				3B096812A256E6C38D063305 /* TatoCine */,
 				737253BF56E1F38BDD12B075 /* Products */,
@@ -49,6 +54,7 @@
 			isa = PBXGroup;
 			children = (
 				A6671F678BA08BD25A8C1227 /* AppDelegate.swift */,
+				16AB4B5B01F6E77DE8DF8820 /* LocalServer.swift */,
 				B7CD8776D53D2C1D1923CAA2 /* WebViewController.swift */,
 			);
 			name = App;
@@ -116,6 +122,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2B0F18A210D042621191BCFC /* Assets.xcassets in Resources */,
+				F3B059DE70130B434400126C /* site in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -127,6 +134,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				910F770900F8282A0CA3160B /* AppDelegate.swift in Sources */,
+				EE84E812B75636F945073A58 /* LocalServer.swift in Sources */,
 				31415D6F5213F32B15BE35DB /* WebViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

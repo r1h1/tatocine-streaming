@@ -9,14 +9,14 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
-    "Diseño aún más premium al estilo Apple: barra de vidrio, botones y ajustes renovados.",
-    "TV: animaciones suaves, el control avanza de una en una y el menú ya no queda fijo.",
-    "La TV usa menos memoria y almacenamiento."
+    "Cambio visual premium.",
+    "Recomendaciones mejoradas y tus sagas.",
+    "Apps nativas en «Apps» (próximamente)."
   ],
   en: [
-    "Even more premium Apple-style design: glass bar, refreshed buttons and settings.",
-    "TV: smooth animations, the remote moves one title at a time and the menu no longer sticks.",
-    "The TV app uses less memory and storage."
+    "Premium visual refresh.",
+    "Better recommendations and your sagas.",
+    "Native apps in “Apps” (coming soon)."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

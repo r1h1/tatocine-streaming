@@ -60,6 +60,12 @@
     function applyBrandBg(tile, path) {
       tile.style.backgroundImage = "url('" + IMG_CARD + path + "')";
       tile.classList.add("has-bg");
+      // 5.43: capa propia para el fondo → entra con el mismo «zoom out» que las tarjetas y hace zoom al pasar el ratón / enfocar con el control
+      var url = IMG_CARD + path, layer = tile.querySelector(".brand-bg");
+      if (!layer) { layer = document.createElement("i"); layer.className = "brand-bg"; layer.setAttribute("aria-hidden", "true"); tile.insertBefore(layer, tile.firstChild); }
+      var im = new Image();
+      im.onload = im.onerror = function () { layer.style.backgroundImage = "url('" + url + "')"; layer.classList.add("loaded"); };
+      im.src = url;
     }
     /** Imágenes de fondo de las plataformas: se guardan para siempre en el dispositivo (una vez por plataforma) y solo se piden las de las miniaturas
      *  que se ven (o están a punto de verse al deslizar la fila): antes eran ~16 llamadas /discover al abrir y otra tanda cada semana. */

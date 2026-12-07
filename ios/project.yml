@@ -1,5 +1,5 @@
 # TatoCine para iPhone, iPad y Mac (xcodegen generate → TatoCine.xcodeproj). 7 dic 2026.
-# App nativa mínima: abre el sitio de producción en un WKWebView con BLOQUEADOR de anuncios (WKContentRuleList, aplica también dentro de
+# App nativa mínima: sirve la app web DESDE EL BUNDLE (TatoCine/site, copia de dist/site; servidor local LocalServer.swift) en un WKWebView con BLOQUEADOR de anuncios (WKContentRuleList, aplica también dentro de
 # los reproductores de terceros), sin ventanas emergentes ni redirecciones. Mismo bloqueo que la app de Google TV.
 name: TatoCine
 options:
@@ -20,6 +20,9 @@ targets:
     sources:
       - path: TatoCine/App
       - path: TatoCine/Assets.xcassets
+      - path: TatoCine/site
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tato.tatocine
@@ -44,6 +47,9 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIBackgroundModes: [audio]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        CADisableMinimumFrameDurationOnPhone: true   # ProMotion: desplazamiento y animaciones a 120 Hz en iPhone/iPad Pro
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
           UISceneConfigurations:

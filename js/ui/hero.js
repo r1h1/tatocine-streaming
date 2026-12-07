@@ -197,6 +197,21 @@
       }
 
       $heroMeta.innerHTML = pieces.join("");
+      renderHeroTags(m, details);
+    }
+    /** 5.43 · Sobre el título: «🔥 En tendencia» (portada de Inicio = Top de la semana) y hasta 2 géneros en píldoras de vidrio (nombres de TMDB en el idioma de la app). */
+    function renderHeroTags(m, details) {
+      var box = document.getElementById("hero-tags");
+      if (!box) {
+        box = document.createElement("div"); box.id = "hero-tags"; box.className = "hero-tags";
+        $heroTitle.parentNode.insertBefore(box, $heroTitle);
+      }
+      var tags = [];
+      if (typeof currentView !== "undefined" && currentView === "home" && !m.isUpcoming) tags.push('<span class="hero-tag hero-tag-hot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>' + L("Tendencia", "Trending") + "</span>");
+      var gs = (details && details.genres) || [];
+      gs.slice(0, 2).forEach(function (g) { if (g && g.name) tags.push('<span class="hero-tag">' + escapeHTML(String(g.name).replace(/ & .*$/, "")) + "</span>"); });
+      box.innerHTML = tags.join("");
+      box.hidden = !tags.length;
     }
 
     function truncateHeroDesc(text) {
@@ -348,6 +363,20 @@
         $heroSection.appendChild(box);
       }
       box.hidden = heroMoviesList.length < 2;
+      var ar = $("hero-arrows");
+      if (!ar) {
+        ar = document.createElement("div"); ar.id = "hero-arrows"; ar.className = "hero-arrows";
+        ar.innerHTML = '<button type="button" class="hero-arrow" data-d="-1" aria-label="' + L("Anterior", "Previous") + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>' +
+          '<button type="button" class="hero-arrow" data-d="1" aria-label="' + L("Siguiente", "Next") + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>';
+        ar.addEventListener("click", function (e) {
+          var b = e.target.closest("[data-d]"); if (!b || heroMoviesList.length < 2) return;
+          var n = heroMoviesList.length;
+          currentHeroIndex = (currentHeroIndex + Number(b.getAttribute("data-d")) + n) % n;
+          setHero(heroMoviesList[currentHeroIndex]);
+        });
+        $heroSection.appendChild(ar);
+      }
+      ar.hidden = heroMoviesList.length < 2;
       box.innerHTML = heroMoviesList.map(function (x, i) {
         return '<button type="button" class="hero-dot' + (i === currentHeroIndex ? " active" : "") + '" data-i="' + i + '" aria-label="' + (i + 1) + '"></button>';
       }).join("");
@@ -396,12 +425,12 @@
     }
     function heroPreloadNext() {
       if (heroMoviesList.length < 2 || heroBlocked()) return;                       // sin precargar si la portada no se está viendo
-      var n = heroMoviesList[currentHeroIndex + 1];                                    // sin vuelta al primero
+      var n = heroMoviesList[(currentHeroIndex + 1) % heroMoviesList.length];        // tras el último toca el primero
       if (n && n.bg) { var i = new Image(); i.src = n.bg.startsWith("http") ? n.bg : IMG_BG.replace("/t/p/original", "/t/p/w1280") + n.bg; }   // la imagen ya está lista al llegar su turno
     }
     // Rotación de la portada: UN temporizador por título (no un intervalo global), así cada título dura lo mismo aunque
     // se salte con los puntos, se vuelva de otra pestaña o se espere al selector de perfiles: 12 s (sin tráiler) o 1,8 + 20 + 6 s (con tráiler).
-    var HERO_DWELL = 12000, heroShownAt = 0, heroCarouselOn = false;   // 12 s por título (pedido del dueño, 2 dic 2026)
+    var HERO_DWELL = 12000, HERO_LAST_DWELL = 25000, heroShownAt = 0, heroCarouselOn = false;   // 12 s por título (pedido del dueño, 2 dic 2026)
     function heroBlocked() {
       var picker = document.getElementById("tc-profile-overlay");
       return document.hidden || isSearching || heroSectionIsEmpty() || (picker && picker.classList.contains("open")) || document.body.style.overflow === "hidden" ||
@@ -410,13 +439,12 @@
     function heroPlan(total) {
       clearTimeout(heroInterval);
       if (!heroCarouselOn) return;
-      if (currentHeroIndex >= heroMoviesList.length - 1) return;                        // el décimo del Top 10 se queda fijo (sin volver al primero) hasta que el usuario elija otro
+      if (currentHeroIndex >= heroMoviesList.length - 1) total = Math.max(total, HERO_LAST_DWELL);   // 7 dic: el último espera 25 s y luego vuelve al primero
       heroInterval = setTimeout(heroTick, Math.max(400, total - (Date.now() - heroShownAt)));
     }
     function heroTick() {
       if (heroBlocked()) { heroInterval = setTimeout(heroTick, 1000); return; }       // sin rotar (ni descargar) si no se está viendo
-      if (currentHeroIndex >= heroMoviesList.length - 1) return;                        // último título: no hay siguiente
-      currentHeroIndex = currentHeroIndex + 1;
+      currentHeroIndex = currentHeroIndex >= heroMoviesList.length - 1 ? 0 : currentHeroIndex + 1;   // tras el último, de nuevo el primero
       setHero(heroMoviesList[currentHeroIndex]);
       setTimeout(heroPreloadNext, 1500);
     }

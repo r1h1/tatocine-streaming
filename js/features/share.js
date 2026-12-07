@@ -29,7 +29,7 @@
       overlay.className = "tato-share-overlay";
       overlay.innerHTML =
         '<section class="tato-share-dialog" role="dialog" aria-modal="true" aria-labelledby="tato-share-title">' +
-        '<button type="button" class="tato-share-close" aria-label="Cerrar">×</button>' +
+        '<button type="button" class="tato-share-close" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
         '<div class="tato-share-kicker">TATOCINE · COMPARTIR</div>' +
         '<h2 id="tato-share-title" class="tato-share-title"></h2>' +
         '<p class="tato-share-description">Comparte este título con quien quieras.</p>' +

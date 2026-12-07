@@ -75,7 +75,7 @@
   <link rel="stylesheet" href="css/02-hero.css?v=714483ec" />
   <link rel="stylesheet" href="css/03-catalog.css?v=c1f78991" />
   <link rel="stylesheet" href="css/04-modals-details.css?v=828218b6" />
-  <link rel="stylesheet" href="css/05-player-states.css?v=28ad3c58" />
+  <link rel="stylesheet" href="css/05-player-states.css?v=3be8f58c" />
   <link rel="stylesheet" href="css/06-search-responsive.css?v=e910d83d" />
   <link rel="stylesheet" href="css/07-visual-layer.css?v=9f6acff4" />
   <link rel="stylesheet" href="css/08-modals-fullscreen.css?v=d7e1a9d4" />
@@ -99,7 +99,8 @@
   <link rel="stylesheet" href="css/26-player.css?v=101ef2f9" />
   <link rel="stylesheet" href="css/27-avisos.css?v=c98bd3ac" />
   <link rel="stylesheet" href="css/28-premium.css?v=3ef24bc4" />
-  <link rel="stylesheet" href="css/29-apple.css?v=d6d47db0" />
+  <link rel="stylesheet" href="css/29-apple.css?v=c86026b6" />
+  <link rel="stylesheet" href="css/30-studio.css?v=a4620c9e" />
   <script type="application/ld+json" id="site-structured-data">
 {
   "@context": "https://schema.org",
@@ -176,7 +177,7 @@
     <div class="settings-content">
       <div class="modal-header">
         <h2 class="modal-title">Menú</h2>
-        <button class="modal-close" data-h="h1" aria-label="Cerrar menú">✕</button>
+        <button class="modal-close" data-h="h1" aria-label="Cerrar menú"><svg class="ic-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="modal-body" style="padding: 0">
         <button class="settings-option nav-item active" data-view="home" data-adult-only data-h="h2"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><div class="mm-text"><div class="label">Inicio</div></div></button>
@@ -187,14 +188,14 @@
         <button class="settings-option nav-item" data-view="list" data-adult-only data-h="h7"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg><div class="mm-text"><div class="label">Mi cine</div></div></button>
         <button class="settings-option nav-item" data-act="menu-profiles"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><div class="mm-text"><div class="label">Perfiles</div></div></button>
         <button class="settings-option nav-item" data-act="menu-settings"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <circle cx="12" cy="12" r="3" /> <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0l.06.06a2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" /> </svg><div class="mm-text"><div class="label">Ajustes</div></div></button>
-        <button class="settings-option nav-item" data-h="h8"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><div class="mm-text"><div class="label">Legal</div></div></button>
+        <button class="settings-option nav-item" data-view="apps" data-act="menu-apps"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><div class="mm-text"><div class="label">Apps</div></div></button>
       </div>
     </div>
   </div>
 
   <header class="top-nav" id="top-bar">
     <div style="display: flex; align-items: center">
-      <button class="hamburger-btn" data-h="h1">☰</button>
+      <button class="hamburger-btn" data-h="h1" aria-label="Menú"><svg class="ic-menu" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <span class="nav-brand"><img class="nav-brand-icon" src="icons/palomera2/icon-96.png" width="30" height="30" alt="" decoding="async">TatoCine</span>
       <div class="nav-skel nav-skel-links" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
       <div class="nav-links">
@@ -216,8 +217,8 @@
         <button class="nav-item" data-view="list" data-adult-only data-h="h14">
           Mi cine
         </button>
-        <button class="nav-item" data-h="h8d">
-          Legal
+        <button class="nav-item" data-view="apps" data-act="open-apps">
+          Apps
         </button>
       </div>
     </div>
@@ -297,7 +298,7 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="search" class="search-input-large" placeholder="Buscar películas, series, anime..."
+          <input type="search" class="search-input-large" placeholder="Busca algo..."
             id="search-input" autocomplete="off" />
         </div>
         <h1 class="hero-title" id="hero-title">Cargando...</h1>
@@ -365,9 +366,7 @@
               <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3" />
             </svg>
           </button>
-          <button class="modal-close" data-h="h23" aria-label="Cerrar reproductor">
-            ✕
-          </button>
+          <button class="modal-close" data-h="h23" aria-label="Cerrar reproductor"><svg class="ic-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
       </div>
       <div class="modal-body">
@@ -389,7 +388,7 @@
   <!-- MODAL DETALLES -->
   <div class="modal" id="details-modal">
     <div class="details-content">
-      <button class="details-close" data-h="h25">✕</button>
+      <button class="details-close" data-h="h25"><svg class="ic-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="details-backdrop" id="details-backdrop"></div>
       <div class="details-body" id="details-body">
         <div id="details-skeleton">
@@ -493,7 +492,7 @@
   <!-- MODAL ACTOR -->
   <div class="modal" id="actor-modal">
     <div class="actor-content">
-      <button class="modal-close" data-h="h31">✕</button>
+      <button class="modal-close" data-h="h31"><svg class="ic-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="actor-header">
         <img class="actor-photo" id="actor-photo" src="" alt="" decoding="async" />
         <div class="actor-info">
@@ -510,9 +509,16 @@
     <div class="settings-content">
       <div class="modal-header">
         <h2 class="modal-title">Ajustes</h2>
-        <button class="modal-close" data-h="h32">✕</button>
+        <button class="modal-close" data-h="h32"><svg class="ic-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="modal-body" style="padding: 0">
+        <div class="settings-option" id="settings-legal">
+          <div>
+            <div class="label">Legal</div>
+            <div class="sub-label">Aviso legal, código fuente, créditos y sitios de terceros.</div>
+          </div>
+          <button class="danger-btn" type="button" data-act="open-legal">Abrir</button>
+        </div>
         <div class="settings-option" data-adult-only id="usage-today">
           <div>
             <div class="label">Tu tiempo de hoy</div>
@@ -614,8 +620,8 @@
   <div class="modal tc-welcome" id="tc-welcome" role="dialog" aria-modal="true" aria-labelledby="tc-welcome-title">
     <div class="settings-content">
       <div class="modal-header">
-        <h2 class="modal-title">TatoCine</h2>
-        <button class="modal-close" type="button" data-tw="skip" aria-label="Saltar" title="Saltar">✕</button>
+        <h2 class="modal-title"><img class="tw-head-logo" src="icons/palomera2/icon-192.png" width="32" height="32" alt="" decoding="async">TatoCine</h2>
+        <button class="modal-close" type="button" data-tw="skip" aria-label="Saltar" title="Saltar"><svg class="ic-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="modal-body tw-body">
         <section class="tw-slide on" data-i="0">
@@ -626,7 +632,7 @@
         <section class="tw-slide" data-i="1">
           <span class="tw-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/></svg></span>
         <h2>Elige o crea tu perfil</h2>
-        <p>En la siguiente pantalla verás tus perfiles. Toca «Mi perfil» para entrar o «Agregar perfil» para crear uno nuevo (hasta 6).</p>
+        <p>En la siguiente pantalla verás tus perfiles. Toca «Mi perfil» para entrar o «Agregar perfil» para crear uno nuevo (hasta 5: 4 personas + Invitado).</p>
         <ul><li>Nombre, avatar e idioma (español o inglés).</li><li>PIN de 4 números, si quieres protegerlo.</li><li>Perfil Niño: solo contenido infantil, con horarios y límites que tú eliges.</li></ul>
         </section>
         <section class="tw-slide" data-i="2">
@@ -661,16 +667,22 @@
       <div class="tc-profile-backdrop-layer visible"></div>
       <div class="tc-profile-backdrop-layer"></div>
     </div>
-    <section class="tc-profile-panel">
-      <div class="tc-profile-brand" aria-label="TatoCine">TatoCine</div>
-      <div class="tc-profile-heading">
-        <div>
-          <h2 id="tc-profile-title">Elige “Mi perfil”</h2>
-          <p class="tc-profile-note" id="tc-profile-count">Puedes editar y crear perfiles. Son locales: solo viven en este dispositivo.</p>
+    <section class="tc-profile-panel tc-pf-split">
+      <aside class="tc-pf-side">
+        <div class="tc-profile-heading">
+          <div>
+            <h2 id="tc-profile-title">Elige “Mi perfil”</h2>
+          </div>
+          <button class="tc-profile-close" type="button" data-h="h49" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
-        <button class="tc-profile-close" type="button" data-h="h49" aria-label="Cerrar">×</button>
+        <div class="tc-profile-grid" id="tc-profile-grid"><div class="tc-profile-skel" aria-hidden="true"><span></span><i></i></div><div class="tc-profile-skel" aria-hidden="true"><span></span><i></i></div><div class="tc-profile-skel" aria-hidden="true"><span></span><i></i></div></div>
+      </aside>
+      <div class="tc-pf-brand">
+        <span class="tc-pf-logo" aria-hidden="true"><img src="icons/palomera2/icon-256.png" width="128" height="128" alt="" decoding="async"></span>
+        <div class="tc-profile-brand">TatoCine</div>
+        <p class="tc-profile-note" id="tc-profile-count">Puedes editar y crear perfiles. Son locales: solo viven en este dispositivo.</p>
+        <p class="tc-profile-note tc-pf-limit">Hasta 5 perfiles: 4 personas + Invitado.</p>
       </div>
-      <div class="tc-profile-grid" id="tc-profile-grid"><div class="tc-profile-skel" aria-hidden="true"><span></span><i></i></div><div class="tc-profile-skel" aria-hidden="true"><span></span><i></i></div><div class="tc-profile-skel" aria-hidden="true"><span></span><i></i></div></div>
     </section>
   </div>
   <script src="js/profiles/avatars.js?v=e59bbbc2"></script>
@@ -681,7 +693,7 @@
     aria-labelledby="tc-profile-create-title" data-h="h50">
     <section class="tc-profile-create-dialog pf-dialog">
       <button class="tc-profile-create-close" type="button" data-h="h51"
-        aria-label="Cerrar">×</button>
+        aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h3 id="tc-profile-create-title">Agregar</h3>
       <p class="tc-profile-create-subtitle" id="tc-profile-create-subtitle" hidden></p>
       <div class="pf-grid">
@@ -753,7 +765,7 @@
   <div class="tc-profile-create-overlay" id="tc-install-overlay" role="dialog" aria-modal="true"
     aria-labelledby="tc-install-title" aria-hidden="true" data-h="h60">
     <section class="tc-profile-create-dialog">
-      <button class="tc-profile-create-close" type="button" data-h="h61" aria-label="Cerrar">×</button>
+      <button class="tc-profile-create-close" type="button" data-h="h61" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h3 id="tc-install-title">Instalar</h3>
       <p class="tc-profile-create-subtitle" id="tc-install-sub"></p>
       <ol class="tc-install-steps" id="tc-install-steps"></ol>
@@ -776,7 +788,7 @@
   <div class="tc-profile-create-overlay" id="tc-qr-overlay" role="dialog" aria-modal="true"
     aria-labelledby="tc-qr-title" aria-hidden="true" data-h="h62">
     <section class="tc-profile-create-dialog tc-qr">
-      <button class="tc-profile-create-close" type="button" data-h="h63" aria-label="Cerrar">×</button>
+      <button class="tc-profile-create-close" type="button" data-h="h63" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h3 id="tc-qr-title">Pasar a otro dispositivo</h3>
       <div id="tc-qr-body"></div>
     </section>
@@ -787,7 +799,7 @@
   <div class="tc-profile-create-overlay" id="tc-wizard-overlay" role="dialog" aria-modal="true"
     aria-labelledby="tc-wizard-title" aria-hidden="true">
     <section class="tc-profile-create-dialog tc-wizard">
-      <button class="tc-profile-create-close" type="button" data-wiz="close" aria-label="Cerrar">×</button>
+      <button class="tc-profile-create-close" type="button" data-wiz="close" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h3 id="tc-wizard-title">¿Qué ver?</h3>
       <div id="tc-wizard-body"></div>
     </section>
@@ -863,7 +875,7 @@
   <!-- Restablecer a cero: confirmación -->
   <div class="tc-profile-create-overlay" id="tc-reset-overlay" role="alertdialog" aria-modal="true" aria-labelledby="tc-reset-title" aria-hidden="true">
     <section class="tc-profile-create-dialog">
-      <button class="tc-profile-create-close" type="button" data-act="reset-cancel" aria-label="Cerrar">×</button>
+      <button class="tc-profile-create-close" type="button" data-act="reset-cancel" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h3 id="tc-reset-title">Restablecer a cero</h3>
       <p class="tc-profile-create-subtitle">Se borra TODO lo guardado en este dispositivo y TatoCine queda como recién instalada. No se puede deshacer.</p>
       <ul class="tc-reset-list">
@@ -895,7 +907,7 @@
   <div class="tc-profile-create-overlay" id="tc-fav-overlay" role="dialog" aria-modal="true"
     aria-labelledby="tc-fav-title" aria-hidden="true" data-h="h64">
     <section class="tc-profile-create-dialog">
-      <button class="tc-profile-create-close" type="button" data-h="h65" aria-label="Cerrar">×</button>
+      <button class="tc-profile-create-close" type="button" data-h="h65" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h3 id="tc-fav-title">Guardar en favoritos</h3>
       <p class="tc-profile-create-subtitle" id="tc-fav-subtitle"></p>
       <div class="tc-fav-options" id="tc-fav-options"></div>
@@ -914,7 +926,7 @@
   <div class="tc-profile-create-overlay" id="tc-list-overlay" role="dialog" aria-modal="true"
     aria-labelledby="tc-list-title" aria-hidden="true" data-h="h68">
     <section class="tc-profile-create-dialog">
-      <button class="tc-profile-create-close" type="button" data-h="h69" aria-label="Cerrar">×</button>
+      <button class="tc-profile-create-close" type="button" data-h="h69" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h3 id="tc-list-title">Nueva lista</h3>
       <p class="tc-profile-create-subtitle">Agrupa tus favoritos, por ejemplo «Romance» o «Para el fin de semana». Si borras una lista, sus títulos pasan a General.</p>
       <label class="tc-profile-create-label" for="tc-list-name">Nombre de la lista</label>
@@ -933,7 +945,7 @@
     <div class="settings-content">
       <div class="modal-header">
         <h2 class="modal-title">Estadísticas</h2>
-        <button class="modal-close" data-h="h73" aria-label="Cerrar">✕</button>
+        <button class="modal-close" data-h="h73" aria-label="Cerrar"><svg class="ic-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="modal-body" id="stats-body" style="padding: 0"></div>
     </div>
@@ -943,7 +955,7 @@
   <div class="tc-profile-create-overlay" id="tc-pin-overlay" role="dialog" aria-modal="true"
     aria-labelledby="tc-pin-title" aria-hidden="true" data-h="h74">
     <section class="tc-profile-create-dialog">
-      <button class="tc-profile-create-close" type="button" data-h="h75" aria-label="Cerrar">×</button>
+      <button class="tc-profile-create-close" type="button" data-h="h75" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h3 id="tc-pin-title">Perfil protegido</h3>
       <p class="tc-profile-create-subtitle" id="tc-pin-subtitle">Ingresa el PIN para continuar.</p>
       <label class="tc-profile-create-label" for="tc-pin-input">PIN</label>
@@ -963,7 +975,7 @@
     <div class="filters-content">
       <div class="modal-header">
         <h2 class="modal-title">Filtros</h2>
-        <button class="modal-close" data-h="h78">✕</button>
+        <button class="modal-close" data-h="h78"><svg class="ic-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="modal-body" style="padding: 0">
         <div class="filter-group">
@@ -982,12 +994,94 @@
     </div>
   </div>
 
+  <!-- APPS: pantalla completa (vista «apps», js/ui/views.js → renderAppsView). Plantilla con las 5 apps: «Próximamente» + requisitos y pasos -->
+  <template id="tc-apps-tpl">
+        <p class="tc-apps-intro">Muy pronto podrás descargar TatoCine para cada uno de tus equipos. Cada app funciona por sí sola, directamente en tu dispositivo.</p>
+        <div class="tc-apps-grid">
+        <div class="settings-option tc-app-row">
+          <span class="tc-app-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+          <div class="tc-app-main">
+            <div class="label">Google TV</div>
+            <div class="sub-label">Para televisores con Google TV y Android TV.</div>
+          </div>
+          <span class="tc-soon">Próximamente</span>
+          <button class="danger-btn" type="button" data-act="app-how" aria-expanded="false">Cómo instalar</button>
+          <div class="tc-app-more" hidden>
+            <div class="tc-app-h">Requisitos</div>
+            <p class="tc-app-req">Google TV o Android TV 5.0 o superior y la app Downloader (gratis en Google Play) o una memoria USB.</p>
+            <div class="tc-app-h">Cómo instalar</div>
+            <ol class="tc-app-steps"><li>En la TV, abre Downloader y escribe el enlace de MediaFire del APK.</li><li>Cuando lo pida, permite «Instalar apps desconocidas» para Downloader.</li><li>Abre el APK descargado y toca Instalar.</li></ol>
+          </div>
+        </div>
+        <div class="settings-option tc-app-row">
+          <span class="tc-app-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>
+          <div class="tc-app-main">
+            <div class="label">Android</div>
+            <div class="sub-label">Para celulares y tabletas Android (APK).</div>
+          </div>
+          <span class="tc-soon">Próximamente</span>
+          <button class="danger-btn" type="button" data-act="app-how" aria-expanded="false">Cómo instalar</button>
+          <div class="tc-app-more" hidden>
+            <div class="tc-app-h">Requisitos</div>
+            <p class="tc-app-req">Celular o tableta con Android 5.0 o superior.</p>
+            <div class="tc-app-h">Cómo instalar</div>
+            <ol class="tc-app-steps"><li>Descarga el APK desde MediaFire en tu celular.</li><li>Ábrelo y permite «Instalar apps desconocidas» para tu navegador.</li><li>Toca Instalar.</li></ol>
+          </div>
+        </div>
+        <div class="settings-option tc-app-row">
+          <span class="tc-app-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
+          <div class="tc-app-main">
+            <div class="label">Windows</div>
+            <div class="sub-label">Para computadoras con Windows (instalador .exe).</div>
+          </div>
+          <span class="tc-soon">Próximamente</span>
+          <button class="danger-btn" type="button" data-act="app-how" aria-expanded="false">Cómo instalar</button>
+          <div class="tc-app-more" hidden>
+            <div class="tc-app-h">Requisitos</div>
+            <p class="tc-app-req">Windows 10 u 11 de 64 bits.</p>
+            <div class="tc-app-h">Cómo instalar</div>
+            <ol class="tc-app-steps"><li>Descarga el instalador .exe desde MediaFire.</li><li>Ábrelo; si aparece «Windows protegió tu PC», toca «Más información» y luego «Ejecutar de todas formas».</li><li>Sigue los pasos y abre TatoCine desde el menú Inicio.</li></ol>
+          </div>
+        </div>
+        <div class="settings-option tc-app-row">
+          <span class="tc-app-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M1 20h22"/></svg></span>
+          <div class="tc-app-main">
+            <div class="label">Mac</div>
+            <div class="sub-label">Para MacBook y computadoras Mac.</div>
+          </div>
+          <span class="tc-soon">Próximamente</span>
+          <button class="danger-btn" type="button" data-act="app-how" aria-expanded="false">Cómo instalar</button>
+          <div class="tc-app-more" hidden>
+            <div class="tc-app-h">Requisitos</div>
+            <p class="tc-app-req">Una Mac con macOS 13 o superior y Xcode (gratis en la App Store) para compilarla.</p>
+            <div class="tc-app-h">Cómo instalar</div>
+            <ol class="tc-app-steps"><li>Descarga el proyecto desde MediaFire y descomprímelo.</li><li>Ábrelo en Xcode, elige «My Mac» y pulsa Ejecutar.</li><li>La app queda en tu Mac; la primera vez, clic derecho sobre ella y «Abrir».</li></ol>
+          </div>
+        </div>
+        <div class="settings-option tc-app-row">
+          <span class="tc-app-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4"/></svg></span>
+          <div class="tc-app-main">
+            <div class="label">iPhone y iPad</div>
+            <div class="sub-label">Para iPhone y iPad.</div>
+          </div>
+          <span class="tc-soon">Próximamente</span>
+          <button class="danger-btn" type="button" data-act="app-how" aria-expanded="false">Cómo instalar</button>
+          <div class="tc-app-more" hidden>
+            <div class="tc-app-h">Requisitos</div>
+            <p class="tc-app-req">iOS o iPadOS 16 o superior, una Mac con Xcode, un cable y tu Apple ID (gratis; con una cuenta gratuita la app dura 7 días y se renueva compilándola otra vez).</p>
+            <div class="tc-app-h">Cómo instalar</div>
+            <ol class="tc-app-steps"><li>Descarga el proyecto desde MediaFire y ábrelo en Xcode en tu Mac.</li><li>Conecta el iPhone o iPad, elige tu Apple ID en «Signing & Capabilities» y pulsa Ejecutar.</li><li>En el equipo: activa el Modo de desarrollador y confía en tu Apple ID en Ajustes → General → VPN y gestión de dispositivos.</li></ol>
+          </div>
+        </div>
+        </div>
+  </template>
+
   <!-- MODAL LEGAL (hub: legal, código fuente, créditos, sitios de terceros) -->
   <div class="modal" id="legal-modal" role="dialog" aria-modal="true" aria-labelledby="legal-title">
     <div class="settings-content">
       <div class="modal-header">
         <h2 class="modal-title" id="legal-title">Legal</h2>
-        <button class="modal-close" type="button" data-act="close-legal" aria-label="Cerrar">✕</button>
+        <button class="modal-close" type="button" data-act="close-legal" aria-label="Cerrar"><svg class="ic-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="modal-body" style="padding: 0" id="legal-body"></div>
     </div>
@@ -998,7 +1092,7 @@
     <div class="settings-content">
       <div class="modal-header">
         <h2 class="modal-title" id="dc-title">Legal y no responsabilidad</h2>
-        <button class="modal-close dc-x" type="button" data-act="close-disclaimer" aria-label="Cerrar">✕</button>
+        <button class="modal-close dc-x" type="button" data-act="close-disclaimer" aria-label="Cerrar"><svg class="ic-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="modal-body" style="padding: 24px">
         <p style="
@@ -1076,7 +1170,7 @@
   <!-- Medidor de red: aviso si la conexión es muy lenta o inestable (js/core/net-quality.js) -->
   <div class="tc-net-banner" id="tc-net-banner" role="status" aria-live="polite" aria-hidden="true">
     <span class="tc-net-dot" aria-hidden="true"></span><span class="tc-net-text">Tu red es muy inestable: TatoCine puede presentar fallas o tardar en cargar.</span>
-    <button type="button" aria-label="Cerrar aviso">✕</button>
+    <button type="button" aria-label="Cerrar aviso"><svg class="ic-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="offline-banner" id="offline-banner" style="
         position: fixed;
@@ -1103,50 +1197,50 @@
   <script defer src="js/core/extend.js?v=6cfcf5d1"></script>
   <script defer src="js/core/actions.js?v=7d8d4bcc"></script>
   <script defer src="js/core/handlers.js?v=931eac9b"></script>
-  <script defer src="js/core/env.js?v=04482065"></script>
+  <script defer src="js/core/env.js?v=92b36b9e"></script>
   <script defer src="js/core/fold.js?v=e0bfae7a"></script>
   <script defer src="js/core/errors.js?v=e357dbd0"></script>
   <script defer src="js/core/input-guard.js?v=35f2f82b"></script>
   <script defer src="js/profiles/profile-store.js?v=a55699fc"></script>
-  <script defer src="js/profiles/profile-ui.js?v=9b6991a0"></script>
+  <script defer src="js/profiles/profile-ui.js?v=2afefc06"></script>
   <script defer src="js/profiles/pin-strong.js?v=2762f95c"></script>
   <script defer src="js/core/state.js?v=84892f19"></script>
   <script defer src="js/core/ui-utils.js?v=ba78508e"></script>
   <script defer src="js/ui/command-palette.js?v=3e7e6fbd"></script>
   <script defer src="js/core/tmdb.js?v=fec1fba2"></script>
   <script defer src="js/data/profile-backdrops.js?v=3d962c01"></script>
-  <script defer src="js/profiles/profile-backdrop.js?v=1e1aaf16"></script>
+  <script defer src="js/profiles/profile-backdrop.js?v=146ffcc3"></script>
   <script defer src="js/features/analytics.js?v=50f84ee8"></script>
   <script defer src="js/core/utils.js?v=9e293ff2"></script>
   <script defer src="js/ui/skeletons.js?v=b92c41e7"></script>
   <script defer src="js/features/favorites.js?v=830da41e"></script>
   <script defer src="js/features/continue-watching.js?v=b3380636"></script>
   <script defer src="js/player/servers.js?v=a8247489"></script>
-  <script defer src="js/features/share.js?v=ea471e80"></script>
-  <script defer src="js/ui/cards.js?v=3130a77b"></script>
-  <script defer src="js/ui/hero.js?v=55afc5d9"></script>
+  <script defer src="js/features/share.js?v=324df450"></script>
+  <script defer src="js/ui/cards.js?v=2010aac0"></script>
+  <script defer src="js/ui/hero.js?v=eeaccca3"></script>
   <script defer src="js/core/seo.js?v=f9d19c94"></script>
-  <script defer src="js/ui/details.js?v=a6abc3cc"></script>
+  <script defer src="js/ui/details.js?v=ceeb51c3"></script>
   <script defer src="js/ui/filters.js?v=9d82f692"></script>
   <script defer src="js/features/search.js?v=855ec925"></script>
-  <script defer src="js/ui/views.js?v=2a92edbb"></script>
+  <script defer src="js/ui/views.js?v=1db39336"></script>
   <script defer src="js/ui/settings.js?v=f3730fae"></script>
   <script defer src="js/player/player.js?v=ca31e731"></script>
   <script defer src="js/core/events.js?v=faf3604d"></script>
   <script defer src="js/ui/keyboard.js?v=4ccc7320"></script>
   <script defer src="js/features/kids.js?v=7bde180d"></script>
-  <script defer src="js/i18n/i18n.js?v=3443952c"></script>
+  <script defer src="js/i18n/i18n.js?v=08a4d9f0"></script>
   <script defer src="js/core/storage-maintenance.js?v=feab3020"></script>
   <script defer src="js/features/watch-tracking.js?v=87732d1c"></script>
-  <script defer src="js/features/recommendations.js?v=f1074b62"></script>
-  <script defer src="js/features/favorites-lists.js?v=900d7d5b"></script>
+  <script defer src="js/features/recommendations.js?v=97f5809d"></script>
+  <script defer src="js/features/favorites-lists.js?v=58adf5b8"></script>
   <script defer src="js/features/stats.js?v=297a730e"></script>
-  <script defer src="js/features/brands.js?v=f9e755be"></script>
+  <script defer src="js/features/brands.js?v=a9be912b"></script>
   <script defer src="js/features/recent-searches.js?v=6b00e62f"></script>
   <script defer src="js/profiles/profile-switch.js?v=70615535"></script>
   <script defer src="js/features/pwa-install.js?v=ffef29e1"></script>
-  <script defer src="js/ui/tv-navigation.js?v=4257d765"></script>
-  <script defer src="js/core/pwa.js?v=bbabe595"></script>
+  <script defer src="js/ui/tv-navigation.js?v=399745af"></script>
+  <script defer src="js/core/pwa.js?v=f4219a94"></script>
   <script defer src="js/features/details-favorite.js?v=a551f4c7"></script>
   <script defer src="js/features/watched.js?v=e76bfa59"></script>
   <script defer src="js/features/details-extras.js?v=b21b12cf"></script>
@@ -1154,7 +1248,7 @@
   <script defer src="js/features/search-intent.js?v=ec2a770b"></script>
   <script defer src="js/features/search-smart.js?v=0da7f1d9"></script>
   <script defer src="js/features/infinite-feed.js?v=6fcbf5a4"></script>
-  <script defer src="js/features/discover-wizard.js?v=2ce2c2a3"></script>
+  <script defer src="js/features/discover-wizard.js?v=fde6e6fb"></script>
   <script defer src="js/features/streak.js?v=ad30a2a1"></script>
   <script defer src="js/features/new-episodes.js?v=fa00bb34"></script>
   <script defer src="js/features/qr-payload.js?v=a832cae1"></script>
@@ -1169,16 +1263,16 @@
   <script defer src="js/features/calendar.js?v=6ac3cb5c"></script>
   <script defer src="js/features/release-alerts.js?v=5bfdb58f"></script>
   <script defer src="js/features/wrapped.js?v=21ccd3be"></script>
-  <script defer src="js/features/couple-picker.js?v=b16e2f21"></script>
+  <script defer src="js/features/couple-picker.js?v=9d0d65bc"></script>
   <script defer src="js/features/marathon.js?v=e578025f"></script>
   <script defer src="js/ui/scroll-lock.js?v=8eb3d583"></script>
   <script defer src="js/features/details-sagas.js?v=0a1462d1"></script>
-  <script defer src="js/features/legal-hub.js?v=a73ccdbb"></script>
-  <script defer src="js/ui/update-modal.js?v=26f6aa69"></script>
+  <script defer src="js/features/legal-hub.js?v=7a06500c"></script>
+  <script defer src="js/ui/update-modal.js?v=badcbffb"></script>
   <script defer src="js/core/net-quality.js?v=278d4470"></script>
   <script defer src="js/ui/holiday.js?v=b62bcaa8"></script>
   <script defer src="js/ui/menu-drawer.js?v=e4821cec"></script>
-  <script defer src="js/ui/welcome.js?v=54537677"></script>
+  <script defer src="js/ui/welcome.js?v=eacf3b7d"></script>
   <script defer src="js/i18n/i18n-extra.js?v=82d473c3"></script>
   <script defer src="js/ui/legal-gate.js?v=93899219"></script>
   <script defer src="js/features/reset.js?v=4df5738f"></script>
@@ -1192,6 +1286,7 @@
   <script defer src="js/ui/a11y.js?v=65c05d1c"></script>
   <script defer src="js/ui/accessibility-prefs.js?v=65c6644b"></script>
   <script defer src="js/features/voice-search.js?v=a79937cb"></script>
+  <script defer src="js/features/saga-progress.js?v=eecb2810"></script>
   <script defer src="js/ui/onboarding.js?v=b228fc35"></script>
   <script defer src="js/core/performance.js?v=d5fadf47"></script>
   <script defer src="js/core/refresh-rate.js?v=eafff583"></script>

@@ -2,12 +2,23 @@ import UIKit
 import WebKit
 
 /// TatoCine nativo (iPhone, iPad y Mac) · 7 dic 2026.
-/// Abre el sitio de producción en un WKWebView con bloqueador de anuncios (WKContentRuleList: aplica en TODOS los marcos, también dentro
+/// La app web va DENTRO de la app (carpeta «site» del bundle) y se sirve con un servidor local (LocalServer.swift, http://127.0.0.1:47321):
+/// no depende de Vercel. La primera vez copia los datos guardados con la versión anterior (perfiles, favoritos, historial: localStorage de
+/// tatocine.vercel.app) al origen local. Si el servidor no pudiera arrancar, abre el sitio de producción como antes.
+/// Se muestra en un WKWebView con bloqueador de anuncios (WKContentRuleList: aplica en TODOS los marcos, también dentro
 /// de los reproductores de terceros como VideoAPI), sin ventanas emergentes y sin que la página principal salte a otros sitios.
 /// La lista de dominios es la misma que la de la app de Google TV (android-tv/…/MainActivity.java → BLOCK y BLOCK_WORDS).
 final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
-    static let home = URL(string: "https://tatocine.vercel.app/")!
-    static let appHosts: Set<String> = ["tatocine.vercel.app", "tatocine.pages.dev"]
+    static let remote = URL(string: "https://tatocine.vercel.app/")!
+    static let local = URL(string: LocalServer.origin + "/")!
+    static let appHosts: Set<String> = ["tatocine.vercel.app", "tatocine.pages.dev", "127.0.0.1"]
+    static let migratedKey = "tc.migrated.local.v1"
+
+    private enum Phase { case idle, readOld, writeNew, app }
+    private var phase: Phase = .idle
+    private var oldData: String = "{}"
+    private var server: LocalServer?
+    private var home: URL = WebViewController.remote
     static let adHosts: [String] = ["premilkyway.com", "histats.com", "dtscout.com", "dtscdn.com", "crwdcntrl.net", "mrktmtrcs.net", "onaudience.com", "cloudflareinsights.com", "doubleclick.net", "googlesyndication.com", "googleadservices.com", "google-analytics.com", "googletagmanager.com", "adservice.google.com", "popads.net", "popcash.net", "propellerads.com", "adsterra.com", "a-ads.com", "exoclick.com", "juicyads.com", "onclickads.net", "adcash.com", "hilltopads.net", "mgid.com", "taboola.com", "outbrain.com", "clickadu.com", "yandex.ru", "mc.yandex.com", "scorecardresearch.com", "quantserve.com", "bulldozerefficientvista.com", "darnobedienceupscale.com", "bashirian.biz", "servetraff.com", "adtrafficquality.google", "mc.yandex.ru", "agl003.com", "adnxs.com", "pubmatic.com", "rubiconproject.com", "openx.net", "criteo.com", "criteo.net", "amazon-adsystem.com", "adform.net", "smartadserver.com", "spotxchange.com", "springserve.com", "vidoomy.com", "33across.com", "galaksion.com", "onclickperformance.com", "adskeeper.com", "realsrv.com", "trafficjunky.net", "pushwhy.com", "richpush.co", "notix.io", "adangle.online", "b5c1d2e8c9982e3b965a27ac72ru7284cc.com", "onelink.me", "reichelcormier.bid", "quickcore.fun", "1xbet.com", "1xbet.mobi", "1x-bet.com", "melbet.com", "mostbet.com", "betwinner.com", "1win.pro", "pin-up.casino", "pinup.casino", "stake.com", "linebet.com", "22bet.com", "bc.game"]
     static let adWords: [String] = ["1xbet", "1x-bet", "xbet-", "melbet", "mostbet", "betwinner", "pin-up", "pinup", "casino", "linebet", "22bet", "1win."]
 
@@ -39,7 +50,44 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "tatocine-ads-v1", encodedContentRuleList: Self.rulesJSON()) { [weak self] list, _ in
             guard let self = self else { return }
             if let list = list { self.web.configuration.userContentController.add(list) }
-            self.web.load(URLRequest(url: Self.home))
+            self.boot()
+        }
+    }
+
+    /// Arranca el servidor local; la primera vez migra los datos de la versión anterior (Vercel) y luego abre la app local.
+    private func boot() {
+        guard let res = Bundle.main.resourceURL, let srv = LocalServer(root: res.appendingPathComponent("site")) else { openApp(Self.remote); return }
+        server = srv
+        srv.start { [weak self] ok in
+            guard let self = self else { return }
+            if !ok { self.openApp(Self.remote); return }
+            self.home = Self.local
+            if UserDefaults.standard.bool(forKey: Self.migratedKey) { self.openApp(Self.local); return }
+            self.phase = .readOld
+            self.web.loadHTMLString("<!doctype html><title>.</title>", baseURL: Self.remote)   // mismo origen que la versión anterior, sin red
+        }
+    }
+
+    private func openApp(_ u: URL) { phase = .app; home = u; web.load(URLRequest(url: u)) }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        switch phase {
+        case .readOld:
+            webView.evaluateJavaScript("(function(){try{return JSON.stringify(localStorage)}catch(e){return '{}'}})()") { [weak self] v, _ in
+                guard let self = self else { return }
+                self.oldData = (v as? String) ?? "{}"
+                if self.oldData == "{}" || self.oldData.isEmpty { UserDefaults.standard.set(true, forKey: Self.migratedKey); self.openApp(Self.local); return }
+                self.phase = .writeNew
+                self.web.loadHTMLString("<!doctype html><title>.</title>", baseURL: Self.local)
+            }
+        case .writeNew:
+            let lit = (try? String(data: JSONSerialization.data(withJSONObject: [oldData]), encoding: .utf8)) ?? "[\"{}\"]"
+            let js = "(function(){try{var d=JSON.parse(\(lit)[0]);if(localStorage.length===0){for(var k in d){localStorage.setItem(k,d[k]);}}return 1}catch(e){return 0}})()"
+            webView.evaluateJavaScript(js) { [weak self] _, _ in
+                UserDefaults.standard.set(true, forKey: Self.migratedKey)
+                self?.openApp(Self.local)
+            }
+        default: break
         }
     }
 
@@ -80,5 +128,5 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     }
 
     // Si iOS cierra el motor de la página (poca memoria), se vuelve a cargar sola
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.load(URLRequest(url: Self.home)) }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.load(URLRequest(url: home)) }
 }
