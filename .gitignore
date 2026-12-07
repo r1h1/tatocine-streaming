@@ -5,3 +5,5 @@ Thumbs.db
 dist/
 node_modules/
 tools/tv-debug/tv/
+ios/build-device/
+ios/build-mac/

@@ -1,0 +1,52 @@
+# TatoCine para iPhone, iPad y Mac (xcodegen generate → TatoCine.xcodeproj). 7 dic 2026.
+# App nativa mínima: abre el sitio de producción en un WKWebView con BLOQUEADOR de anuncios (WKContentRuleList, aplica también dentro de
+# los reproductores de terceros), sin ventanas emergentes ni redirecciones. Mismo bloqueo que la app de Google TV.
+name: TatoCine
+options:
+  bundleIdPrefix: com.tato
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: TU63Y327DA
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "5.42"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+targets:
+  TatoCine:
+    type: application
+    platform: iOS
+    sources:
+      - path: TatoCine/App
+      - path: TatoCine/Assets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tato.tatocine
+        TARGETED_DEVICE_FAMILY: "1,2,6"
+        SUPPORTS_MACCATALYST: YES
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: TatoCine/Info.plist
+      properties:
+        CFBundleDisplayName: TatoCine
+        CFBundleName: TatoCine
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: ""
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: true
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIBackgroundModes: [audio]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
