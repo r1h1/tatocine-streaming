@@ -245,6 +245,7 @@ public class MainActivity extends Activity {
         boolean resume = getSharedPreferences("tc", MODE_PRIVATE).getBoolean("resume", false);
         if (resume) getSharedPreferences("tc", MODE_PRIVATE).edit().remove("resume").apply();
         web.loadUrl(resume ? START + "?resume=1" : START);   // siempre fresca; tras una caída del motor, la web retoma lo que se veía
+        guardStorage();                                       // 5.43: la caché del WebView no crece sin límite
         if (!online()) Toast.makeText(this, "Sin conexión a Internet: el catálogo y los reproductores la necesitan.", Toast.LENGTH_LONG).show();
     }
 
@@ -1046,6 +1047,41 @@ public class MainActivity extends Activity {
     protected void onPause() {
         web.onPause();
         super.onPause();
+    }
+
+    /** 5.43: Android avisa que falta RAM → se suelta la caché en memoria del WebView y la página libera sus datos (window.tcLowMemory).
+     *  Así el sistema no mata el proceso que dibuja la página a mitad de una película. */
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (web == null || level < TRIM_MEMORY_RUNNING_LOW) return;
+        try {
+            web.freeMemory();
+            web.evaluateJavascript("window.tcLowMemory&&window.tcLowMemory()", null);
+            ErrLog.add("memoria", "onTrimMemory nivel " + level, "MainActivity");
+        } catch (Throwable ignored) { }
+    }
+
+    @Override
+    public void onLowMemory() { super.onLowMemory(); onTrimMemory(TRIM_MEMORY_COMPLETE); }
+
+    /** 5.43: tope de almacenamiento. Si la caché del WebView pasa de 200 MB se vacía (se vuelve a llenar sola con lo que se use). */
+    private static long dirSize(java.io.File f, int depth) {
+        if (f == null || !f.exists() || depth > 12) return 0;
+        if (f.isFile()) return f.length();
+        long t = 0; java.io.File[] k = f.listFiles();
+        if (k != null) for (java.io.File c : k) t += dirSize(c, depth + 1);
+        return t;
+    }
+    private void guardStorage() {
+        new Thread(new Runnable() { @Override public void run() {
+            try {
+                long sz = dirSize(getCacheDir(), 0);
+                if (sz > 200L * 1024 * 1024) runOnUiThread(new Runnable() { @Override public void run() {
+                    try { if (web != null) web.clearCache(true); ErrLog.add("almacenamiento", "caché vaciada (" + (sz >> 20) + " MB)", "MainActivity"); } catch (Throwable ignored) { }
+                } });
+            } catch (Throwable ignored) { }
+        } }, "tc-storage").start();
     }
 
     @Override

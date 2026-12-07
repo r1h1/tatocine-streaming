@@ -71,6 +71,7 @@
           return;
         }
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          if (IS_TV || document.body.classList.contains("tv-mode")) return;            // 5.43: en TV las flechas solo mueven el foco (nunca paginan la fila)
           var scroller = pickKeyboardScroller();
           if (scroller) {
             e.preventDefault();

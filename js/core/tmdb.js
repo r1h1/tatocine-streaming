@@ -150,3 +150,9 @@ function fetchTMDB(e, q) {
         );
       });
     }
+
+// 5.43: la app de TV avisa cuando Android pide memoria (onTrimMemory): se sueltan los datos guardados en RAM; las imágenes siguen en la caché del disco.
+window.tcLowMemory = function () {
+  try { tmdbCache.clear(); } catch (e) { }
+};
+

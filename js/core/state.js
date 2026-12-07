@@ -50,7 +50,7 @@
     const tmdbCache = new Map();
     const tmdbPending = new Map();
     const CACHE_TTL = 10 * 60 * 1000;
-    const CACHE_MAX_ENTRIES = 180;
+    const CACHE_MAX_ENTRIES = (typeof IS_TV !== "undefined" && IS_TV) ? 60 : 180;   // 5.43: menos respuestas en RAM en TV
     const MAX_TMDB_PAGE = 500;
     const FALLBACK_IMG =
       "data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 225%22%3E%3Crect fill=%22%23111%22 width=%22400%22 height=%22225%22/%3E%3Cpath d=%22M180 90v45l40-22.5z%22 fill=%22%23ffffff%22/%3E%3C/svg%3E";

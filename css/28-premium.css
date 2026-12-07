@@ -227,3 +227,8 @@ body.tv-mode .tc-fs-btn:focus, body.tv-mode .tc-profile-trigger:focus, body.tv-m
 body.tv-mode .row-nav:focus, body.tv-mode .hero-dot:focus {
   background: rgba(255,255,255,.24) !important; color: #fff !important; transform: scale(1.12) !important; z-index: 12 !important; }
 body.tv-mode .tc-fs-btn:focus svg, body.tv-mode .tc-profile-trigger:focus svg { color: #fff !important; }
+
+/* 5.43 · TV: el menú superior NO es fijo. Se queda arriba de la página y se va con el scroll
+   (fijo tapaba las filas al bajar con el control y obligaba a repintar en cada desplazamiento). */
+body.tv-mode .top-nav, html.tc-tv .top-nav { position: absolute !important; transition: none !important; }
+body.tv-mode .top-nav.scrolled, html.tc-tv .top-nav.scrolled { background: linear-gradient(to bottom, rgba(0,0,0,.8) 0%, transparent 100%) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }

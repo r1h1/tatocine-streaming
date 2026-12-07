@@ -26,6 +26,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         cfg.websiteDataStore = .default()
         if #available(iOS 16.4, macCatalyst 16.4, *) { cfg.preferences.isElementFullscreenEnabled = true }   // botón «pantalla completa» de los reproductores
         cfg.preferences.javaScriptCanOpenWindowsAutomatically = false
+        cfg.applicationNameForUserAgent = "Version/26.0 Safari/605.1.15 TatoCineMac/1.0"   // la web la trata como Safari (mismas animaciones que el navegador)
         web = WKWebView(frame: view.bounds, configuration: cfg)
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         web.isOpaque = false; web.backgroundColor = .black; web.scrollView.backgroundColor = .black

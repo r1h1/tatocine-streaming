@@ -157,6 +157,13 @@
         sync();
       })();
     }
+    // 5.43: desplazamiento suave como Apple TV (en TV también), salvo «Reducir movimiento», alto contraste o navegadores viejos
+    function tvSmooth() {
+      var b = document.body, h = document.documentElement;
+      if (b.classList.contains("rm") || b.classList.contains("hc") || h.classList.contains("tc-br-old") || h.classList.contains("hz-low")) return false;
+      try { if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false; } catch (e) { }
+      return true;
+    }
     function spatialMove(key) {
       var layer = topLayer();
       if (layer && layer.id === "player-modal") return false;
@@ -171,6 +178,14 @@
       // porque el centro del buscador (muy ancho) quedaba lejos a la derecha; ahora va al buscador, que está encima.
       var cur = ae.getBoundingClientRect(), cx = cur.left + cur.width / 2, cy = cur.top + cur.height / 2, best = null, bestScore = Infinity;
       var horiz = key === "ArrowLeft" || key === "ArrowRight";
+      // 5.43: dentro de una fila de tarjetas, ← → van a la tarjeta vecina por ORDEN (exacto aunque se mantenga presionada la flecha
+      // mientras la fila aún se desliza). En los extremos sigue la búsqueda normal.
+      var inRow = horiz && ae.classList.contains("card") && ae.parentNode && ae.parentNode.classList && ae.parentNode.classList.contains("row-scroll");
+      if (inRow) {
+        var sib = key === "ArrowRight" ? ae.nextElementSibling : ae.previousElementSibling;
+        while (sib && !(sib.classList.contains("card") && sib.offsetParent)) sib = key === "ArrowRight" ? sib.nextElementSibling : sib.previousElementSibling;
+        if (sib) best = sib;
+      }
       // 5.42 · Menú superior: ↑ no tiene a dónde ir (antes «se colaba» hacia el buscador de abajo); ↓ baja al buscador o a «Ver».
       if (!layer && ae.classList.contains("nav-item")) {
         if (key === "ArrowUp") return true;
@@ -178,6 +193,7 @@
       // 5.42 · Primero la FILA más cercana en la dirección de la flecha y, dentro de ella, la más alineada (como las TV): antes, desde el
       // corazón de la portada, ↑ saltaba al menú (alineado pero lejos) en vez del buscador que está justo encima.
       var band = Infinity;
+      if (!best) {
       if (!horiz) visibleFocusables(scope).forEach(function (c) {
         if (c.el === ae || c.el.contains(ae) || ae.contains(c.el)) return;
         var r = c.r, y = r.top + r.height / 2, d;
@@ -201,6 +217,7 @@
         var score = Math.max(prim, 0) + 3 * gap + 0.08 * off;
         if (score < bestScore) { bestScore = score; best = c.el; }
       });
+      }
       // Al subir al menú superior, el foco va a la sección en la que estás (p. ej. «Inicio»), no a la que quede más cerca
       if (key === "ArrowUp" && best && best.classList.contains("nav-item") && !ae.classList.contains("nav-item")) {
         var act = best.parentNode && best.parentNode.querySelector(".nav-item.active");
@@ -208,7 +225,14 @@
       }
       if (!best) return false;
       best.focus({ preventScroll: true });
-      try { best.scrollIntoView({ block: "center", inline: "center", behavior: "auto" }); } catch (e) { best.scrollIntoView(); }
+      var row = best.closest && best.closest(".row-scroll, .details-cast, .similar-scroll");
+      if (row && horiz) {                                                               // 5.43: dentro de una fila se avanza de una en una, sin recentrar toda la fila
+        var rr = row.getBoundingClientRect(), br = best.getBoundingClientRect(), pad = Math.max(24, br.width * 0.35);
+        var dx = br.right > rr.right - pad ? br.right - (rr.right - pad) : (br.left < rr.left + pad ? -((rr.left + pad) - br.left) : 0);
+        if (dx) { if (tvSmooth() && row.scrollBy) row.scrollBy({ left: dx, behavior: "smooth" }); else row.scrollLeft += dx; }
+      } else {
+        try { best.scrollIntoView({ block: "center", inline: "nearest", behavior: tvSmooth() ? "smooth" : "auto" }); } catch (e) { best.scrollIntoView(); }
+      }
       return true;
     }
     window.addEventListener("keydown", function (e) {
@@ -276,6 +300,7 @@
         if (isTypingTarget(ae) || (document.body.classList.contains("cp-active") && !document.body.classList.contains("cp-details"))) return;     // «Decidir en pareja» usa ← → para responder
         var kb = false;
         try { kb = !!ae && ae !== document.body && ae.matches(":focus-visible"); } catch (err) { }
+        if (IS_TV && ae && ae !== document.body) kb = true;                                // 5.43: en TV el control SIEMPRE navega foco a foco (WebViews sin :focus-visible saltaban ~5 tarjetas)
         var tvIdle = (!ae || ae === document.body) && (IS_TV ? (e.key === "ArrowDown" || e.key === "ArrowUp") : (e.key === "ArrowLeft" || e.key === "ArrowRight"));   // en escritorio, ← → sin foco empiezan a recorrer las filas
         if (kb || tvIdle) {
           if (spatialMove(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); }

@@ -9,7 +9,7 @@
      con copia algo vieja se muestra al instante y se actualiza en segundo plano; solo si es muy vieja o no hay copia va a la red (con la copia como respaldo sin
      conexión). Ficha, reparto, vídeos, actor, géneros: fresca 24 h / válida 14 días. Tendencias y estrenos: fresca 2 h / válida 2 días. Búsquedas: fresca 6 h / válida 3 días.
    - Nunca intercepta reproductores ni YouTube. */
-const VERSION = "5.6-3354c484";
+const VERSION = "5.6-3843a7c6";
 const SHELL_CACHE = "tatocine-shell-" + VERSION;
 const API_CACHE = "tatocine-api-v1";
 const IMG_CACHE = "tatocine-img-v1";
@@ -72,6 +72,9 @@ self.addEventListener("activate", (event) => {
 
 // Topes según el espacio libre que informe el navegador (equipos con poco almacenamiento guardan menos; si no lo informa, los topes normales).
 let capScale = 1;
+// 5.43: en televisores (poca memoria y almacenamiento) la caché es mucho más chica: ~300 portadas, 20 fondos HD, 250 respuestas de TMDB.
+const SW_TV = /SmartTV|Tizen|Web0S|WebOS|HbbTV|NetCast|BRAVIA|VIDAA|Android TV|AFT[A-Z]|CrKey|GoogleTV|SMART-TV|TatoCineTV|Roku|Hisense|Philips/i.test((self.navigator && navigator.userAgent) || "");
+const TV_SCALE = SW_TV ? 0.25 : 1;
 try {
   if (self.navigator && navigator.storage && navigator.storage.estimate) {
     navigator.storage.estimate().then((e) => {
@@ -85,10 +88,10 @@ try {
 const trimCount = {};
 async function trim(cacheName, max) {
   trimCount[cacheName] = (trimCount[cacheName] || 0) + 1;
-  if (trimCount[cacheName] % 25 !== 1) return;
+  if (trimCount[cacheName] % (SW_TV ? 10 : 25) !== 1) return;
   const cache = await caches.open(cacheName);
   const keys = await cache.keys();
-  const cap = Math.round(max * capScale);
+  const cap = Math.max(10, Math.round((cacheName === HD_CACHE && SW_TV ? 20 : max * TV_SCALE) * capScale));
   for (let i = 0; i < keys.length - cap; i++) await cache.delete(keys[i]);
 }
 

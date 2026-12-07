@@ -1,0 +1,152 @@
+/**
+ * TatoCine · css/29-apple.css (5.43) — segunda capa de acabado al estilo Apple (apple.com / Apple TV / visionOS).
+ * · Vidrio translúcido con línea fina (hairline), esquinas continuas, tipografía SF ajustada y sombras suaves en capas.
+ * · Solo transform/opacity/colores en transiciones (regla de 28-premium.css). backdrop-filter siempre dentro de @supports y
+ *   nunca en TV ni en modo ligero (allí quedan fondos sólidos equivalentes: cero coste de GPU).
+ * · Navegador y PWA: la barra superior sigue FIJA. TV: no fija (28-premium.css, final).
+ */
+:root {
+  --ap-glass: rgba(28, 28, 30, .66);
+  --ap-glass-solid: rgba(22, 22, 24, .96);
+  --ap-hair: rgba(255, 255, 255, .09);
+  --ap-hair-strong: rgba(255, 255, 255, .16);
+  --ap-fill: rgba(255, 255, 255, .1);
+  --ap-fill-hover: rgba(255, 255, 255, .18);
+  --ap-label2: rgba(235, 235, 245, .62);   /* «secondaryLabel» de Apple en oscuro */
+  --ap-shadow: 0 1px 1px rgba(0,0,0,.12), 0 4px 10px rgba(0,0,0,.22), 0 18px 40px rgba(0,0,0,.38);
+}
+body { font-feature-settings: "kern" 1, "liga" 1; letter-spacing: -.003em; }
+::selection { background: rgba(10, 132, 255, .45); color: #fff; }
+
+/* ═══ Barra superior (fija en navegador/PWA): transparente sobre la portada, vidrio con línea fina al bajar ═══ */
+.top-nav { box-shadow: inset 0 -.5px 0 transparent; }
+.top-nav.scrolled { background: var(--ap-glass-solid) !important; box-shadow: inset 0 -.5px 0 var(--ap-hair) !important; }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  body:not(.lite):not(.tv-mode) .top-nav.scrolled { background: var(--ap-glass) !important;
+    -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); }
+}
+.nav-brand { letter-spacing: -.02em !important; font-weight: 700 !important; }
+.nav-item { font-size: calc(14.5px * var(--ts, 1)) !important; font-weight: 500 !important; letter-spacing: -.01em; color: var(--ap-label2) !important; padding: 7px 15px !important; }
+.nav-item.active { color: #fff !important; background: var(--ap-fill-hover) !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.14); }
+@media (hover: hover) and (pointer: fine) { .nav-item:not(.active):hover { color: #fff !important; background: var(--ap-fill) !important; } }
+/* botones redondos de la derecha (instalar, pantalla completa, ajustes, perfil): vidrio sin borde */
+.nav-right .tc-fs-btn, .nav-right > button { border: 0 !important; background: var(--ap-fill) !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.14), 0 0 0 .5px var(--ap-hair) !important; }
+@media (hover: hover) and (pointer: fine) { .nav-right .tc-fs-btn:hover, .nav-right > button:hover { background: var(--ap-fill-hover) !important; } }
+
+/* ═══ Portada ═══ */
+.hero-title { font-weight: 750 !important; letter-spacing: -.032em !important; }
+/* metadatos como en Apple TV: texto secundario y la clasificación en un recuadro fino */
+.hero-meta-item { background: transparent !important; border: 1px solid var(--ap-hair-strong) !important; border-radius: 5px !important;
+  color: rgba(255,255,255,.86) !important; font-weight: 600 !important; letter-spacing: .01em; }
+.hero-desc { color: rgba(235,235,245,.78) !important; letter-spacing: -.005em; }
+/* buscador: cápsula de vidrio con brillo superior */
+.hero-content .search-wrap { border: 0 !important; border-radius: 999px !important; background: rgba(118,118,128,.24) !important;
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.16), 0 0 0 .5px var(--ap-hair) !important; }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  body:not(.lite):not(.tv-mode) .hero-content .search-wrap { -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+}
+.hero-content .search-wrap:focus-within { background: rgba(118,118,128,.34) !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.2), 0 0 0 3px rgba(10,132,255,.55) !important; }
+/* botones: la blanca con sombra suave; las de vidrio con el brillo superior de visionOS */
+.hero-actions .hero-btn:not(.secondary), .details-actions .hero-btn:not(.secondary) { box-shadow: 0 6px 20px rgba(0,0,0,.28) !important; }
+.hero-actions .hero-btn.secondary, .details-actions .hero-btn.secondary { box-shadow: inset 0 .5px 0 rgba(255,255,255,.2), 0 0 0 .5px var(--ap-hair) !important; }
+
+/* ═══ Filas y tarjetas ═══ */
+.row-title { font-size: calc(21px * var(--ts, 1)) !important; font-weight: 700 !important; letter-spacing: -.022em !important; }
+@media (min-width: 1100px) { .row-title { font-size: calc(23px * var(--ts, 1)) !important; } }
+.row-scroll .card, .grid-container .card { border: 0 !important; border-radius: 14px !important; background: #141416 !important;
+  box-shadow: 0 0 0 .5px var(--ap-hair), 0 6px 18px rgba(0,0,0,.32) !important; }
+.card-title { font-weight: 650 !important; letter-spacing: -.01em; text-shadow: 0 1px 8px rgba(0,0,0,.55); }
+.card-overlay { background: linear-gradient(to top, rgba(0,0,0,.82) 0%, rgba(0,0,0,.35) 32%, rgba(0,0,0,0) 58%) !important; }
+.rating-badge { border: 0 !important; background: rgba(0,0,0,.42) !important; border-radius: 999px !important; font-weight: 650 !important;
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.14), 0 0 0 .5px var(--ap-hair) !important; }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  @media (hover: hover) and (pointer: fine) { body:not(.lite) .rating-badge { background: rgba(30,30,32,.45) !important; -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%); } }
+}
+@media (hover: hover) and (pointer: fine) {
+  body:not(.lite) .row-scroll .card:hover, body:not(.lite) .grid-container .card:hover { box-shadow: 0 0 0 .5px var(--ap-hair-strong), var(--ap-shadow) !important; }
+}
+
+/* ═══ Ventanas (ajustes, filtros, legal, perfil…): hoja de vidrio con esquinas grandes ═══ */
+.modal-content { border-radius: 22px !important; border: 0 !important; box-shadow: 0 0 0 .5px var(--ap-hair-strong), 0 30px 90px rgba(0,0,0,.6) !important; }
+.modal-header { border-bottom-color: var(--ap-hair) !important; }
+.modal-title { font-weight: 700 !important; letter-spacing: -.02em !important; }
+.modal-close, .details-close { border: 0 !important; background: rgba(118,118,128,.28) !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.14) !important; }
+@media (hover: hover) and (pointer: fine) { .modal-close:hover, .details-close:hover { background: rgba(118,118,128,.42) !important; } }
+.details-title { font-weight: 750 !important; letter-spacing: -.032em !important; }
+.genre-chip, .wiz-chip, .cp-chip { border-color: var(--ap-hair-strong) !important; letter-spacing: -.005em; }
+
+/* barras de desplazamiento finas y oscuras (Mac/Windows con ratón) */
+@media (hover: hover) and (pointer: fine) {
+  html { scrollbar-color: rgba(255,255,255,.22) transparent; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,.32); }
+  ::-webkit-scrollbar-track { background: transparent; }
+  .row-scroll::-webkit-scrollbar { display: none; }
+}
+
+/* TV: nada de vidrio ni sombras grandes (memoria y GPU); conserva el enfoque de 28-premium.css */
+body.tv-mode .row-scroll .card:not(:focus), html.tc-tv .row-scroll .card:not(:focus) { box-shadow: none !important; }
+body.tv-mode .rating-badge, body.tv-mode .hero-content .search-wrap { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* móvil: «¿Qué ver?» queda como botón redondo de icono (tiene aria-label) → los 4 botones caben en una línea, como en la app de Apple TV */
+@media (max-width: 480px) {
+  .hero-actions .hero-btn.hero-wizard-btn { font-size: 0 !important; width: 40px !important; padding: 0 !important; justify-content: center; gap: 0 !important; }
+  .hero-actions { flex-wrap: nowrap !important; }
+}
+
+/* ═══ Ajustes como lista agrupada de iOS: celdas #1c1c1e sin borde y botones de relleno gris (sin contorno) ═══ */
+#settings-modal .settings-option { background: #1c1c1e !important; border: 0 !important; border-radius: 14px !important; box-shadow: 0 0 0 .5px var(--ap-hair) !important; }
+#settings-modal .settings-option .label { font-weight: 600 !important; letter-spacing: -.01em; }
+#settings-modal .settings-option .sub-label { color: var(--ap-label2) !important; }
+#settings-modal .settings-option button, #settings-modal .settings-option .danger-btn { border: 0 !important; background: rgba(118,118,128,.24) !important; color: #fff !important;
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.1) !important; font-weight: 600 !important; }
+@media (hover: hover) and (pointer: fine) { #settings-modal .settings-option button:hover { background: rgba(118,118,128,.36) !important; } }
+#settings-modal .settings-option:last-of-type .danger-btn { color: #ff453a !important; }   /* «Restablecer a cero»: rojo destructivo de Apple */
+#settings-modal .settings-option button:focus:not(:focus-visible) { box-shadow: inset 0 .5px 0 rgba(255,255,255,.1) !important; outline: none !important; }
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════
+   5.43 · TV CON ANIMACIONES (estilo Apple TV), pero ligeras: SOLO transform y opacity (las hace la GPU, sin repintar ni memoria
+   extra). 25-no-motion.css las apaga en body.tv-mode; aquí se reactivan con más especificidad. «Reducir movimiento», alto contraste,
+   modo ligero manual y televisores viejos (Chromium < 80 → html.tc-br-old) siguen sin animaciones.
+   ═══════════════════════════════════════════════════════════════════════════════════════════════ */
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .row-scroll .card,
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .grid-container .card,
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .similar-card,
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .cast-item,
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .tc-profile-card,
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .ep-item,
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .brand-tile {
+  transition: transform .28s cubic-bezier(.22, 1, .36, 1) !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero-btn,
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .nav-item,
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .genre-chip,
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .ua-btn,
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .tc-fs-btn,
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .settings-option button,
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .tc-profile-select-btn {
+  transition: transform .22s cubic-bezier(.34, 1.36, .64, 1) !important, background-color .18s ease !important, color .18s ease !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero-btn:focus,
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .nav-item:focus,
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .genre-chip:focus,
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .ua-btn:focus { transform: scale(1.06) !important; }
+/* portada: el fondo cambia con fundido, y el título, los datos y los botones suben uno tras otro (una sola vez por título) */
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero-bg { transition: opacity .7s ease !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero-content > * { animation: tcRise .6s cubic-bezier(.22, 1, .36, 1) both !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero-content > :nth-child(2) { animation-delay: .05s !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero-content > :nth-child(3) { animation-delay: .1s !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero-content > :nth-child(4) { animation-delay: .15s !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero-content > :nth-child(5) { animation-delay: .2s !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero-content > :nth-child(6) { animation-delay: .25s !important; }
+/* movimiento de cámara lento de la portada (una sola capa de GPU, la imagen ya está cargada: no gasta memoria nueva) */
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero .hero-bg { animation: tcKen 26s ease-in-out infinite alternate !important; }
+/* filas, ficha, menú del perfil e indicador de la portada */
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .row:not(.skeleton-row) { animation: tcFade .4s ease both !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) #details-modal.open .details-content { animation: tcPop .4s cubic-bezier(.22, 1, .36, 1) both !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .details-body > * { animation: tcRise .5s cubic-bezier(.22, 1, .36, 1) both !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .modal.open .modal-content { animation: tcPop .35s cubic-bezier(.22, 1, .36, 1) both !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero-dot.active::before { animation: tcDwell 12s linear both !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero-dot.active:last-child::before { animation: none !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .skeleton-card { animation: tcBreath 1.6s ease-in-out infinite !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .card img.loaded { transition: opacity .35s ease !important; }
+@media (prefers-reduced-motion: reduce) { body.tv-mode *, body.tv-mode *::before, body.tv-mode *::after { animation: none !important; transition: none !important; } }

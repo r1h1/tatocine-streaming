@@ -178,6 +178,7 @@
     function loadMore() {
       if (isLoadingMore || !hasMorePages || currentPage >= MAX_TMDB_PAGE)
         return;
+      if (IS_TV && currentPage >= 8) { hasMorePages = false; return; }          // 5.43: en TV el listado infinito se corta en ~160 títulos (cada tarjeta es memoria del WebView)
       isLoadingMore = true;
       currentPage++;
       var requestedView = currentView;

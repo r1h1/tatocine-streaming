@@ -9,14 +9,14 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
-    "Nuevo diseño premium: portada con movimiento de cámara, tarjetas que se elevan y animaciones suaves.",
-    "Portadas y miniaturas en mejor calidad, sin verse pixeladas.",
-    "Botones compactos y elegantes en el celular, la computadora y la TV."
+    "Diseño aún más premium al estilo Apple: barra de vidrio, botones y ajustes renovados.",
+    "TV: animaciones suaves, el control avanza de una en una y el menú ya no queda fijo.",
+    "La TV usa menos memoria y almacenamiento."
   ],
   en: [
-    "New premium design: moving hero, cards that lift and smooth animations.",
-    "Sharper hero images and thumbnails, no more pixelation.",
-    "Compact, elegant buttons on phone, computer and TV."
+    "Even more premium Apple-style design: glass bar, refreshed buttons and settings.",
+    "TV: smooth animations, the remote moves one title at a time and the menu no longer sticks.",
+    "The TV app uses less memory and storage."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;
