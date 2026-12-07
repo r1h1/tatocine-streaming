@@ -371,3 +371,35 @@ html:not(.tc-br-old) body:not(.tv-mode):not(.tc-lite) #tc-welcome > .settings-co
 .tc-saga-bar span { display: block; height: 100%; border-radius: inherit; background: #fff; }
 
 .tc-sagas .tc-saga-row { margin-bottom: 18px; }
+
+/* 7 dic · Selector de perfiles en celular (navegador y PWA): el bloque queda CENTRADO en vertical (antes pegado arriba con la mitad de abajo vacía).
+   Márgenes automáticos: si no cabe, se desplaza sin cortarse. */
+@media (max-width: 760px) {
+  .tc-profile-panel.tc-pf-split { -webkit-box-pack: start; -webkit-justify-content: flex-start; justify-content: flex-start; }
+  .tc-pf-split .tc-pf-brand { margin-top: auto; padding-top: calc(24px + env(safe-area-inset-top)); }
+  .tc-pf-split .tc-pf-side { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-bottom: auto; background: transparent !important; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .tc-profile-backdrop::after { background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.62) 45%, rgba(0,0,0,.8) 100%) !important; }
+}
+
+/* 7 dic · Título de la portada 2 px más chico en todos los tamaños (mismos rangos que las reglas originales). */
+.hero-title { font-size: calc(clamp(33px, calc(5.5vw - 7px), 73px) * var(--ts, 1)); }
+@media (max-width: 768px) { .hero-title { font-size: calc(35px * var(--ts, 1)); } }
+@media (max-width: 600px) { .hero-title { font-size: calc(25px * var(--ts, 1)); } }
+@media (max-width: 600px) and (orientation: portrait) { .hero-title { font-size: calc(30px * var(--ts, 1)); } }
+@media (max-height: 500px) and (orientation: landscape) { .hero-title { font-size: calc(clamp(21px, calc(5vw - 2px), 33px) * var(--ts, 1)); } }
+@media (min-width: 1100px) { .hero-title { font-size: clamp(46px, calc(5.2vw - 2px), 82px) !important; } }
+
+/* 7 dic · Menú del celular con el MISMO vidrio oscuro translúcido que la barra de la web: se ve la portada difuminada detrás,
+   filas redondeadas sin líneas y la sección activa como la pastilla blanca translúcida del menú de escritorio. */
+#mobile-menu.tc-menu { background: rgba(0,0,0,.28) !important; }
+#mobile-menu.tc-menu > .settings-content { background: rgba(18,18,20,.62) !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 0 0 .5px rgba(255,255,255,.08) !important; }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  html:not(.tc-tv) body:not(.tv-mode):not(.tc-lite) #mobile-menu.tc-menu > .settings-content { background: rgba(18,18,20,.5) !important; -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); }
+}
+#mobile-menu .modal-header { background: transparent !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+#mobile-menu .modal-header::before, #mobile-menu .modal-header::after { display: none !important; }
+#mobile-menu .modal-body { padding: 4px 12px calc(16px + env(safe-area-inset-bottom)) !important; background: transparent !important; -webkit-mask-image: none !important; mask-image: none !important; }
+#mobile-menu .nav-item { border: 0 !important; border-radius: 14px !important; margin: 2px 0 !important; min-height: 56px !important; background: transparent !important; box-shadow: none !important; color: #fff !important; }
+#mobile-menu .nav-item:hover, #mobile-menu .nav-item:focus-visible { background: rgba(255,255,255,.08) !important; }
+#mobile-menu .nav-item.active { background: rgba(255,255,255,.2) !important; box-shadow: none !important; }
+#mobile-menu .nav-item svg { color: #fff !important; }
