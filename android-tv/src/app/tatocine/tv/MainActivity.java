@@ -192,6 +192,7 @@ public class MainActivity extends Activity {
             @Override
             public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
                 ErrLog.add("webview", "motor del WebView cerrado (crash=" + (Build.VERSION.SDK_INT >= 26 && detail.didCrash()) + ")", "");
+                getSharedPreferences("tc", MODE_PRIVATE).edit().putBoolean("resume", true).apply();   // 7 dic 2026: al volver, retoma el título que se veía
                 recreate();                          // si el motor del WebView se cae (poca memoria), la app se recupera sola
                 return true;
             }
@@ -241,7 +242,9 @@ public class MainActivity extends Activity {
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         web.requestFocus();
-        web.loadUrl(START);                              // siempre fresca (no se restaura una página vieja)
+        boolean resume = getSharedPreferences("tc", MODE_PRIVATE).getBoolean("resume", false);
+        if (resume) getSharedPreferences("tc", MODE_PRIVATE).edit().remove("resume").apply();
+        web.loadUrl(resume ? START + "?resume=1" : START);   // siempre fresca; tras una caída del motor, la web retoma lo que se veía
         if (!online()) Toast.makeText(this, "Sin conexión a Internet: el catálogo y los reproductores la necesitan.", Toast.LENGTH_LONG).show();
     }
 

@@ -145,3 +145,31 @@ decorate("closePlayer", function (original) {
   var sw = document.getElementById("server-switcher");
   if (sw) sw.addEventListener("click", function (e) { if (e.target.closest(".server-btn")) fb.manual = true; }, true);
 })();
+
+// 7 dic 2026 · Retomar tras una caída: si Android cierra el motor del WebView en plena película (poca memoria), la app de TV se recupera
+// con ?resume=1 y aquí se vuelve a abrir el mismo título (y episodio) en cuanto eliges el perfil. Solo si fue hace menos de 4 h.
+var TC_RESUME_KEY = "tcResumeV1";
+decorate("openPlayer", function (original) {
+  return function (i, t, ti, season, episode, bg) {
+    try { localStorage.setItem(TC_RESUME_KEY, JSON.stringify({ i: i, t: t, ti: ti || "", s: season || null, e: episode || null, bg: bg || null, ts: Date.now() })); } catch (e) { }
+    return original.apply(this, arguments);
+  };
+});
+decorate("closePlayer", function (original) {
+  return function () { try { localStorage.removeItem(TC_RESUME_KEY); } catch (e) { } return original.apply(this, arguments); };
+});
+(function resumeAfterCrash() {
+  if (!/[?&]resume=1/.test(location.search)) return;
+  try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { }
+  var r = null; try { r = JSON.parse(localStorage.getItem(TC_RESUME_KEY) || "null"); } catch (e) { r = null; }
+  if (!r || !r.i || Date.now() - r.ts > 4 * 3600e3) return;
+  var tries = 0, t = setInterval(function () {
+    var ov = document.getElementById("tc-profile-overlay");
+    var ready = document.body.classList.contains("app-ready") && !(ov && ov.classList.contains("open"));
+    if (ready && typeof openPlayer === "function") {
+      clearInterval(t);
+      try { if (typeof showToast === "function") showToast(L("Retomando «" + r.ti + "»", "Resuming “" + r.ti + "”")); } catch (e) { }
+      openPlayer(r.i, r.t, r.ti, r.s, r.e, r.bg);
+    } else if (++tries > 600) clearInterval(t);                          // 10 min esperando que elijas perfil
+  }, 1000);
+})();
