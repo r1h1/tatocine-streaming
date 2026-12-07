@@ -25,6 +25,9 @@
       var s = isSaved(i);
       var cid = Number(i.id) || 0, ctype = i.type === "tv" ? "tv" : "movie";      // nunca se interpolan valores sin validar en los atributos
       var b = i.bg ? escapeHTML(String(i.bg).startsWith("http") ? i.bg : IMG_CARD + i.bg) : "";
+      // 7 dic 2026: la tarjeta muestra SIEMPRE el póster oficial (js/ui/posters.js); si aún no se conoce, se busca y se cambia (data-np)
+      var pp = typeof tcPosterOf === "function" ? tcPosterOf(ctype, cid, i) : "", np = !pp && typeof tcPosterOf === "function";
+      if (pp) b = escapeHTML(tcPosterURL(pp, "card"));
       var upcomingClass = (i.isUpcoming ? "upcoming" : "") + (i.topRank ? " top-ranked" + (Number(i.topRank) >= 10 ? " rank-wide" : "") : "");
       var upcomingBadge = i.isUpcoming
         ? '<div class="badge-upcoming">PRÓXIMAMENTE</div>'
@@ -51,8 +54,8 @@
       var rp = resumePct(cid, ctype), resumeBar = rp ? '<div class="continue-progress" aria-hidden="true"><span style="width:' + rp + '%"></span></div>' : "";
       var at = ' data-id="' + cid + '" data-type="' + ctype + '"', stt = ' data-title="' + escapeHTML(i.title) + '"';
       return (
-        '<div class="card ' + upcomingClass + '" tabindex="0" role="group" aria-label="' + escapeHTML(i.title) + '" data-act="open-details" data-hover="prefetch"' + at + '>' +
-        '<img alt="' + escapeHTML(i.title) + '" src="' + (b || FALLBACK_IMG) + '" loading="lazy" decoding="async" data-lc="loaded" data-fb="card"/>' +
+        '<div class="card ' + upcomingClass + (pp ? " has-poster" : " poster-card") + '" tabindex="0" role="group" aria-label="' + escapeHTML(i.title) + '" data-act="open-details" data-hover="prefetch"' + at + '>' +
+        '<img alt="' + escapeHTML(i.title) + '" src="' + (b || FALLBACK_IMG) + '" loading="lazy" decoding="async" data-lc="loaded" data-fb="card"' + (np ? ' data-np="1"' : "") + '/>' +
         ratingBadge +
         statusBadge +
         upcomingBadge +

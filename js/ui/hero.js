@@ -233,7 +233,9 @@
         var list = heroMoviesList || [], i = list.findIndex(function (x) { return x && x.id === m.id && x.type === m.type; });
         var nx = i > -1 && list.length > 1 ? list[i + 1] : null;                 // sin vuelta: en el último título no se precarga nada
         if (!nx) return;
-        if (nx.bg) { var img = new Image(); img.decoding = "async"; img.src = nx.bg.startsWith("http") ? nx.bg : IMG_BG.replace("/t/p/original", "/t/p/w1280") + nx.bg; }   // precarga liviana (el original se baja al mostrarla)
+        var nxp = typeof tcPosterOf === "function" ? tcPosterOf(nx.type, nx.id, nx) : "";
+        if (nxp) { var imgp = new Image(); imgp.decoding = "async"; imgp.src = tcPosterURL(nxp, "hero"); }
+        else if (nx.bg) { var img = new Image(); img.decoding = "async"; img.src = nx.bg.startsWith("http") ? nx.bg : IMG_BG.replace("/t/p/original", "/t/p/w1280") + nx.bg; }   // precarga liviana (el original se baja al mostrarla)
         if (typeof htTrailerKeys === "function") htTrailerKeys(nx);
         fetchTMDB((nx.type === "tv" ? "/tv/" : "/movie/") + nx.id, nx.type === "tv" ? "&append_to_response=content_ratings" : "&append_to_response=release_dates").catch(function () { });
       } catch (e) { }
@@ -270,7 +272,13 @@
       setTimeout(function () {
         if (request !== heroRequestId) return;
 
-        if (m.bg) {
+        // 7 dic 2026: la portada grande usa SIEMPRE el póster oficial del título (el mismo de su tarjeta).
+        // Celular vertical: el póster llena la portada. Pantallas anchas: póster nítido a la derecha sobre el mismo póster difuminado.
+        var hp = typeof tcPosterOf === "function" ? tcPosterOf(m.type, m.id, m) : "";
+        heroSetPoster(hp, request);
+        if (hp) {
+          heroSwapBg(heroPosterWide() && document.documentElement.classList.contains("tc-tv") ? tcPosterURL(hp, "card").replace(/\/t\/p\/w\d+\//, "/t/p/w185/") : tcPosterURL(hp, "hero"), request);   // TV: póster pequeño (memoria); web: nítido
+        } else if (m.bg) {
           var u = m.bg.startsWith("http") ? m.bg : IMG_BG + m.bg;
           // 5.42 · Portada HD progresiva: con el original (hasta 1,5 MB) se muestra primero la de 1280 px (30–80 KB, al instante) y, al terminar
           // de bajar el original, se cambia con el mismo fundido. Misma calidad final, la portada aparece mucho antes.
@@ -419,6 +427,24 @@
       };
       img.src = url;
     }
+    function heroPosterWide() { try { return window.matchMedia("(min-width: 761px), (orientation: landscape)").matches; } catch (e) { return true; } }
+    var heroPosterEl = null;
+    function heroSetPoster(path, request) {
+      $heroSection.classList.toggle("hero-has-poster", !!path);
+      if (!heroPosterEl) {
+        heroPosterEl = document.createElement("div"); heroPosterEl.className = "hero-poster"; heroPosterEl.setAttribute("aria-hidden", "true");
+        heroPosterEl.innerHTML = "<img alt=\"\" decoding=\"async\">";
+        $heroBg.parentNode.insertBefore(heroPosterEl, $heroBg.nextSibling && $heroBg.nextSibling.id === "hero-bg2" ? $heroBg.nextSibling.nextSibling : $heroBg.nextSibling);
+      }
+      var img = heroPosterEl.firstChild;
+      if (!path || !heroPosterWide()) { heroPosterEl.classList.remove("on"); return; }
+      var url = tcPosterURL(path, "hero");
+      if (img.getAttribute("src") === url) { heroPosterEl.classList.add("on"); return; }
+      heroPosterEl.classList.remove("on");
+      var pre = new Image(); pre.decoding = "async";
+      pre.onload = function () { if (request !== heroRequestId) return; img.src = url; heroPosterEl.classList.add("on"); };
+      pre.src = url;
+    }
     function heroBgClear() {
       heroBgInit();
       heroBgLayers.forEach(function (l) { l.style.backgroundImage = "none"; });
@@ -426,7 +452,9 @@
     function heroPreloadNext() {
       if (heroMoviesList.length < 2 || heroBlocked()) return;                       // sin precargar si la portada no se está viendo
       var n = heroMoviesList[(currentHeroIndex + 1) % heroMoviesList.length];        // tras el último toca el primero
-      if (n && n.bg) { var i = new Image(); i.src = n.bg.startsWith("http") ? n.bg : IMG_BG.replace("/t/p/original", "/t/p/w1280") + n.bg; }   // la imagen ya está lista al llegar su turno
+      var np = n && typeof tcPosterOf === "function" ? tcPosterOf(n.type, n.id, n) : "";
+      if (np) { var i0 = new Image(); i0.src = tcPosterURL(np, "hero"); }
+      else if (n && n.bg) { var i = new Image(); i.src = n.bg.startsWith("http") ? n.bg : IMG_BG.replace("/t/p/original", "/t/p/w1280") + n.bg; }   // la imagen ya está lista al llegar su turno
     }
     // Rotación de la portada: UN temporizador por título (no un intervalo global), así cada título dura lo mismo aunque
     // se salte con los puntos, se vuelva de otra pestaña o se espere al selector de perfiles: 12 s (sin tráiler) o 1,8 + 20 + 6 s (con tráiler).

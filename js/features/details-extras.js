@@ -73,7 +73,7 @@ function loadSeasonEpisodes(id, season) {
   list.innerHTML = skeletonEpisodes(4);
   fetchTMDB("/tv/" + id + "/season/" + season).then(function (d) {
     if (run !== episodesRequest) return;
-    var eps = (d && d.episodes) || [];
+    var eps = tcSplitEpisodes((d && d.episodes) || []);
     list.innerHTML = eps.length ? eps.map(function (e) { return episodeCardHTML(e, season); }).join("") : '<div class="ep-loading">' + L("Sin episodios disponibles.", "No episodes available.") + "</div>";
   }).catch(function () {
     if (run === episodesRequest) list.innerHTML = '<div class="ep-loading">' + L("No se pudieron cargar los episodios.", "Could not load the episodes.") + ' <button type="button" class="credit-link" data-retry="1">' + L("Reintentar", "Retry") + "</button></div>";

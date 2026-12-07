@@ -190,7 +190,7 @@ TC_H.h58 = function (event) { // click
   saveProfileFromModal()
 };
 TC_H.h59 = function (event) { // click
-  deleteProfileFromModal()
+  askDeleteProfile(editingLocalProfileId, true)
 };
 TC_H.h60 = function (event) { // click
   if(event.target===this)closeInstallHelp()

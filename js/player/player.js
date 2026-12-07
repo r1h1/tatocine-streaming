@@ -21,7 +21,7 @@
     function loadEpisodes(s, n) {
       return fetchTMDB("/tv/" + s + "/season/" + n)
         .then(function (d) {
-          var eps = d.episodes || [];
+          var eps = tcSplitEpisodes(d.episodes || []);      // episodios dobles → Parte 1 / Parte 2 con la numeración de los servidores
           currentTvEpisodes = eps.slice();
           $episodeSelect.innerHTML = eps
             .map(function (e) {

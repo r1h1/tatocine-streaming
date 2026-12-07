@@ -403,3 +403,115 @@ html:not(.tc-br-old) body:not(.tv-mode):not(.tc-lite) #tc-welcome > .settings-co
 #mobile-menu .nav-item:hover, #mobile-menu .nav-item:focus-visible { background: rgba(255,255,255,.08) !important; }
 #mobile-menu .nav-item.active { background: rgba(255,255,255,.2) !important; box-shadow: none !important; }
 #mobile-menu .nav-item svg { color: #fff !important; }
+
+/* ═══════════════════════ 14 · TUS SAGAS (estándar), PLATAFORMAS, BORRAR PERFIL, FORMULARIO DIFUMINADO ═══════════════════════ */
+/* Sagas: «Tus sagas» con el tamaño de cualquier fila; cada saga con título de subsección, línea secundaria y barra fina. */
+.tc-sagas { margin: 4px 0 8px; }
+.tc-sagas .tc-sagas-title { margin: 22px 0 10px; padding: 0 !important; font-size: calc(21px * var(--ts, 1)); font-weight: 700; letter-spacing: -.015em; line-height: 1.2; }
+.tc-sagas .tc-saga-row { margin-bottom: 22px; }
+.tc-saga-row .tc-saga-head { margin-bottom: 10px !important; padding-bottom: 0 !important; }
+.tc-saga-row .tc-saga-head .row-title { margin: 0 !important; font-size: calc(16px * var(--ts, 1)) !important; font-weight: 600 !important; letter-spacing: -.01em; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc-saga-row .tc-saga-sub { margin: 3px 0 8px; font-size: calc(12.5px * var(--ts, 1)); line-height: 1.35; color: rgba(235,235,245,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc-saga-row .tc-saga-bar { width: min(180px, 50%); height: 3px; background: rgba(255,255,255,.16); }
+@media (min-width: 1100px) {
+  .tc-sagas .tc-sagas-title { font-size: calc(24px * var(--ts, 1)); }
+  .tc-saga-row .tc-saga-head .row-title { font-size: calc(18px * var(--ts, 1)) !important; }
+  .tc-saga-row .tc-saga-sub { font-size: calc(13.5px * var(--ts, 1)); }
+  .tc-saga-row .tc-saga-bar { width: 220px; }
+}
+body.tv-mode .tc-saga-row .tc-saga-head .row-title { font-size: calc(20px * var(--ts, 1)) !important; }
+
+/* Plataformas y estudios: mismo ancho y proporción 16:9 que las tarjetas de «Tendencias» */
+/* (ver bloque 15: con las tarjetas de póster, las plataformas miden igual que un póster) */
+
+/* Selector: basurero arriba del lápiz */
+.tc-profile-card-editable .tc-profile-del-btn { position: absolute; z-index: 30; display: grid; place-items: center; padding: 0; margin: 0; border: 0; border-radius: 50%;
+  background: rgba(118,118,128,.26); color: rgba(255,255,255,.86); cursor: pointer; -webkit-transition: background-color .18s, color .18s; transition: background-color .18s, color .18s; }
+.tc-pf-side .tc-profile-del-btn { top: 50%; right: 12px; margin-top: -36px; width: 32px; height: 32px; }
+.tc-pf-side .tc-profile-edit-btn { margin-top: 4px !important; }
+.tc-profile-del-btn:hover, .tc-profile-del-btn:focus-visible { background: rgba(255,69,58,.9); color: #fff; outline: none; }
+body.kid-mode .tc-profile-del-btn { display: none !important; }
+
+/* Diálogo «¿Borrar este perfil?»: tarjeta centrada de cristal, no pantalla completa */
+#tc-delprof-overlay { z-index: 100050 !important; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+  padding: 20px !important; background: rgba(0,0,0,.6) !important; }
+#tc-delprof-overlay .tc-delprof-dialog { position: relative; width: 100% !important; max-width: 380px !important; height: auto !important; min-height: 0 !important; max-height: none !important; margin: auto !important;
+  padding: 26px 22px 20px !important; border-radius: 22px !important; border: 0 !important; background: rgba(30,30,32,.94) !important; text-align: center;
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 0 0 .5px rgba(255,255,255,.08), 0 24px 60px rgba(0,0,0,.6) !important; }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  html:not(.tc-tv) body:not(.tv-mode):not(.tc-lite) #tc-delprof-overlay { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  html:not(.tc-tv) body:not(.tv-mode):not(.tc-lite) #tc-delprof-overlay .tc-delprof-dialog { background: rgba(30,30,32,.78) !important; -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); }
+}
+#tc-delprof-overlay .tc-delprof-ic { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; background: rgba(255,69,58,.16); color: #ff453a; }
+#tc-delprof-overlay h3 { margin: 0 0 8px !important; padding: 0 !important; font-size: calc(19px * var(--ts, 1)) !important; font-weight: 700; text-align: center; }
+#tc-delprof-overlay .tc-profile-create-subtitle { margin: 0 0 20px !important; font-size: calc(14px * var(--ts, 1)); line-height: 1.45; color: rgba(235,235,245,.7); text-align: center; }
+#tc-delprof-overlay .tc-profile-create-actions { display: flex !important; -webkit-flex-direction: row !important; flex-direction: row !important; gap: 10px; margin: 0 !important; }
+#tc-delprof-overlay .tc-profile-create-actions > button { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; width: auto !important; max-width: none !important; margin: 0 !important; }
+#tc-delprof-overlay .tc-delprof-go { background: #ff453a !important; border-color: #ff453a !important; color: #fff !important; }
+#tc-delprof-overlay .tc-delprof-go:hover, #tc-delprof-overlay .tc-delprof-go:focus-visible { background: #ff5e55 !important; }
+
+/* Formulario de perfil (crear/editar): portada desenfocada arriba que se funde a negro, igual que «Mi cine» */
+#tc-profile-create-overlay { background: #000 !important; overflow: hidden; }
+#tc-profile-create-overlay::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 78%; z-index: 0; pointer-events: none;
+  background-image: linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.55) 55%, #000 100%), var(--pf-bg, var(--tc-page-bg, none)); background-size: cover; background-position: center 30%;
+  -webkit-filter: blur(48px) saturate(150%); filter: blur(48px) saturate(150%); -webkit-transform: scale(1.15); transform: scale(1.15); opacity: .85; }
+html.tc-tv #tc-profile-create-overlay::before, body.tv-mode #tc-profile-create-overlay::before, body.lite #tc-profile-create-overlay::before { -webkit-filter: none; filter: none; opacity: .35; -webkit-transform: none; transform: none; }
+#tc-profile-create-overlay > .tc-profile-create-dialog { position: relative; z-index: 1; background: transparent !important; }
+#tc-profile-create-overlay .pf-footer, #tc-profile-create-overlay .pf-dialog > h3 { background: transparent !important; }
+
+/* ═══════════════════════ 15 · TARJETAS CON EL PÓSTER OFICIAL (7 dic 2026) ═══════════════════════
+   Todas las filas y cuadrículas usan el póster vertical 2:3 (js/ui/posters.js). «Seguir viendo» sigue horizontal (fotograma + progreso).
+   El título ya viene en el póster: en la tarjeta solo quedan la nota, favoritos y reproducir. */
+:root { --poster-w: clamp(112px, 29vw, 150px); --poster-gap: 10px; }
+@media (min-width: 601px) { :root { --poster-w: clamp(140px, 18vw, 180px); --poster-gap: 14px; } }
+@media (min-width: 1025px) { :root { --poster-w: clamp(160px, 11vw, 240px); --poster-gap: 16px; } }
+html.tc-tv, body.tv-mode { --poster-w: clamp(150px, 11vw, 220px); --poster-gap: 18px; }
+.row:not(.continue-row) > .row-scroll { gap: var(--poster-gap) !important; }
+.row:not(.continue-row) .row-scroll .card, .row:not(.continue-row) .row-scroll .skeleton-card, .row-scroll .brand-tile {
+  -webkit-flex: 0 0 var(--poster-w) !important; flex: 0 0 var(--poster-w) !important; width: var(--poster-w) !important; min-width: 0 !important; height: auto !important; aspect-ratio: 2 / 3; }
+.grid-container { grid-template-columns: repeat(auto-fill, minmax(var(--poster-w), 1fr)) !important; gap: var(--poster-gap) !important; }
+.grid-container .card { aspect-ratio: 2 / 3 !important; height: auto !important; }
+.row:not(.continue-row) .card img, .grid-container .card img { width: 100%; height: 100%; -o-object-fit: cover; object-fit: cover; object-position: center top; }
+.rows-container > .row:not(:first-child) { contain-intrinsic-size: auto calc(var(--poster-w) * 1.5 + 70px); }
+@supports not (aspect-ratio: 1) {
+  .row:not(.continue-row) .row-scroll .card, .row:not(.continue-row) .row-scroll .skeleton-card, .row-scroll .brand-tile { height: calc(var(--poster-w) * 1.5) !important; padding-top: 0 !important; }
+  .grid-container .card::before { padding-top: 150% !important; }
+}
+/* Sobre el póster: sin título, género ni compartir (el póster ya lo dice todo); nota arriba, favoritos y reproducir más pequeños */
+.row:not(.continue-row) .card .card-title, .grid-container .card .card-title, .row:not(.continue-row) .card .card-genre, .grid-container .card .card-genre,
+.row:not(.continue-row) .card .share-card-btn, .grid-container .card .share-card-btn { display: none !important; }
+.row:not(.continue-row) .card .card-overlay, .grid-container .card .card-overlay { background: linear-gradient(0deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 34%) !important; padding: 0 !important; }
+.row:not(.continue-row) .card .card-play-btn, .grid-container .card .card-play-btn { width: 34px !important; height: 34px !important; right: 8px !important; bottom: 8px !important; }
+.row:not(.continue-row) .card .save-btn, .grid-container .card .save-btn { width: 30px !important; height: 30px !important; top: 6px !important; right: 6px !important; }
+.row:not(.continue-row) .card .rating-badge, .grid-container .card .rating-badge { top: 6px !important; left: 6px !important; font-size: calc(11px * var(--ts, 1)) !important; padding: 3px 7px !important; }
+.row:not(.continue-row) .card .badge-upcoming, .grid-container .card .badge-upcoming { font-size: calc(10px * var(--ts, 1)) !important; letter-spacing: .12em !important; }
+.row:not(.continue-row) .card, .grid-container .card { border-radius: 12px !important; }
+/* Top 10: número grande abajo a la izquierda, sobre el póster */
+.row:not(.continue-row) .card.top-ranked { --rk: calc(var(--poster-w) * .62); }
+.row:not(.continue-row) .card.top-ranked .top10-rank-badge { left: 2px !important; bottom: 2px !important; letter-spacing: -6px; -webkit-text-stroke-width: 2px; }
+.row:not(.continue-row) .card.top-ranked .card-overlay { padding-left: 0 !important; }
+/* Plataformas y estudios: mismo tamaño que un póster, nombre abajo */
+.row-scroll .brand-tile { border-radius: 12px !important; }
+.row-scroll .brand-tile span { font-size: calc(14px * var(--ts, 1)) !important; }
+/* TV: el enfoque crece un poco más (la tarjeta es más estrecha) */
+body.tv-mode .row:not(.continue-row) .card:focus { -webkit-transform: scale(1.07) !important; transform: scale(1.07) !important; }
+
+/* Portada grande con el póster oficial (js/ui/hero.js · heroSetPoster) */
+@media (max-width: 760px) and (orientation: portrait) {
+  .hero.hero-has-poster .hero-bg { background-position: center 18% !important; background-size: cover !important; }
+}
+@media (min-width: 761px), (orientation: landscape) {
+  .hero.hero-has-poster .hero-bg { -webkit-filter: brightness(.5); filter: brightness(.5); background-size: cover !important; background-position: center 30% !important; }   /* igual que en TV: el póster sin desenfoque, solo oscurecido */
+  html.tc-tv .hero.hero-has-poster .hero-bg, body.tv-mode .hero.hero-has-poster .hero-bg, body.lite .hero.hero-has-poster .hero-bg { -webkit-filter: brightness(.5); filter: brightness(.5); }   /* TV: póster pequeño ampliado (ya se ve suave), sin filtro costoso */
+  .hero-poster { position: absolute; z-index: 2; right: calc(var(--gutter) + 2vw); top: calc(96px + env(safe-area-inset-top)); height: min(52vh, 600px); aspect-ratio: 2 / 3; border-radius: 16px; overflow: hidden; pointer-events: none;
+    opacity: 0; -webkit-transform: translate3d(0, 10px, 0) scale(.985); transform: translate3d(0, 10px, 0) scale(.985); -webkit-transition: opacity .5s ease, -webkit-transform .6s cubic-bezier(.22,1,.36,1); transition: opacity .5s ease, transform .6s cubic-bezier(.22,1,.36,1);
+    box-shadow: 0 0 0 .5px rgba(255,255,255,.14), 0 30px 80px rgba(0,0,0,.6); }
+  .hero-poster.on { opacity: 1; -webkit-transform: none; transform: none; }
+  .hero-poster img { display: block; width: 100%; height: 100%; -o-object-fit: cover; object-fit: cover; }
+  .hero:not(.hero-has-poster) .hero-poster, .hero-video-wrap.active ~ .hero-poster, .hero.empty-search .hero-poster { opacity: 0 !important; }
+  .hero.hero-has-poster .hero-content { max-width: min(58%, 760px); }
+}
+@media (min-width: 761px) and (max-width: 1099px) { .hero-poster { height: min(46vh, 420px); } }
+@media (max-height: 500px) and (orientation: landscape) { .hero-poster { top: calc(64px + env(safe-area-inset-top)); height: 62vh; } }
+@supports not (aspect-ratio: 1) { .hero-poster { width: calc(min(52vh, 600px) * .6667); } }

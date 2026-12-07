@@ -100,7 +100,7 @@
   <link rel="stylesheet" href="css/27-avisos.css?v=c98bd3ac" />
   <link rel="stylesheet" href="css/28-premium.css?v=3ef24bc4" />
   <link rel="stylesheet" href="css/29-apple.css?v=c86026b6" />
-  <link rel="stylesheet" href="css/30-studio.css?v=ec8611df" />
+  <link rel="stylesheet" href="css/30-studio.css?v=a8b13801" />
   <script type="application/ld+json" id="site-structured-data">
 {
   "@context": "https://schema.org",
@@ -873,6 +873,19 @@
   </div>
 
   <!-- Restablecer a cero: confirmación -->
+  <!-- Confirmación para borrar un perfil (basurero del selector o «Borrar» del formulario) -->
+  <div class="tc-profile-create-overlay" id="tc-delprof-overlay" role="alertdialog" aria-modal="true" aria-labelledby="tc-delprof-title" aria-describedby="tc-delprof-text" aria-hidden="true">
+    <section class="tc-profile-create-dialog tc-delprof-dialog">
+      <span class="tc-delprof-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v5m4-5v5"/></svg></span>
+      <h3 id="tc-delprof-title">¿Borrar este perfil?</h3>
+      <p class="tc-profile-create-subtitle" id="tc-delprof-text"></p>
+      <div class="tc-profile-create-actions">
+        <button class="tc-profile-cancel-btn" type="button" data-act="delprof-cancel">Cancelar</button>
+        <button class="tc-profile-create-btn tc-delprof-go" type="button" data-act="delprof-confirm">Sí, borrar</button>
+      </div>
+    </section>
+  </div>
+
   <div class="tc-profile-create-overlay" id="tc-reset-overlay" role="alertdialog" aria-modal="true" aria-labelledby="tc-reset-title" aria-hidden="true">
     <section class="tc-profile-create-dialog">
       <button class="tc-profile-create-close" type="button" data-act="reset-cancel" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -1196,18 +1209,19 @@
   <script defer src="js/core/storage.js?v=ad784e87"></script>
   <script defer src="js/core/extend.js?v=6cfcf5d1"></script>
   <script defer src="js/core/actions.js?v=7d8d4bcc"></script>
-  <script defer src="js/core/handlers.js?v=931eac9b"></script>
+  <script defer src="js/core/handlers.js?v=06f14bb8"></script>
   <script defer src="js/core/env.js?v=92b36b9e"></script>
   <script defer src="js/core/fold.js?v=e0bfae7a"></script>
   <script defer src="js/core/errors.js?v=e357dbd0"></script>
   <script defer src="js/core/input-guard.js?v=35f2f82b"></script>
   <script defer src="js/profiles/profile-store.js?v=a55699fc"></script>
-  <script defer src="js/profiles/profile-ui.js?v=2afefc06"></script>
+  <script defer src="js/profiles/profile-ui.js?v=6d8d976c"></script>
   <script defer src="js/profiles/pin-strong.js?v=2762f95c"></script>
   <script defer src="js/core/state.js?v=84892f19"></script>
   <script defer src="js/core/ui-utils.js?v=ba78508e"></script>
   <script defer src="js/ui/command-palette.js?v=3e7e6fbd"></script>
   <script defer src="js/core/tmdb.js?v=fec1fba2"></script>
+  <script defer src="js/core/episode-parts.js?v=50cf4e34"></script>
   <script defer src="js/data/profile-backdrops.js?v=3d962c01"></script>
   <script defer src="js/profiles/profile-backdrop.js?v=146ffcc3"></script>
   <script defer src="js/features/analytics.js?v=50f84ee8"></script>
@@ -1217,15 +1231,16 @@
   <script defer src="js/features/continue-watching.js?v=b3380636"></script>
   <script defer src="js/player/servers.js?v=a8247489"></script>
   <script defer src="js/features/share.js?v=324df450"></script>
-  <script defer src="js/ui/cards.js?v=2010aac0"></script>
-  <script defer src="js/ui/hero.js?v=eeaccca3"></script>
+  <script defer src="js/ui/posters.js?v=407defbd"></script>
+  <script defer src="js/ui/cards.js?v=4f539a33"></script>
+  <script defer src="js/ui/hero.js?v=5ec25f7c"></script>
   <script defer src="js/core/seo.js?v=f9d19c94"></script>
   <script defer src="js/ui/details.js?v=ceeb51c3"></script>
   <script defer src="js/ui/filters.js?v=9d82f692"></script>
   <script defer src="js/features/search.js?v=855ec925"></script>
-  <script defer src="js/ui/views.js?v=1db39336"></script>
+  <script defer src="js/ui/views.js?v=a6b4817a"></script>
   <script defer src="js/ui/settings.js?v=f3730fae"></script>
-  <script defer src="js/player/player.js?v=ca31e731"></script>
+  <script defer src="js/player/player.js?v=64923c34"></script>
   <script defer src="js/core/events.js?v=faf3604d"></script>
   <script defer src="js/ui/keyboard.js?v=4ccc7320"></script>
   <script defer src="js/features/kids.js?v=7bde180d"></script>
@@ -1239,11 +1254,11 @@
   <script defer src="js/features/recent-searches.js?v=6b00e62f"></script>
   <script defer src="js/profiles/profile-switch.js?v=70615535"></script>
   <script defer src="js/features/pwa-install.js?v=ffef29e1"></script>
-  <script defer src="js/ui/tv-navigation.js?v=399745af"></script>
+  <script defer src="js/ui/tv-navigation.js?v=5a30077f"></script>
   <script defer src="js/core/pwa.js?v=f4219a94"></script>
   <script defer src="js/features/details-favorite.js?v=a551f4c7"></script>
   <script defer src="js/features/watched.js?v=e76bfa59"></script>
-  <script defer src="js/features/details-extras.js?v=b21b12cf"></script>
+  <script defer src="js/features/details-extras.js?v=3dd4dd2c"></script>
   <script defer src="js/features/search-suggest.js?v=4fb2400b"></script>
   <script defer src="js/features/search-intent.js?v=ec2a770b"></script>
   <script defer src="js/features/search-smart.js?v=0da7f1d9"></script>

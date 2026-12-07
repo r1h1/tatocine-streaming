@@ -77,11 +77,22 @@
         delBtn.hidden = !canDelete;
       }
     }
+    /** Fondo del formulario de perfil: la portada actual (selector, hero o última de «Mi cine») desenfocada como en «Mi cine». */
+    function setProfileFormBackdrop() {
+      try {
+        var o = document.getElementById("tc-profile-create-overlay"); if (!o) return;
+        var img = "", ls = document.querySelectorAll("#tc-profile-overlay .tc-profile-backdrop-layer, #hero-section .hero-bg");
+        for (var i = 0; i < ls.length && !img; i++) { var st = ls[i].style, bi = st.backgroundImage || ""; if (bi && bi !== "none" && (st.opacity === "" || Number(st.opacity) > 0.5)) img = bi; }
+        if (!img) img = getComputedStyle(document.body).getPropertyValue("--tc-page-bg").trim();
+        if (img) o.style.setProperty("--pf-bg", img.replace(/\/t\/p\/(original|w1280)\//, "/t/p/w780/"));
+      } catch (e) { }
+    }
     function openProfileCreateModal() {
       if (!canManageProfiles()) { showToast("Solo un perfil de adulto puede administrar perfiles"); return; }
       if (localProfiles.length >= 5) { showToast(L("Hasta 5 perfiles: 4 personas + Invitado", "Up to 5 profiles: 4 people + Guest")); return; }
       editingLocalProfileId = null;
       setProfileModalMode("create", null);
+      setProfileFormBackdrop();
       var overlay = document.getElementById("tc-profile-create-overlay");
       var input = document.getElementById("tc-new-profile-name");
       if (!overlay) {
@@ -106,6 +117,7 @@
     function openProfileEditModalUnlocked(profile) {
       editingLocalProfileId = profile.id;
       setProfileModalMode("edit", profile);
+      setProfileFormBackdrop();
       var overlay = document.getElementById("tc-profile-create-overlay");
       var input = document.getElementById("tc-new-profile-name");
       if (!overlay) {
@@ -167,6 +179,34 @@
       renderProfilesPanel();
       showToast("Perfil eliminado");
     }
+    /** Borrar con doble confirmación: basurero (o «Borrar» del formulario) → «¿Seguro que quieres borrar este perfil?» → Sí, borrar / Cancelar. */
+    var pendingDeleteProfileId = null;
+    function askDeleteProfile(profileId, pinChecked) {
+      if (!canManageProfiles()) { showToast("Solo un perfil de adulto puede administrar perfiles"); return; }
+      var profile = localProfiles.find(function (p) { return p.id === profileId; });
+      if (!profile || profile.guest) return;
+      if (localProfiles.filter(function (p) { return !p.guest; }).length <= 1) { showToast(L("Debe existir al menos un perfil", "At least one profile is required")); return; }
+      if (profile.kind !== "kid" && adultProfileCount(profile.id) === 0) { showToast(L("Debe existir al menos un perfil de adulto", "At least one adult profile is required")); return; }
+      if (!pinChecked && profileHasPin(profile)) { askProfilePin(profile, function () { askDeleteProfile(profileId, true); }); return; }
+      pendingDeleteProfileId = profile.id;
+      var o = document.getElementById("tc-delprof-overlay"); if (!o) return;
+      var t = document.getElementById("tc-delprof-text");
+      if (t) t.textContent = L("¿Estás seguro de que quieres borrar el perfil «" + profileDisplayName(profile) + "»? Se eliminan sus favoritos, historial y ajustes. No se puede deshacer.",
+        "Are you sure you want to delete the profile “" + profileDisplayName(profile) + "”? Its favorites, history and settings will be removed. This can't be undone.");
+      o.classList.add("open"); o.setAttribute("aria-hidden", "false");
+      setTimeout(function () { var b = o.querySelector(".tc-profile-cancel-btn"); if (b) b.focus(); }, 80);
+    }
+    function closeDeleteProfileDialog() {
+      pendingDeleteProfileId = null;
+      var o = document.getElementById("tc-delprof-overlay"); if (o) { o.classList.remove("open"); o.setAttribute("aria-hidden", "true"); }
+    }
+    function confirmDeleteProfile() {
+      var id = pendingDeleteProfileId; closeDeleteProfileDialog(); if (!id) return;
+      editingLocalProfileId = id;
+      deleteProfileFromModal();
+    }
+    registerAction("delprof-cancel", closeDeleteProfileDialog);
+    registerAction("delprof-confirm", confirmDeleteProfile);
     function saveProfileFromModal() {
       if (!canManageProfiles()) { showToast("Solo un perfil de adulto puede administrar perfiles"); return; }
       var input = document.getElementById("tc-new-profile-name");
@@ -221,6 +261,7 @@
         var safeId = escapeHTML(p.id);
         var safeName = escapeHTML(profileDisplayName(p));
         var blockedForKid = p.guest && isKidProfile();
+        var delButton = p.guest ? "" : '<button type="button" class="tc-profile-del-btn" data-profile-action="delete" data-profile-id="' + safeId + '" aria-label="' + L("Borrar perfil ", "Delete profile ") + safeName + '" title="' + L("Borrar perfil", "Delete profile") + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v5m4-5v5"/></svg></button>';
         var editButton = p.guest ? "" : '<button type="button" class="tc-profile-edit-btn" data-profile-action="edit" data-profile-id="' + safeId + '" aria-label="Editar nombre de ' + safeName + '" title="Editar nombre"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>';
         return '<div class="tc-profile-card tc-profile-card-editable ' + (active ? "active" : "") + (blockedForKid ? " is-blocked" : "") + '">' +
           '<button type="button" class="tc-profile-select-btn" data-profile-action="select"' + (blockedForKid ? ' aria-disabled="true"' : "") + ' data-profile-id="' + safeId + '" aria-label="Seleccionar perfil ' + safeName + '">' +
@@ -228,7 +269,7 @@
           '<span class="tc-profile-card-name">' + safeName + '</span>' +
           '<span class="tc-profile-active-label">' + (active ? "Actual" : "Seleccionar") + (p.guest ? " · Sin historial" : "") + (p.kind === "kid" ? " · Niño" : "") + (p.lang === "en" && !p.guest ? " · ENG" : "") + (profileHasPin(p) ? " · PIN" : "") + '</span>' +
           '</button>' +
-          editButton +
+          delButton + editButton +
           '</div>';
       });
 
@@ -266,6 +307,14 @@
             event.preventDefault();
             event.stopPropagation();
             openProfileEditModal(editButton.getAttribute("data-profile-id"));
+            return;
+          }
+
+          var delBtn = target.closest('[data-profile-action="delete"]');
+          if (delBtn && grid.contains(delBtn)) {
+            event.preventDefault();
+            event.stopPropagation();
+            askDeleteProfile(delBtn.getAttribute("data-profile-id"));
             return;
           }
 
@@ -367,3 +416,4 @@
       closeProfileCreateModal();
       reloadApp();
     }
+    document.addEventListener("DOMContentLoaded", function () { if (typeof i18nAdd === "function") i18nAdd({ "¿Borrar este perfil?": "Delete this profile?", "Sí, borrar": "Yes, delete" }); });
