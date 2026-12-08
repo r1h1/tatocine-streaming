@@ -14,10 +14,12 @@ var TC_RELEASE_NOTES = {
       "Nuevo: TatoCine IA te recomienda según lo que te gusta («Porque viste…») y, si aún no hay gustos, al azar entre lo mejor.",
       "Fix: TatoCine IA ahora dice en voz alta cuando no te entiende y ya no repite lo que dijiste.",
       "Nuevo: TatoCine IA pregunta si quieres película, serie, documental o anime, te explica cuando no queda claro y elige por ti si le dices «elige tú», «no sé» o «basado en mis gustos».",
+    "Nuevo: TatoCine IA como una llamada: voz nueva más natural, va al grano, entiende temas («un documental de cocina», «algo de dinosaurios», «Harry Potter») y «sin porno»; en computadora y Android puedes interrumpirla.",
     "Fix: servidor seguro primero en la web y búsqueda a los resultados."
   ],
   en: [
     "New: TatoCine AI in “What to watch?”, just talk to it naturally.",
+    "New: TatoCine AI works like a phone call: a new, more natural voice, straight to the point, understands topics (“a cooking documentary”, “dinosaurs”, “Harry Potter”) and “no adult content”; on computers and Android you can interrupt it.",
     "Fix: the microphone no longer turns off after a failure.",
       "New: TatoCine AI recommends based on what you like (“Because you watched…”) and, if there are no tastes yet, at random among the best.",
       "Fix: TatoCine AI now says out loud when it doesn't understand you and no longer repeats what you said.",

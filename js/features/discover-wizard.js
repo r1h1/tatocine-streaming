@@ -31,9 +31,34 @@ var WIZARD_OPTIONS = {
     { k: "romance", es: "Romance", en: "Romance", movie: 10749, tv: null },
     { k: "animation", es: "Animación", en: "Animation", movie: 16, tv: 16 },
     { k: "war", es: "Bélica", en: "War", movie: 10752, tv: 10768 },
-    { k: "crime", es: "Crimen", en: "Crime", movie: 80, tv: 80 }
+    { k: "crime", es: "Crimen", en: "Crime", movie: 80, tv: 80 },
+    { k: "adult", es: "Contenido adulto", en: "Adult content", movie: null, tv: null }   // palabras clave + PG-13 (ver wizardQuery)
   ]
 };
+/** 7 dic 2026 · Temas de TatoCine IA («un documental de cómo hacer un pie»): palabras clave de TMDB (ids verificados en la API). */
+var WIZARD_TOPICS = {
+  cooking: { es: "Cocina", en: "Cooking", kw: "1918|10637|182282|18293|302354|5320|44447|227635|240810" },
+  nature: { es: "Naturaleza", en: "Nature", kw: "18330|221355|9902|270" },
+  dinosaurs: { es: "Dinosaurios", en: "Dinosaurs", kw: "12616" },
+  animals: { es: "Animales", en: "Animals", kw: "18165|9902|15162|977|2673|15097|12616" },
+  music: { es: "Música", en: "Music", kw: "283297|156137|155650" },
+  sports: { es: "Deportes", en: "Sports", kw: "6075|13042|390087|209476|6496" },
+  history: { es: "Historia", en: "History", kw: "282633|1956" },
+  ww2: { es: "Segunda Guerra Mundial", en: "World War II", kw: "1956" },
+  space: { es: "Espacio", en: "Space", kw: "9882|3801|250584" },
+  science: { es: "Ciencia", en: "Science", kw: "287067" },
+  travel: { es: "Viajes", en: "Travel", kw: "9935|284572" },
+  cars: { es: "Autos", en: "Cars", kw: "286354" },
+  tech: { es: "Tecnología", en: "Technology", kw: "1576|6104|310|389723" },
+  fashion: { es: "Moda", en: "Fashion", kw: "15479" },
+  art: { es: "Arte", en: "Art", kw: "14893" },
+  faith: { es: "Fe y religión", en: "Faith", kw: "11001|258703|244690" },
+  health: { es: "Salud", en: "Health", kw: "3721|159999" },
+  dance: { es: "Baile", en: "Dance", kw: "1691" },
+  christmas: { es: "Navidad", en: "Christmas", kw: "207317" },
+  politics: { es: "Política y economía", en: "Politics", kw: "6078|3681" }
+};
+var WIZARD_ADULT_KW = "445|267122|281741|256466|354470|155301|303750";   // pornografía, sexo, desnudos, erótico…
 /** Iconos del asistente: los mismos trazos que el resto de la app (corazón de favoritos incluido). */
 var WIZ_ICONS = (function () {
   function svg(inner, fill) { return '<svg viewBox="0 0 24 24" width="16" height="16" fill="' + (fill || "none") + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + "</svg>"; }
@@ -61,7 +86,18 @@ function wizardQuery(kind, page, relax) {
   var mood = relax.noMood ? null : wizardFindMood(), kids = kidsContext();
   var time = relax.noTime ? null : wizardTime(), fmt = wizardState.kind;
   if (time === "120+" && kind === "tv") return null;          // «Más de 120 min» solo aplica a películas
-  var q = "&sort_by=popularity.desc&include_adult=false&vote_count.gte=" + (kind === "movie" ? 200 : 100) + "&page=" + page;
+  var topic = wizardState.topic && WIZARD_TOPICS[wizardState.topic];
+  if (topic) mood = null;                                     // el tema manda (con pocas valoraciones: documentales de nicho)
+  var q = "&sort_by=popularity.desc&include_adult=false&vote_count.gte=" + (topic ? 8 : kind === "movie" ? 200 : 100) + "&page=" + page;
+  if (topic) {
+    q += "&with_keywords=" + encodeURIComponent(topic.kw);
+    // «algo de naturaleza» sin formato: documentales (y en series, también programas como los de cocina); al relajar, cualquier cosa
+    if ((!fmt || fmt === "any") && !relax.noMood) q += "&with_genres=" + (kind === "movie" ? "99" : encodeURIComponent("99|10764"));
+  }
+  if ((wizardState.avoid || []).indexOf("adult") >= 0) {      // «sin porno»: nada con esas palabras clave y películas hasta PG-13
+    q += "&without_keywords=" + encodeURIComponent(WIZARD_ADULT_KW);
+    if (kind === "movie" && !kids && wizardState.who !== "family") q += "&certification_country=US&certification.lte=PG-13";
+  }
   // Niños: mismas reglas que la pestaña Niños (clasificación US apta, sin terror/suspenso/crimen/bélico)
   if (kids) q += kind === "movie" ? "&certification_country=US&certification=G" : "&certification_country=US&certification=TV-Y|TV-Y7|TV-G";
   // Dos ánimos a la vez («comedia y romance»): las dos cosas juntas (coma = Y en TMDB); al relajar se quita el segundo
@@ -103,6 +139,9 @@ function wizardScore(item, weights, maxWeight) {
 function wizardReason(item, topTaste) {
   var parts = [], mood = wizardFindMood();
   if (item._because) parts.push(L("Porque viste «", "Because you watched “") + item._because + L("»", "”"));
+  var tp = wizardState.topic && WIZARD_TOPICS[wizardState.topic];
+  if (tp) parts.push(L("Sobre ", "About ") + L(tp.es, tp.en).toLowerCase());
+  if (wizardState.q) parts.push(L("Coincide con «", "Matches “") + wizardState.q + L("»", "”"));
   var mood2 = wizardFindMood2();
   if (mood) parts.push(L("Va con tu ánimo: ", "Fits your mood: ") + wizardOptionLabel(mood) + (mood2 ? L(" y ", " and ") + wizardOptionLabel(mood2).toLowerCase() : ""));
   var wt = wizardTime();
@@ -159,6 +198,7 @@ function wizardHasTaste() { return wizardSeeds().length > 0 || (typeof getTasteP
 
 /** ¿Encaja una recomendación «porque viste X» con lo que pediste? (ánimo, lo que evitas, familia/niños, tiempo) */
 function wizardRecFits(m, kind, relax) {
+  if (wizardState.topic || wizardState.q) return false;              // tema o título concreto: «porque viste X» no viene al caso
   var g = m.genre_ids || [], mood = relax.noMood ? null : wizardFindMood(), mood2 = relax.noMood || relax.noMood2 ? null : wizardFindMood2();
   var ids = function (o) { return o && o[kind] ? String(o[kind]).split(/[|,]/).map(Number) : []; };
   if (mood && ids(mood).length && !ids(mood).some(function (id) { return g.includes(id); })) return false;
@@ -179,11 +219,19 @@ function wizardRecFits(m, kind, relax) {
 /** Reúne candidatos; si con tus respuestas salen menos de 3 se relajan (tiempo → ánimo → lo que evitas) hasta tener 3 como mínimo. */
 var WIZARD_RELAX = [{}, { noTime: true }, { noMood2: true }, { noTime: true, noMood2: true }, { noTime: true, noMood: true }, { noTime: true, noMood: true, noAvoid: true }];
 function wizardCollect(relax, run) {
+  relax = relax || {};
   var jobs = [], taste = wizardHasTaste();
   // Sin gustos: páginas al azar (dentro de lo popular y bien valorado) para que cada vez salga algo distinto
   var pages = taste ? [1, 2, 3] : [1, 2, 3, 4, 5].sort(function () { return Math.random() - 0.5; }).slice(0, 3);
   wizardSeeds().slice(0, 3).forEach(function (seed) {
     jobs.push(fetchTMDB("/" + seed.type + "/" + seed.id + "/recommendations", "&page=1").then(function (d) { return { kind: seed.type, data: d, seed: seed }; }).catch(function () { return null; }));
+  });
+  if (wizardState.q) pages = [];                                     // «una película de Harry Potter»: se busca por nombre
+  if (wizardState.q) [1, 2].forEach(function (page) {
+    ["movie", "tv"].forEach(function (kind) {
+      if (!wizardKindOk(kind)) return;
+      jobs.push(fetchTMDB("/search/" + kind, "&include_adult=false&page=" + page + "&query=" + encodeURIComponent(wizardState.q)).then(function (d) { return { kind: kind, data: d, search: true }; }).catch(function () { return null; }));
+    });
   });
   pages.forEach(function (page) {
     ["movie", "tv"].forEach(function (kind) {
@@ -200,7 +248,16 @@ function wizardCollect(relax, run) {
       ((res.data && res.data.results) || []).forEach(function (raw) {
         var m = res.kind === "tv" ? mapTvResult(raw) : mapMovieResult(raw), key = m.type + ":" + m.id;
         m._pop = raw.popularity; m._lang = raw.original_language;
-        if (m.isUpcoming || !m.bg || avoidIds[key]) return;
+        if (m.isUpcoming || !m.bg || avoidIds[key] || raw.adult) return;
+        if ((wizardState.topic || wizardState.q) && !/[a-zA-Z\u00c0-\u024f]/.test(m.title || "")) return;   // sin título legible (solo chino, etc.)
+        if (res.search) {                                             // resultados por nombre: mismo formato, lo que evitas y familia
+          var g = raw.genre_ids || [], fmt = wizardState.kind;
+          if (fmt === "doc" && g.indexOf(99) < 0) return;
+          if ((fmt === "anime" || fmt === "animation") && g.indexOf(16) < 0) return;
+          if (fmt === "anime" && raw.original_language !== "ja") return;
+          if (!relax.noAvoid && WIZARD_OPTIONS.avoid.some(function (a) { return wizardState.avoid.indexOf(a.k) >= 0 && a[res.kind] && g.indexOf(a[res.kind]) >= 0; })) return;
+          if (wizardState.who === "family" && [27, 53, 80, 10752].some(function (id) { return g.indexOf(id) >= 0; })) return;
+        }
         if (res.seed) {                                               // «porque viste X»: solo si encaja con lo que pediste
           if (!wizardRecFits(m, res.kind, relax || {})) return;
           var prev = pool.find(function (x) { return x.type + ":" + x.id === key; });

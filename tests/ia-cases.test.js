@@ -43,6 +43,13 @@ add(["con mis amigos", "con los cuates", "with friends"], "who", r => r.who === 
 add(["una peli de comedia de una hora", "serie de suspenso con mi novia", "anime de accion", "documental de crimen", "no se que ver tengo ganas de comedia y romance y que sea una hora"],
   "kind", r => (r.kind || r.mood) && (r.mood || r.time != null || r.kind), "mezcla");
 
+// 7 dic 2026 · prueba real (una señora): temas concretos y «evitar porno»
+add(["un documental de como hacer un pie", "quiero ver un documental de cocina", "algo de recetas", "un programa de reposteria", "documentales de comida"], "kind", r => r.topic === "cooking", "tema cocina");
+add(["algo de dinosaurios"], "kind", r => r.topic === "dinosaurs", "tema dinos");
+add(["un documental de animales", "algo de perritos"], "kind", r => r.topic === "animals", "tema animales");
+add(["quiero evitar porno", "evitar pornografia", "sin porno", "nada de sexo", "sin desnudos", "sin contenido para adultos"], "mood", r => (r.avoid || []).indexOf("adult") >= 0, "evitar adultos");
+add(["una pelicula de harry potter", "un documental sobre selena", "una serie de los simpson"], "kind", r => !!r.q, "búsqueda libre");
+add(["que piensas tu", "piensa en algo"], "kind", r => !r.topic, "sin tema falso");
 let fail = [], byLabel = {};
 for (const [t, step, check, label] of CASES) {
   const r = parse(t, step);
