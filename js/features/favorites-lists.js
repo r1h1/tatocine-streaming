@@ -193,7 +193,8 @@
       }
       openFavPicker(media, function () { if (done) done(true); });
     }
-    function markFavTruncated() { favTruncated = true; return ""; }
+    // 8 dic 2026 (prueba real: «Universo Marvel (43)» mostraba solo 36 y la carga al bajar no siempre se disparaba): botón «Ver más»
+    function markFavTruncated(rest) { favTruncated = true; return '<div class="fav-more-wrap"><button type="button" class="fav-more-btn" data-act="fav-more">' + escapeHTML(L("Ver más", "See more")) + (rest ? " (" + rest + ")" : "") + "</button></div>"; }
     function setFavFilter(id) {
       favLimit = FAV_PAGE; favFilter = id; renderFavoritesView(); }
     function favSection(title, listId, editable) {
@@ -204,7 +205,7 @@
         (editable ? '<button type="button" class="fav-edit-btn" title="Editar lista" aria-label="Editar lista" data-act="open-list" data-id="' + escapeHTML(listId) + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>' : "") + "</div>";
       if (!items.length) return '<section class="fav-section">' + head + '<p class="fav-empty">Esta lista aún no tiene títulos. Usa el corazón en cualquier título y elige esta lista.</p></section>';
       if (!shown.length) return '<section class="fav-section">' + head + favNoMatch() + "</section>";
-      return '<section class="fav-section">' + head + '<div class="grid-container">' + shown.slice(0, favLimit).map(getCardHTML).join("") + "</div></section>" + (shown.length > favLimit ? markFavTruncated() : "");
+      return '<section class="fav-section">' + head + '<div class="grid-container">' + shown.slice(0, favLimit).map(getCardHTML).join("") + "</div></section>" + (shown.length > favLimit ? markFavTruncated(shown.length - favLimit) : "");
     }
     var FAV_PAGE = 36, favLimit = FAV_PAGE, favTruncated = false;
     var PENCIL_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
@@ -370,5 +371,6 @@ registerAction("fav-clear-general", function (el) { clearGeneralFavorites(el); }
 registerAction("fav-toggle", function (el) { var id = el.dataset.id; setFavFilter(favFilter === id ? "all" : id); });
 registerAction("open-list", function (el) { openListModal(el.dataset.id || undefined); });
 registerAction("open-stats", function () { openStats(); });
+registerAction("fav-more", function () { var y = window.pageYOffset || 0; favLimit += 1000; renderFavoritesView(); window.scrollTo(0, y); });
 registerAction("fav-type", function (el) { favPrefs.type = el.dataset.v || "all"; saveFavPrefs(); favLimit = FAV_PAGE; renderFavoritesView(); });
 registerAction("fav-sort", function (el) { favPrefs.sort = el.dataset.v || "recent"; saveFavPrefs(); favLimit = FAV_PAGE; renderFavoritesView(); });

@@ -1075,3 +1075,7 @@ html body .hero-content .search-wrap.tc-sb-pinned { position: fixed !important; 
   background: #1c1c1e !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
 .ia-guess[data-ia] { cursor: pointer; -webkit-transition: background .15s ease; transition: background .15s ease; }
 .ia-guess[data-ia]:hover, .ia-guess[data-ia]:focus-visible { background: rgba(255,255,255,.11); }
+/* 8 dic 2026 · Mi cine: «Ver más» cuando una lista tiene más de 36 títulos */
+.fav-more-wrap { display: flex; justify-content: center; margin: 18px 0 30px; }
+.fav-more-btn { padding: 12px 26px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.fav-more-btn:hover, .fav-more-btn:focus-visible { background: rgba(255,255,255,.16); }

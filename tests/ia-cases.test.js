@@ -252,3 +252,8 @@ console.log("Creador: 5 casos · ok");
 // 8 dic 2026 (prueba real: «Ya me conoce Tosin» durante una pregunta → «no le entendí»)
 ["ya me conoces", "Ya me conoce Tosin", "sabes quien soy", "te acuerdas de mi"].forEach(t => { const r = parse(t, "done"); assert.ok(r.know, t + " → " + JSON.stringify(r)); });
 console.log("Me conoces: 4 casos · ok");
+// 8 dic 2026 (prueba real: «quiero ver It», «la más reciente de It» no encontraban It (Eso), Capítulo dos ni Bienvenidos a Derry)
+[["quiero ver It", r => r.universe === "it" && !r.which], ["la mas reciente de It", r => r.universe === "it" && r.which === "last"],
+ ["quiero ver it capitulo dos", r => r.pick && r.pick.id === 474350], ["quiero ver welcome to derry", r => r.pick && r.pick.id === 200875],
+ ["las peliculas de it", r => r.universe === "it"], ["quiero ver la primera de it", r => r.which === "first"]].forEach(([t, ok]) => assert.ok(ok(parse(t, "kind")), t + " → " + JSON.stringify(parse(t, "kind"))));
+console.log("It: 6 casos · ok");

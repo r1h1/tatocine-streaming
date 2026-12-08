@@ -721,6 +721,15 @@ var TCIA = (function () {
     moods = moods.filter(function (k) { return av.indexOf(k) < 0; });
     if (moods[0]) out.mood = moods[0];
     if (moods[1]) out.mood2 = moods[1];
+    // «quiero ver It», «las de It», «It capítulo dos», «la más reciente de It» (It (Eso) 2017, Capítulo dos, Bienvenidos a Derry, la de 1990)
+    var itm = t2.match(/ (ver|pon|ponme|poneme|abre|abreme|busca|buscame|muestrame|de|del|las|la|peli|pelis|pelicula|peliculas|saga|serie|series|quiero|toda|todas) it( eso)?( (capitulo|parte|chapter) (1|2|uno|dos|one|two)| (2|dos|1|uno))? /);
+    if (itm && !/ (it|eso) (es|was|is|que) /.test(t2.slice(t2.indexOf(itm[0]) + itm[0].length - 4))) {
+      var itn = itm[5] || itm[6];
+      if (itn) return /^(2|dos|two)$/.test(itn) ? { pick: { id: 474350, type: "movie" } } : { pick: { id: 346364, type: "movie" } };
+      var itw = / (mas reciente|ultima|ultimo|mas nueva|mas nuevo|la nueva|nueva) /.test(t2) ? "last" : / (primera|primer|original|la vieja|la de 1990|la del 90|de los 90) /.test(t2) ? "first" : null;
+      return { universe: "it", which: itw };
+    }
+    if (/ (welcome to derry|bienvenidos a derry|bienvenido a derry) /.test(t2)) return { pick: { id: 200875, type: "tv" } };
     var cq = cineQuery(t2);
     if (cq && cq.decade) { t = t.replace(cq.decade, " "); t2 = t2.replace(cq.decade, " "); }   // «de los 90» no son 90 minutos
     if (/ (no tengo|tengo) (mucho|tanto) tiempo /.test(t) && / no /.test(t)) out.time = 60;
@@ -1278,6 +1287,8 @@ var TCIA = (function () {
     if (r.ambig && !fromChip) { pendingAmb = r.ambig; renderChips(); botSay(["amb_" + r.ambig]); focusFirst(); return; }
     if (r.latest && !fromChip) { latestFlow(r.latest); return; }
     if (r.desc && !fromChip) { descFlow(r.desc); return; }
+    if (r.universe && !fromChip) { universeFlow(r.universe, r.which); return; }
+    if (r.pick && !fromChip) { busy = true; fetchTMDB("/" + r.pick.type + "/" + Number(r.pick.id), "").then(function (d) { busy = false; openFound({ id: r.pick.id, type: r.pick.type, title: d && (d.title || d.name) || "" }, ""); }).catch(function () { busy = false; openFound({ id: r.pick.id, type: r.pick.type, title: "" }, ""); }); return; }
     if (r.similar && !fromChip) { likeTitleFlow({ q: r.similar }); return; }
     if (r.weekend && !fromChip) { weekendSaga(); return; }
     if (r.cine && !fromChip) {                                         // descubrimiento: se aplica y se busca ya (lo demás lo decide la IA y sus gustos)
@@ -1729,7 +1740,36 @@ var TCIA = (function () {
       });
     }).catch(function () { return null; });
   }
+  /* 8 dic 2026 (prueba real: «quiero ver It», «la más reciente de It» no encontraban nada: «it» es muy corta y en inglés es un pronombre;
+   * además la colección de TMDB solo trae las 2 películas). UNIVERSOS: franquicias con películas Y series, en orden de estreno. */
+  var UNIVERSES = {
+    it: { name: "It", items: [["tv", 19614], ["movie", 346364], ["movie", 474350], ["tv", 200875]] }
+  };
+  function universeOf(name) { var k = sagaKey(name || ""); return UNIVERSES[k] ? k : null; }
+  function universeItems(k) {
+    return Promise.all(UNIVERSES[k].items.map(function (x) {
+      return fetchTMDB("/" + x[0] + "/" + x[1], "").then(function (d) {
+        if (!d || !d.id) return null;
+        return { id: d.id, type: x[0], title: d.title || d.name, bg: d.backdrop_path || d.poster_path, poster: d.poster_path, year: String(d.release_date || d.first_air_date || "").slice(0, 4), rating: d.vote_average, desc: d.overview, soon: (d.release_date || d.first_air_date || "") > new Date().toISOString().slice(0, 10) ? (d.release_date || d.first_air_date) : null };
+      }).catch(function () { return null; });
+    })).then(function (l) { return l.filter(Boolean); });
+  }
+  function universeFlow(k, which) {
+    busy = true; botSay(["search"]);
+    universeItems(k).then(function (parts) {
+      busy = false;
+      if (!parts.length) { botSay(["nolaencontre"]); return; }
+      if (which) {                                                       // «la más reciente / la primera de It»
+        var out = parts.filter(function (m) { return !m.soon; });
+        var m = which === "first" ? out[0] : out[out.length - 1];
+        if (m) { openFound(m, ""); return; }
+      }
+      botSay(["saga"]);
+      afterSpeech(function () { stopHandsFree(); swapping = true; openSaga(UNIVERSES[k].name, parts, false, L("Películas y series en orden de estreno", "Movies and series in release order")); });
+    });
+  }
   function sagaFlow(r) {
+    var uk = universeOf(r.saga); if (uk) { universeFlow(uk); return; }
     busy = true;
     botSay(["search"]);
     // «las películas de Christopher Nolan / Tom Cruise»: primero, ¿es una persona? (si no, «Batman» por sonido)
@@ -2031,6 +2071,7 @@ var TCIA = (function () {
   }
   /** «la última película de Spider-Man»: la más nueva YA estrenada con ese nombre (o la primera). */
   function latestFlow(lq) {
+    var uk = universeOf(lq.q); if (uk) { universeFlow(uk, lq.which); return; }
     busy = true; botSay(["search"]);
     var today = new Date().toISOString().slice(0, 10), q = lq.q.replace(/^spider ?man$/, "spider-man").replace(/^hombre arana$/, "spider-man");
     tmdbBoth(q, lq.tv).then(function (list) {

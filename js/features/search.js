@@ -51,7 +51,15 @@
      * Al borrar la búsqueda o cambiar de sección vuelve a su lugar. En la TV no se fija (se navega con el control). */
     var sbPin = { on: false, active: false, spacer: null, raf: 0 };
     // Solo computadoras (ratón/trackpad y pantalla ancha): en el iPhone y móviles se deja exactamente como estaba (pedido del dueño)
-    function sbDesktop() { try { return window.innerWidth >= 560 && !!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches); } catch (e) { return false; } }
+    // Computadora: ratón/trackpad. La app de Mac (Mac Catalyst) se anuncia como iPad (puntero «coarse»), por eso también se
+    // reconoce por «Macintosh» sin pantalla táctil (8 dic 2026: en la app de Mac los resultados seguían quedando abajo). iPhone/iPad: no.
+    function sbDesktop() {
+      try {
+        if (window.innerWidth < 560) return false;
+        if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) return true;
+        return /Macintosh/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1);
+      } catch (e) { return false; }
+    }
     function sbWrap() { return $searchInput ? ($searchInput.closest ? $searchInput.closest(".search-wrap") : null) : null; }
     function sbNavBottom() { var nav = document.querySelector(".top-nav"); if (!nav) return 0; var r = nav.getBoundingClientRect(); return getComputedStyle(nav).position === "fixed" && r.bottom > 0 ? r.bottom : 0; }
     function sbUnpin() {
