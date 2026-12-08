@@ -137,8 +137,11 @@ var TCIA = (function () {
     search: { es: "Perfecto. Déjame buscar.", en: "Perfect. Let me look.", clip: "buscando" },
     results: { es: "Esto es lo que te recomiendo.", en: "Here's what I recommend.", clip: "resultados" },
     more: { es: "Aquí tienes otras opciones.", en: "Here are some other options.", clip: "otra" },
-    focus: { es: "No puedo responder eso. Enfócate:", en: "I can't answer that. Let's focus:", clip: "enfocate" },
-    empty: { es: "No encontré nada con eso. Probemos con menos filtros.", en: "I found nothing with that. Let's try fewer filters.", clip: "nada" }
+    // 7 dic 2026 (pedido de Daniel): cuando no entiende o no oye, responde con calidez y en voz alta, en español neutro (antes: «Enfócate»).
+    focus: { es: "Perdona, no te entendí bien.", en: "Sorry, I didn't quite catch that.", clip: "perdona" },
+    repeat: { es: "No te escuché bien. ¿Me lo repites, por favor?", en: "I didn't quite hear you. Could you say that again, please?", clip: "repite" },
+    here: { es: "Aquí sigo cuando quieras. Toca el micrófono y te escucho.", en: "I'm here whenever you're ready. Tap the microphone and I'll listen.", clip: "aqui" },
+    empty: { es: "Mmm, con eso no encontré nada. ¿Probamos con algo un poco distinto?", en: "Hmm, I couldn't find anything with that. Shall we try something a little different?", clip: "nada2" }
   };
   var audio = null, speakTimer = 0, playToken = 0;
   function muted() { try { return localStorage.getItem(profileStorageKey(MUTE_KEY)) === "1"; } catch (e) { return false; } }
@@ -189,7 +192,7 @@ var TCIA = (function () {
     var nat = false;
     try { nat = !!(window.TatoNative && TatoNative.hasVoice && TatoNative.hasVoice()); } catch (e) { }
     var sr = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-    try { if (localStorage.getItem("tatoVoiceOff") === "1") sr = false; } catch (e) { }
+    try { if (localStorage.getItem("tatoVoiceOff2") === "1") sr = false; } catch (e) { }
     // Brave trae la API de voz pero sin el servicio que reconoce (lo desactiva por privacidad): el micrófono se encendía 1 s y se apagaba. Ahí no se ofrece.
     try { if (navigator.brave) sr = false; } catch (e) { }
     return nat || sr;
@@ -320,7 +323,7 @@ var TCIA = (function () {
         tmp.id = ""; hold.id = "tc-wizard-body"; busy = false;
         var picks = tmp.__picks || [], note = tmp.querySelector(".wiz-note");
         tmp.remove();
-        if (!picks.length) { bubble("bot", escapeHTML(q("empty"))); play(["nada"]); step = "done"; renderChips(); return; }
+        if (!picks.length) { bubble("bot", escapeHTML(q("empty"))); play(["nada2"]); step = "done"; renderChips(); return; }
         // Se cierra la conversación y se abre «Recomendaciones de TatoCine IA»
         setTimeout(function () { closeWizard(); openRecs(picks, note ? note.textContent : ""); }, 500);
         return;
@@ -427,16 +430,18 @@ var TCIA = (function () {
     answer(text);
   }
   function listen() {                                                  // toque al micrófono
-    if (listening || handsFree) {
+    if (listening) {                                                   // escuchando: tocarlo lo apaga
       stopHandsFree();
-      if (listening) { try { if (rec) rec.stop(); else TatoNative.voiceStop(window.__tcNT || ""); } catch (e) { } }
+      try { if (rec) rec.stop(); else TatoNative.voiceStop(window.__tcNT || ""); } catch (e) { }
       micState(false);
       return;
     }
-    handsFree = true; quietTries = 0;
-    startRec();
+    stopHandsFree(); handsFree = true; quietTries = 0;                 // no escuchando: tocarlo SIEMPRE lo enciende (y sigue en manos libres)
+    nextIsTap = true; startRec();
   }
+  var nextIsTap = false;
   function startRec() {
+    var userTap = nextIsTap; nextIsTap = false;
     stopAudio();
     var nat = false;
     try { nat = !!(window.TatoNative && TatoNative.hasVoice && TatoNative.hasVoice()); } catch (e) { }
@@ -456,6 +461,7 @@ var TCIA = (function () {
       finalT = ""; interimT = "";
       for (var i = 0; i < ev.results.length; i++) { if (ev.results[i].isFinal) finalT += ev.results[i][0].transcript + " "; else interimT += ev.results[i][0].transcript + " "; }
       if (box) box.value = (finalT + interimT).trim();                // se ve lo que va entendiendo
+      try { localStorage.setItem("tatoVoiceOk", "1"); } catch (e) { }
       clearTimeout(silence);
       silence = setTimeout(function () { try { rec.stop(); } catch (e) { } }, 1600);
     };
@@ -463,11 +469,17 @@ var TCIA = (function () {
       var err = ev && ev.error;
       if (err === "aborted" || err === "no-speech") return;            // el silencio se maneja en onend
       failed = true; micState(false); stopHandsFree();
+      if (err === "not-allowed" && !userTap) { botSay(["here"]); return; }   // iPhone: abrir el micrófono solo pide un toque
       if (err === "not-allowed") { bubble("bot", escapeHTML(L("Permite el micrófono en tu navegador para hablar conmigo, o escribe tu respuesta.", "Allow the microphone in your browser to talk to me, or type your answer."))); return; }
-      // network / service-not-allowed / audio-capture: el navegador no tiene servicio de voz; se quita el micrófono y se avisa
-      try { localStorage.setItem("tatoVoiceOff", "1"); } catch (e) { }
-      var mb = document.querySelector("#tc-wizard-overlay .ia-mic"); if (mb) mb.remove();
-      bubble("bot", escapeHTML(L("La voz no funciona en este navegador. Escribe o toca una opción (en Chrome, Edge, Safari y las apps de TatoCine sí puedes hablarme).", "Voice doesn't work in this browser. Type or tap an option (in Chrome, Edge, Safari and the TatoCine apps you can talk to me).")));
+      var ok = false; try { ok = localStorage.getItem("tatoVoiceOk") === "1"; } catch (e) { }
+      if (!ok && userTap && (err === "service-not-allowed" || err === "language-not-supported")) {
+        // el navegador no tiene servicio de voz (y nunca funcionó aquí): se quita el micrófono y se avisa
+        try { localStorage.setItem("tatoVoiceOff2", "1"); } catch (e) { }
+        var mb = document.querySelector("#tc-wizard-overlay .ia-mic"); if (mb) mb.remove();
+        bubble("bot", escapeHTML(L("La voz no funciona en este navegador. Escribe o toca una opción (en Chrome, Edge, Safari y las apps de TatoCine sí puedes hablarme).", "Voice doesn't work in this browser. Type or tap an option (in Chrome, Edge, Safari and the TatoCine apps you can talk to me).")));
+        return;
+      }
+      botSay(["here"]);                                                 // falla pasajera (red, servicio): con calma, se puede volver a intentar
     };
     rec.onend = function () {
       var discard = !!me.__discard;
@@ -478,11 +490,13 @@ var TCIA = (function () {
       if (text) { heard(text); return; }
       if (!handsFree || !overlayOpen()) return;
       // Silencio: sigue escuchando un par de veces; luego se pausa y avisa
-      if (++quietTries <= 2) { relisten(); return; }
+      // Silencio: la 2.ª vez pide con cariño que lo repitas (y vuelve a escuchar cuando termina de hablar); si sigue sin oír, se pausa y lo dice
+      if (++quietTries <= 3) { if (quietTries === 2) botSay(["repeat"]); relisten(); return; }
       stopHandsFree();
-      bubble("bot", escapeHTML(L("No te escuché. Toca el micrófono cuando quieras seguir hablando.", "I didn't hear you. Tap the microphone when you want to keep talking.")));
+      botSay(["here"]);
     };
-    try { rec.start(); micState(true); } catch (e) { micState(false); stopHandsFree(); }
+    try { rec.start(); micState(true); }
+    catch (e) { micState(false); stopHandsFree(); if (!userTap) botSay(["here"]); }
   }
   // App de TV: mientras TatoCine IA escucha, la voz del mando contesta aquí y no en el buscador
   (function hookNative() {
@@ -492,8 +506,8 @@ var TCIA = (function () {
       if (!window.__tciaListening) return orig.apply(this, arguments);
       window.__tciaListening = false; micState(false);
       if (text) heard(String(text));
-      else if (handsFree && ++quietTries <= 2) relisten();
-      else stopHandsFree();
+      else if (handsFree && ++quietTries <= 3) { if (quietTries === 2) botSay(["repeat"]); relisten(); }
+      else { stopHandsFree(); botSay(["here"]); }
     };
     window.tcNativeVoiceEvent = function (type) {
       if (!window.__tciaListening) return origEv && origEv.apply(this, arguments);

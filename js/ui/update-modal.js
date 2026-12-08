@@ -10,12 +10,12 @@
 var TC_RELEASE_NOTES = {
   es: [
     "Nuevo: TatoCine IA en «¿Qué ver?», háblale con naturalidad.",
-    "Fix: desplazamiento y botón de voz en televisores.",
+    "Fix: el micrófono ya no se desactiva tras una falla.",
     "Fix: servidor seguro primero en la web y búsqueda a los resultados."
   ],
   en: [
     "New: TatoCine AI in “What to watch?”, just talk to it naturally.",
-    "Fix: scrolling and voice button on TVs.",
+    "Fix: the microphone no longer turns off after a failure.",
     "Fix: safe server first on the web and search goes to results."
   ]
 };

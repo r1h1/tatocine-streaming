@@ -4,8 +4,9 @@
  * HONESTO con lo que el navegador permita: el reconocimiento lo hace el servicio de voz del propio navegador (Chrome/Edge/Safari). En
  * Brave y Firefox NO existe o no responde, y el micrófono «escucharía» sin fin. Por eso:
  *   - En Brave (o sin API) el botón NO se muestra.
- *   - Si el servicio no arranca en 5 s, o falla (red/servicio no disponible/sin micrófono), el botón se QUITA y se recuerda
- *     (`tatoVoiceOff`) para no ofrecer algo que no funciona. Se puede volver a probar borrando los datos del sitio.
+ *   - 7 dic 2026: una falla suelta (red, el iPhone que tarda en abrir el micrófono, un error del servicio) ya NO quita el botón: solo
+ *     avisa y se puede volver a intentar. Solo se quita (`tatoVoiceOff2`) si el servicio de voz no existe de verdad: falla 3 veces
+ *     seguidas en este navegador y nunca ha funcionado (`tatoVoiceOk`). Antes una sola falla lo quitaba para siempre (PWA del iPhone).
  *   - Si no hablas ("no-speech") solo se avisa, sin quitar nada.
  * No se guarda audio. Idioma según el perfil (ES / EN).
  * App de Google TV / Android TV (GoogleTvTatoCine.apk): el WebView de Android NO trae reconocimiento de voz. Ahí lo hace la app nativa con el servicio de voz
@@ -19,7 +20,7 @@
   var wrap = document.querySelector(".hero-content .search-wrap");
   if ((!SR && !NATIVE) || !wrap || !$searchInput) return;
   if (!NATIVE) {
-    try { if (localStorage.getItem("tatoVoiceOff") === "1") return; } catch (e) { }
+    try { if (localStorage.getItem("tatoVoiceOff2") === "1") return; } catch (e) { }
     try { if (navigator.brave && navigator.brave.isBrave && await navigator.brave.isBrave()) return; } catch (e) { }
   }
   var btn = document.createElement("button"), rec = null, listening = false, startTimer = null, capTimer = null, gotAudio = false, finalText = "";
@@ -30,11 +31,20 @@
   btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   wrap.appendChild(btn);
   function stop() { listening = false; clearTimeout(startTimer); clearTimeout(capTimer); btn.classList.remove("listening"); btn.setAttribute("aria-pressed", "false"); }
+  var fails = 0;
+  function everWorked() { try { return localStorage.getItem("tatoVoiceOk") === "1"; } catch (e) { return false; } }
+  function worked() { fails = 0; try { localStorage.setItem("tatoVoiceOk", "1"); } catch (e) { } }
+  /** Falla del reconocimiento: avisa y deja el botón; solo lo quita si el navegador de verdad no tiene servicio de voz. */
   function remove(why) {
-    stop();
-    try { localStorage.setItem("tatoVoiceOff", "1"); } catch (e) { }
-    btn.remove();
-    showToast(why || L("La búsqueda por voz no está disponible en este navegador.", "Voice search isn't available in this browser."));
+    stop(); restorePh();
+    fails++;
+    if (fails >= 3 && !everWorked()) {
+      try { localStorage.setItem("tatoVoiceOff2", "1"); } catch (e) { }
+      btn.remove();
+      showToast(L("La búsqueda por voz no está disponible en este navegador.", "Voice search isn't available in this browser."));
+      return;
+    }
+    showToast(why || L("La búsqueda por voz no respondió. Toca el micrófono para intentarlo de nuevo.", "Voice search didn't respond. Tap the microphone to try again."));
   }
   // Resultado de la voz del sistema (app de TV): null = no hay reconocedor, "" = cancelado o no se entendió
   var placeholder = $searchInput.getAttribute("placeholder") || "";
@@ -91,6 +101,7 @@
       for (var i = e.resultIndex; i < e.results.length; i++) { text += e.results[i][0].transcript; if (e.results[i].isFinal) fin = true; }
       text = String(text).replace(/[<>]/g, "").trim().slice(0, 80);
       if (!text) return;
+      gotAudio = true; clearTimeout(startTimer); worked();                    // hubo resultado: funciona (Safari a veces no avisa «audiostart»)
       $searchInput.value = text;                                              // texto parcial mientras hablas
       lastInterim = text;
       if (fin) finalText = text;
@@ -114,7 +125,7 @@
     };
     try {
       rec.start(); listening = true; btn.classList.add("listening"); btn.setAttribute("aria-pressed", "true");
-      startTimer = setTimeout(function () { if (listening && !gotAudio) { try { rec.abort(); } catch (e) { } remove(L("El reconocimiento de voz no responde en este navegador, así que se quitó el micrófono.", "Speech recognition doesn't respond in this browser, so the microphone was removed.")); } }, 5000);
+      startTimer = setTimeout(function () { if (listening && !gotAudio) { try { rec.abort(); } catch (e) { } remove(L("El micrófono no respondió. Tócalo para intentarlo de nuevo.", "The microphone didn't respond. Tap it to try again.")); } }, 8000);
       capTimer = setTimeout(function () { if (listening) { try { rec.stop(); } catch (e) { } } }, 12000);          // nunca se queda escuchando sin fin
     } catch (err) { remove(); }
   });
