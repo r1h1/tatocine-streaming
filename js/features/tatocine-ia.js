@@ -1107,9 +1107,11 @@ var TCIA = (function () {
   function saveSaga(btn) {
     if (!sagaToSave || typeof saveSagaAsList !== "function") return;
     var r = saveSagaAsList(sagaToSave.name, sagaToSave.parts);
-    btn.disabled = true; btn.classList.add("saved"); btn.innerHTML = SAVED_ICO + "<span>" + L("Guardada en Mi cine", "Saved to My cinema") + "</span>";
-    var msg = L("Lista «" + r.list.name + "» en Mi cine", "List “" + r.list.name + "” in My cinema") + (r.kept ? L(" · " + r.kept + " ya estaban en otra lista", " · " + r.kept + " were already in another list") : "");
-    if (typeof showToastAction === "function" && typeof switchView === "function") showToastAction(msg, L("Ver", "Open"), function () { closeRecs(); switchView("list"); }, 6000);
+    btn.disabled = true; btn.classList.add("saved"); btn.innerHTML = SAVED_ICO + "<span>" + L("Guardada · " + r.inList + " de " + r.total, "Saved · " + r.inList + " of " + r.total) + "</span>";
+    var msg = L("«" + r.list.name + "» en Mi cine · " + r.inList + " de " + r.total, "“" + r.list.name + "” in My cinema · " + r.inList + " of " + r.total) +
+      (r.moved ? L(" · " + r.moved + " movidas desde otras listas", " · " + r.moved + " moved from other lists") : "");
+    if (!r.ok) msg = L("No se pudo guardar: el almacenamiento está lleno", "Could not save: storage is full");
+    if (typeof showToastAction === "function") showToastAction(msg, L("Deshacer", "Undo"), function () { r.undo(); btn.disabled = false; btn.classList.remove("saved"); btn.innerHTML = SAVE_ICO + "<span>" + L("Guardar", "Save") + "</span>"; }, 7000);
     else if (typeof showToast === "function") showToast(msg);
   }
   function recOverlay() {

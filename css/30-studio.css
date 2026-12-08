@@ -970,3 +970,16 @@ html body #tc-iarec-overlay.tc-profile-create-overlay .iarec-actions > [data-iar
 html body #tc-iarec-overlay.tc-profile-create-overlay .iarec-actions > [data-iarec="save"] span { overflow: hidden; text-overflow: ellipsis; }
 html body #tc-iarec-overlay.tc-profile-create-overlay .iarec-actions > [data-iarec="save"].saved { background: rgba(48,209,88,.18) !important; color: #30d158 !important; opacity: 1 !important; cursor: default; }
 html body #tc-iarec-overlay.tc-profile-create-overlay .iarec-actions > [data-iarec="save"][style*="none"] { display: none !important; }
+/* 8 dic 2026 · Filtros de Mi cine (Todo/Películas/Series · Recientes/A–Z/Mejor valoradas/Más nuevas) con el mismo vidrio oscuro teñido del menú */
+html body .fav-controls .fav-seg { border: 0 !important; padding: 4px !important; background: rgba(18,18,20,.55) !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 0 0 .5px rgba(255,255,255,.08), 0 8px 24px rgba(0,0,0,.25) !important; }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  html:not(.tc-tv) body:not(.tv-mode):not(.lite):not(.tc-lite) .fav-controls .fav-seg { background: rgba(18,18,20,.4) !important; -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+}
+html body .fav-controls .fav-seg .fav-seg-btn { margin: 0 1px; background: transparent !important; color: rgba(255,255,255,.92) !important; font-weight: 600 !important; box-shadow: none !important; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+html body .fav-controls .fav-seg .fav-seg-btn.active { background: rgba(255,255,255,.2) !important; color: #fff !important; }
+@media (hover: hover) and (pointer: fine) { html body .fav-controls .fav-seg .fav-seg-btn:not(.active):hover { background: rgba(255,255,255,.1) !important; } }
+html.tc-tv .fav-controls .fav-seg .fav-seg-btn:focus, body.tv-mode .fav-controls .fav-seg .fav-seg-btn:focus { background: #fff !important; color: #000 !important; text-shadow: none; }
+/* «Borrar todo» de General (segundo toque confirma) */
+.fav-section .row-header .fav-clear-btn { margin-left: auto; border: 0 !important; background: rgba(18,18,20,.55) !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 0 0 .5px rgba(255,255,255,.08); }
+.fav-section .row-header .fav-clear-btn svg { -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.fav-section .row-header .fav-clear-btn.armed { background: rgba(255,69,58,.22) !important; color: #ff6961 !important; }
