@@ -86,6 +86,15 @@ function tasteExtras() {
       extras.push({ genres: r.g, weight: 1.2 * (0.35 + 0.65 * Math.pow(0.5, age / 45)) });
     }
   });
+  // 8 dic 2026: lo que hizo con las recomendaciones de TatoCine IA (Ver / Info / favorito / «Ver otras»), semivida 120 días
+  try {
+    var ia = JSON.parse(localStorage.getItem(profileStorageKey("tatoIaTaste")) || "[]");
+    if (Array.isArray(ia)) ia.forEach(function (x) {
+      if (!x || !x.g || !x.g.length) return;
+      var age = Math.max(0, (now - (x.ts || now)) / 86400000);
+      extras.push({ genres: x.g, weight: (Number(x.w) || 0) * Math.pow(0.5, age / 120) });
+    });
+  } catch (e) { }
   return extras;
 }
 /** Títulos con me gusta más recientes, usados como referencia de recomendaciones. */

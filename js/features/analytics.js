@@ -62,6 +62,7 @@
       var names = {};
       var source = localAnalytics.items || [];
       source.forEach(function (item) {
+        if (!(item.done > 0) && (item.secs || 0) < 61) return;            // 8 dic 2026: cuenta desde que pasa de 1 minuto (abrirlo y cerrarlo no)
         (item.genreIds || []).forEach(function (id) {
           // Los gustos recientes pesan más; los antiguos se atenúan sin desaparecer.
           var ageDays = Math.max(0, (Date.now() - (item.lastPlayedAt || Date.now())) / 86400000);

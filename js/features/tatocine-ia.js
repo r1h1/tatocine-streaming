@@ -341,6 +341,8 @@ var TCIA = (function () {
     var C = [
       [/ (ajustes|configuracion|configuraciones|preferencias|opciones de la app|settings) /, "settings"],
       [/ (cambia|cambiar|cambiame|cambiemos|otro|elegir|elige|escoger|ver los|abre los|mostrar los|switch) (de |el |mi |los |a otro )?(perfil|perfiles|usuario|usuarios|profile) |(^| )perfiles $/, "profiles"],
+      // 8 dic 2026 · «dame mi perfil de cinéfilo», «¿cómo soy según mis películas?», «resumen de lo que he visto», «cuántos minutos he visto»
+      [/ (cinefil\w*|como soy|quien soy (yo )?(segun|como|en)|mi perfil (de|como) (cinefil\w*|espectador\w*|peliculero\w*)|que tipo de (espectador\w*|cinefil\w*|persona soy)|que dicen? mis (peliculas|gustos)|resumen de (lo que he visto|lo que vi|mis peliculas|mis series|todo lo que he visto)|mi resumen|cuantos minutos|cuantas horas|cuantas (peliculas|series) (he|llevo)|que (es lo que )?mas veo|what kind of (viewer|movie fan)|my movie profile) /, "cinefilo"],
       [/ (estadisticas|cuanto (tiempo )?(he|llevo|hemos) (visto|mirado)|mi tiempo viendo|stats|statistics) /, "stats"],
       [/ (resumen semanal|resumen de (la|mi|esta) semana|weekly summary) /, "week"],
       [/ (pantalla completa|full ?screen|toda la pantalla) /, "fullscreen"],
@@ -669,7 +671,7 @@ var TCIA = (function () {
         all.forEach(function (x) {
           var share = (x.genre_ids || []).filter(function (gg) { return sg.indexOf(gg) >= 0; }).length;
           x._share = share;
-          x._s = (x._hero ? -2 : 0) + x._sim * 4 + (x._rec ? 0.25 : 0) + share * 0.06 + (x.vote_average || 0) / 20 + Math.log(1 + (x.vote_count || 0)) / 30;
+          x._s = (x._hero ? -2 : 0) + tasteBonus(x) * 0.35 + x._sim * 4 + (x._rec ? 0.25 : 0) + share * 0.06 + (x.vote_average || 0) / 20 + Math.log(1 + (x.vote_count || 0)) / 30;
         });
         all = all.filter(function (x) { return x._shared >= 2 || (x._rec && x._share >= 2); });
         all.sort(function (a, b) { return b._s - a._s; });
@@ -678,7 +680,7 @@ var TCIA = (function () {
           if (ok) { var keep = {}; ok.forEach(function (x) { keep[x.id] = 1; }); all = all.filter(function (x) { return keep[x.id]; }); }
           all = all.slice(0, 12);
           if (!all.length) { botSay(["nolaencontre"]); return; }
-          var picks = all.map(function (it) { var m = toItem(it); m._reason = L("Parecida a «", "Like “") + stitle + L("»", "”") + (it._shared >= 2 ? L(" · comparte " + it._shared + " temas", " · shares " + it._shared + " themes") : it._share >= 2 ? L(" · mismo tipo de historia", " · same kind of story") : "") + ((it.vote_average || 0) >= 7.5 ? L(" · muy bien valorada", " · highly rated") : ""); return m; });
+          var picks = all.map(function (it) { var m = toItem(it); m._reason = L("Parecida a «", "Like “") + stitle + L("»", "”") + (tasteBonus(it) >= 0.6 ? L(" · va con sus gustos", " · fits your taste") : "") + (it._shared >= 2 ? L(" · comparte " + it._shared + " temas", " · shares " + it._shared + " themes") : it._share >= 2 ? L(" · mismo tipo de historia", " · same kind of story") : "") + ((it.vote_average || 0) >= 7.5 ? L(" · muy bien valorada", " · highly rated") : ""); return m; });
           afterSpeech(function () { swapping = true; openRecs(picks, L("Parecidas a «", "Similar to “") + stitle + L("»", "”")); });
         });
       });
@@ -962,6 +964,8 @@ var TCIA = (function () {
     pista: { es: "No estoy seguro de cuál es. ¿Me dice el año o quién actúa?", en: "I'm not sure which one it is. Can you tell me the year or who's in it?", clip: "pista" },
     abrobuscador: { es: "No la encontré. Le muestro el buscador con lo que dijo.", en: "I couldn't find it. I'll show you the search with what you said.", clip: "abrobuscador" },
     olvidado: { es: "Listo, olvidé lo que aprendí de sus respuestas.", en: "Done, I forgot what I learned from your answers.", clip: "olvidado" },
+    cineperfil: { es: "Este es su perfil de cinéfilo, Stark.", en: "Here's your movie-fan profile, Stark.", clip: "cineperfil" },
+    cinevacio: { es: "Todavía no ha visto nada en este perfil. Cuando vea películas y series, le diré qué tipo de cinéfilo es.", en: "You haven't watched anything on this profile yet. Once you watch movies and series, I'll tell you what kind of movie fan you are.", clip: "cinevacio" },
     conozco: { es: "Claro que sí, Stark. Recuerdo lo que le gusta ver en este perfil y aprendo con cada película. ¿Qué le apetece hoy?", en: "Of course, Stark. I remember what you like to watch on this profile and I learn with every movie. What are you in the mood for?", clip: "conozco" },
     ab_creator: { es: "TatoCine lo creó el ingeniero Daniel Rivas, de Guatemala. Es un proyecto de código abierto, gratuito y sin fines de lucro, publicado en GitHub.",
       en: "TatoCine was created by Daniel Rivas, an engineer from Guatemala. It's an open source project, free and non profit, published on GitHub.", clip: "ab-creator" },
@@ -1354,10 +1358,32 @@ var TCIA = (function () {
     var ks = Object.keys(all); if (ks.length > 200) ks.sort(function (x, y) { return all[x].at - all[y].at; }).slice(0, ks.length - 200).forEach(function (x) { delete all[x]; });
     try { safeStorageSet(profileStorageKey(LEARN_KEY), JSON.stringify(all)); } catch (e) { }
   }
-  function forgetLearned() { try { safeStorageRemove(profileStorageKey(LEARN_KEY)); } catch (e) { } }
+  function forgetLearned() {
+    try { localStorage.removeItem(profileStorageKey(IA_TASTE_KEY)); } catch (e) { } try { safeStorageRemove(profileStorageKey(LEARN_KEY)); } catch (e) { } }
   function yearOf(it) { return String(it.release_date || it.first_air_date || "").slice(0, 4); }
   function toItem(it) { return { id: it.id, type: it._t || it.media_type || it.type || "movie", title: it.title || it.name, year: yearOf(it) || it.year || "", bg: it.backdrop_path || it.poster_path || it.bg || "",
-    poster: it.poster_path || it.poster || "", rating: it.vote_average || it.rating || 0, desc: it.overview || it.desc || "" }; }
+    poster: it.poster_path || it.poster || "", rating: it.vote_average || it.rating || 0, desc: it.overview || it.desc || "",
+    genre_ids: it.genre_ids || (it.genres || []).map(function (g) { return g.id; }) }; }
+  /* 8 dic 2026 · LA IA APRENDE Y CONSULTA EL ALGORITMO. Lo que se hace con sus recomendaciones (Ver = mucho, Info = poco,
+   * favorito = bastante, «Ver otras» = un poco en contra) se guarda por perfil y entra al MISMO perfil de gustos del algoritmo
+   * (tasteExtras → getTasteProfile), con semivida de 120 días. A su vez, la IA ordena similares y búsquedas por trama con ese perfil. */
+  var IA_TASTE_KEY = "tatoIaTaste";
+  function iaSignal(m, w) {
+    try {
+      var g = (m && m.genre_ids) || []; if (!g.length) return;
+      var all = JSON.parse(localStorage.getItem(profileStorageKey(IA_TASTE_KEY)) || "[]"); if (!Array.isArray(all)) all = [];
+      all.push({ g: g.slice(0, 4), w: w, ts: Date.now() });
+      safeStorageSet(profileStorageKey(IA_TASTE_KEY), JSON.stringify(all.slice(-300)));
+    } catch (e) { }
+  }
+  function tasteBonus(it) {
+    try {
+      var prof = getTasteProfile(), max = (prof[0] && prof[0].score) || 0; if (!max) return 0;
+      var wt = {}; prof.forEach(function (p) { wt[p.id] = p.score / max; });
+      var g = it.genre_ids || [], sum = 0; g.forEach(function (id) { sum += wt[id] || 0; });
+      return g.length ? sum / g.length : 0;                               // 0..1
+    } catch (e) { return 0; }
+  }
   /** Candidatos para un título: {list: [...], sure: bool}. */
   function directTitle(q, year, retry) {
     q = aliasOf(q); q = charOf(q) || q;
@@ -1602,6 +1628,7 @@ var TCIA = (function () {
       return;
     }
     if (j.act === "cmd") {
+      if (j.id === "cinefilo") { cinefilo(typeof isKidProfile === "function" && isKidProfile()); return; }
       if (j.id === "couple") { botSay(["abro"]); afterSpeech(function () { stopHandsFree(); stopAudio(); closeWizard(); try { openCouplePicker(); } catch (e) { var b = document.querySelector('[data-act="wizard-couple"]'); if (b) b.click(); } }); return; }
       var c = (typeof cmdList !== "undefined" ? cmdList : []).filter(function (x) { return x.id === j.id; })[0];
       if (!c || (c.adult && typeof isKidProfile === "function" && isKidProfile())) { botSay(["kidsno"]); return; }
@@ -1750,7 +1777,7 @@ var TCIA = (function () {
     return Promise.all(UNIVERSES[k].items.map(function (x) {
       return fetchTMDB("/" + x[0] + "/" + x[1], "").then(function (d) {
         if (!d || !d.id) return null;
-        return { id: d.id, type: x[0], title: d.title || d.name, bg: d.backdrop_path || d.poster_path, poster: d.poster_path, year: String(d.release_date || d.first_air_date || "").slice(0, 4), rating: d.vote_average, desc: d.overview, soon: (d.release_date || d.first_air_date || "") > new Date().toISOString().slice(0, 10) ? (d.release_date || d.first_air_date) : null };
+        return { id: d.id, type: x[0], title: d.title || d.name, bg: d.backdrop_path || d.poster_path, poster: d.poster_path, year: String(d.release_date || d.first_air_date || "").slice(0, 4), rating: d.vote_average, desc: d.overview, genre_ids: (d.genres || []).map(function (g) { return g.id; }), soon: (d.release_date || d.first_air_date || "") > new Date().toISOString().slice(0, 10) ? (d.release_date || d.first_air_date) : null };
       }).catch(function () { return null; });
     })).then(function (l) { return l.filter(Boolean); });
   }
@@ -1976,12 +2003,47 @@ var TCIA = (function () {
       (k !== "algo" ? chip(L("¿Cómo funciona el algoritmo?", "How does the algorithm work?"), "app:about-algo") : "") + (k !== "data" ? chip(L("¿Qué datos guardan?", "What data is kept?"), "app:about-data") : "") +
       '<span class="ia-quick-break"></span>' + chip(L("Recomiéndeme algo", "Recommend me something"), "cmd:all");
   }
+  /* 8 dic 2026 · PERFIL DE CINÉFILO: lo mismo que Estadísticas (Mi cine / Ajustes) contado por la IA, con una «personalidad»
+   * según sus géneros favoritos. Todo se calcula en el dispositivo. */
+  var GENRE_SOUL = { 28: ["Amante de la acción", "Action lover"], 12: ["Espíritu aventurero", "Adventurous spirit"], 16: ["Fan de la animación", "Animation fan"],
+    35: ["Fan de la comedia", "Comedy fan"], 80: ["Fan del crimen", "Crime fan"], 99: ["Mente curiosa", "Curious mind"], 18: ["Corazón de drama", "Drama heart"],
+    10751: ["Fan del cine familiar", "Family movie fan"], 14: ["Alma de fantasía", "Fantasy soul"], 36: ["Fan de la historia", "History fan"], 27: ["Fan del terror", "Horror fan"],
+    10402: ["Fan de los musicales", "Musical fan"], 9648: ["Mente de detective", "Detective mind"], 10749: ["Alma romántica", "Romantic soul"], 878: ["Mente de ciencia ficción", "Sci-fi mind"],
+    53: ["Fan del suspenso", "Thriller fan"], 10752: ["Fan del cine bélico", "War movie fan"], 37: ["Fan del western", "Western fan"], 10759: ["Amante de la acción", "Action lover"],
+    10765: ["Alma de fantasía", "Fantasy soul"], 10762: ["Fan del cine familiar", "Family movie fan"], 10768: ["Fan del cine bélico", "War movie fan"], 10764: ["Fan de los realities", "Reality fan"] };
+  function cinefilo(kidP) {
+    var items = [], secs = 0, done = 0, genres = [], streak = 0, best = 0, byCat = {};
+    try { items = engagedTitles(); } catch (e) { try { items = countedItems((localAnalytics && localAnalytics.items) || []); } catch (e2) { } }   // desde 1 minuto, como el algoritmo
+    items.forEach(function (x) { secs += x.secs || 0; var c = x.cat || (typeof categoryOf === "function" ? categoryOf(x) : "movie"); byCat[c] = (byCat[c] || 0) + (x.secs || 1); });
+    try { done = completedTitles().length; } catch (e) { }
+    try { genres = getTasteProfile().slice(0, 3); } catch (e) { }
+    try { streak = currentStreak(); best = Math.max((streakData && streakData.best) || 0, streak); } catch (e) { }
+    if (!items.length) { botSay(["cinevacio"]); return; }
+    var dur = function (sc) { sc = Math.round(sc); var h = Math.floor(sc / 3600), m = Math.floor((sc % 3600) / 60); return h ? h + " h " + m + " min" : m + " min"; };
+    var soul = genres.map(function (g) { var x = GENRE_SOUL[g.id]; return x ? L(x[0], x[1]) : null; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    var topCat = Object.keys(byCat).sort(function (a, b) { return byCat[b] - byCat[a]; })[0];
+    var CAT = { movie: L("películas", "movies"), tv: L("series", "series"), anime: L("anime", "anime"), doc: L("documentales", "documentaries") };
+    var top = items.slice().sort(function (a, b) { return (b.secs || 0) - (a.secs || 0) || (b.plays || 0) - (a.plays || 0); }).slice(0, 3).map(function (x) { return x.title; }).filter(Boolean);
+    var lines = [];
+    lines.push("<strong>" + escapeHTML(L("Su perfil de cinéfilo: ", "Your movie-fan profile: ") + (soul[0] || L("cinéfilo variado", "all-round viewer"))) + "</strong>" + (soul[1] ? escapeHTML(L(", con toques de ", ", with a touch of ") + soul.slice(1).join(L(" y ", " and ")).toLowerCase()) : "") + ".");
+    lines.push(escapeHTML(L("Ha visto ", "You've watched ") + dur(secs) + L(" en ", " across ") + items.length + L(" títulos", " titles") + (done ? L(" (" + done + " terminados)", " (" + done + " finished)") : "") + "."));
+    if (topCat && CAT[topCat]) lines.push(escapeHTML(L("Lo que más ve: ", "What you watch most: ") + CAT[topCat] + (genres.length ? L(" · géneros favoritos: ", " · favorite genres: ") + genres.map(function (g) { return g.name; }).join(", ").toLowerCase() : "") + "."));
+    if (best) lines.push(escapeHTML(L("Racha actual: ", "Current streak: ") + streak + L(" días · mejor racha: ", " days · best: ") + best + L(" días.", " days.")));
+    if (top.length) lines.push(escapeHTML(L("Su top: ", "Your top: ") + top.join(" · ") + "."));
+    bubble("bot", lines.join("<br>"));
+    play(["cineperfil"]);
+    if (!kidP) {                                                          // las Estadísticas completas (adultos; en Niños están bloqueadas)
+      var log = document.getElementById("ia-log");
+      if (log) { var d = document.createElement("div"); d.className = "ia-chips ia-inline-chips"; d.innerHTML = chip(L("Ver estadísticas", "See stats"), "jv:stats"); log.appendChild(d); try { log.scrollTop = log.scrollHeight; } catch (e) { } }
+    }
+  }
   function appDo(ap) {
     var kidP = typeof isKidProfile === "function" && isKidProfile();
     var guest = typeof isGuestProfile === "function" && isGuestProfile();
     // Perfil de niños: nada de ajustes, servidores, borrar o guardar (pedido del dueño 8 dic: «que tenga bloqueadas»)
     if (kidP && /^(server|clearcont|forget|savewatched|noprofile)$/.test(ap.a)) { botSay(["kidsno"]); return; }
     if (ap.a === "about") { aboutText(ap.k); return; }
+    if (ap.a === "cinefilo") { cinefilo(kidP); return; }
     if (ap.a === "forget") { forgetLearned(); botSay(["olvidado"]); return; }
     if (ap.a === "noprofile") { botSay(["noperfil"]); afterSpeech(closeAll(function () { var c = cmdList.filter(function (x) { return x.id === "profiles"; })[0]; if (c) c.run(); })); return; }
     if (ap.a === "profiles") { botSay(["perfiles"]); afterSpeech(closeAll(function () { var c = cmdList.filter(function (x) { return x.id === "profiles"; })[0]; if (c) c.run(); })); return; }
@@ -2149,6 +2211,7 @@ var TCIA = (function () {
     (dq.plot ? plotSearch(dq.q, dq.tv) : Promise.resolve([])).then(function (pl) {
       if (!pl.length) return descByTitle(dq);
       busy = false;
+      pl.forEach(function (x, i) { x._ord = i - tasteBonus(x) * 2; }); pl.sort(function (a, b) { return a._ord - b._ord; });   // a igualdad, lo que más le gusta primero
       if (pl.length === 1 || (pl[0].vote_count || 0) > 3 * (pl[1].vote_count || 0)) return showOne(pl[0], "creoes", (pl[0].title || pl[0].name));
       botSay(["esalguna"]);
       var parts = pl.slice(0, 6).map(function (it) { return { id: it.id, type: it._t, title: it.title || it.name, bg: it.backdrop_path || it.poster_path, poster: it.poster_path, year: String(it.release_date || it.first_air_date || "").slice(0, 4), rating: it.vote_average, desc: it.overview }; });
@@ -2261,11 +2324,11 @@ var TCIA = (function () {
       var a = el.getAttribute("data-iarec"), w = el.getAttribute("data-wiz"), m = recPicks[Number(el.getAttribute("data-i"))];
       if (a === "close") closeRecs();
       else if (a === "back") { closeRecs(); if (typeof openWizard === "function") openWizard(); }
-      else if (a === "more") { moreRecs(); }
+      else if (a === "more") { (recPicks || []).forEach(function (x) { iaSignal(x, -0.12); }); moreRecs(); }
       else if (a === "save") { saveSaga(el); }
-      else if (w === "play" && m) { closeRecs(); openPlayer(m.id, m.type, m.title, null, null, m.bg); }
-      else if (w === "info" && m) { closeRecs(); openDetails(m.id, m.type); }
-      else if (w === "fav" && m) { toggleFavoriteMedia({ id: m.id, type: m.type, title: m.title, bg: m.bg, rating: m.rating, year: m.year }, function () { paintRecs(recPicks); }); }
+      else if (w === "play" && m) { iaSignal(m, 0.8); closeRecs(); openPlayer(m.id, m.type, m.title, null, null, m.bg); }
+      else if (w === "info" && m) { iaSignal(m, 0.25); closeRecs(); openDetails(m.id, m.type); }
+      else if (w === "fav" && m) { if (!(typeof isSaved === "function" && isSaved(m))) iaSignal(m, 0.6); toggleFavoriteMedia({ id: m.id, type: m.type, title: m.title, bg: m.bg, rating: m.rating, year: m.year }, function () { paintRecs(recPicks); }); }
     });
     return o;
   }
@@ -2665,6 +2728,7 @@ var TCIA = (function () {
         else if (slot === "ctx") r.ctx = { act: val, idx: "sel", strong: true };
         else if (slot === "confirm") r.confirm = val;
         else if (slot === "guess") r.guess = val;
+        else if (slot === "jv") r.jarvis = { act: "cmd", id: val };
         else if (slot === "resume") r.resumeIdx = Number(val);
         else if (slot === "app") r.app = /^about-/.test(val) ? { a: "about", k: val.slice(6) } : { a: val };
         else if (slot === "avoid") r.avoid = val === "none" ? [] : (wizardState.avoidAsked ? wizardState.avoid : []).concat([val]).filter(function (x, i, arr) { return arr.indexOf(x) === i; });

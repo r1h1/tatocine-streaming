@@ -248,7 +248,7 @@
     function reservePersonalSlot() {
       personalSlot = null;
       try {
-        if (isKidProfile() || recSignals().n < 2) return;
+        if (isKidProfile() || recSignals().n < 1) return;
         var row = document.createElement("div");
         row.className = "row catalog-row personalized-row is-slot";
         row.setAttribute("aria-hidden", "true");
@@ -303,7 +303,7 @@
     function loadPersonalizedHomeRow() {
       if (isKidProfile()) { releasePersonalSlot(); return; }
       var sig = recSignals();
-      if (sig.n < 2) { releasePersonalSlot(); return; }                     // mínimo 2 títulos vistos (empezados, terminados o marcados)
+      if (sig.n < 1) { releasePersonalSlot(); return; }                     // 8 dic 2026: desde el PRIMER título visto más de 1 minuto (antes, 2)
       var snapshot = catalogRequestId, now = Date.now(), ctx = recContext();
       recFeedReconcile();
       var skip = recSkipState(), mult = recLearnedMult(), f = recFeed();
@@ -488,7 +488,7 @@
         }
         var c = recAffCache, type = raw.media_type === "tv" ? "tv" : "movie";
         if (c.dis[type + ":" + raw.id]) return -1;
-        if (c.n < 2) return 0;
+        if (c.n < 1) return 0;
         var g = recCanon(raw.genre_ids), dot = g.reduce(function (s, id) { return s + (c.w[id] || 0); }, 0);
         return Math.min(1, dot / (c.norm * Math.sqrt(g.length || 1))) * 0.8 + (c.lt && raw.original_language ? 0.2 * (c.l[raw.original_language] || 0) / c.lt : 0);
       } catch (e) { return 0; }

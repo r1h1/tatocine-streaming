@@ -257,3 +257,7 @@ console.log("Me conoces: 4 casos · ok");
  ["quiero ver it capitulo dos", r => r.pick && r.pick.id === 474350], ["quiero ver welcome to derry", r => r.pick && r.pick.id === 200875],
  ["las peliculas de it", r => r.universe === "it"], ["quiero ver la primera de it", r => r.which === "first"]].forEach(([t, ok]) => assert.ok(ok(parse(t, "kind")), t + " → " + JSON.stringify(parse(t, "kind"))));
 console.log("It: 6 casos · ok");
+// 8 dic 2026 · perfil de cinéfilo (sin confundirse con «recomiéndame algo según mis gustos»)
+["dame mi perfil de como soy", "como soy segun mis peliculas", "dame mi perfil como cinefilo", "dime como soy cinefilo", "soy cinefilo", "dame el resumen de lo que he visto", "cuantos minutos he visto", "que es lo que mas veo"].forEach(t => { const r = parse(t, "kind"); assert.ok(r.jarvis && r.jarvis.id === "cinefilo", t + " → " + JSON.stringify(r)); });
+["recomiendame algo segun mis gustos", "algo diferente a lo que he visto", "quiero ver it"].forEach(t => { const r = parse(t, "kind"); assert.ok(!(r.jarvis && r.jarvis.id === "cinefilo"), t + " → " + JSON.stringify(r)); });
+console.log("Cinéfilo: 11 casos · ok");

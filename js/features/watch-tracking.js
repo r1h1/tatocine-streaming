@@ -24,7 +24,7 @@
     function countedItems(list) { return (list || []).filter(function (x) { return (x.secs || 0) >= COUNT_SECS || (x.done || 0) > 0; }); }
     function completedTitles() { return (localAnalytics.items || []).filter(function (x) { return x.done > 0; }); }
     /** Títulos «vistos» para las recomendaciones: terminados O empezados de verdad (≥ 2 min de reproducción). Cuantos más, mejor se afina. */
-    var ENGAGED_SECS = 1;
+    var ENGAGED_SECS = 61;                                            // 8 dic 2026: cuenta desde que pasa de 1 minuto (pedido del dueño)
     function engagedTitles() { return (localAnalytics.items || []).filter(function (x) { return x.done > 0 || (x.secs || 0) >= ENGAGED_SECS; }); }
     function tasteWeight(it) {
       var d = it.done || 0;
@@ -184,6 +184,6 @@
       var names = getTasteProfile().slice(0, 3).map(function (x) { return x.name; });
       var played = getDistinctPlayedCount();
       el.textContent = L(played + " títulos reproducidos · " + done + " finalizados. ", played + " titles played · " + done + " finished. ") +
-        (done < 2 ? L("Mira 2 títulos (aunque no los termines) para activar «Hecho para ti». ", "Watch 2 titles (even if you don't finish them) to unlock “Made for you”. ") : (names.length ? L("Géneros principales: ", "Top genres: ") + names.join(", ") + ". " : "")) +
+        (done < 1 ? L("Mira cualquier título más de 1 minuto para activar «Hecho para ti». ", "Watch any title for more than 1 minute to unlock “Made for you”. ") : (names.length ? L("Géneros principales: ", "Top genres: ") + names.join(", ") + ". " : "")) +
         L("Los datos permanecen en este dispositivo.", "Your data stays on this device.");
     };
