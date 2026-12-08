@@ -63,7 +63,7 @@ function cmdRun(i) {
   registerCommand({ id: "go-kids", es: "Ir a Niños", en: "Go to Kids", keys: "ninos infantil", run: go("kids") });
   registerCommand({ id: "search", es: "Buscar películas y series", en: "Search movies and shows", keys: "buscar search encontrar", run: function () { window.scrollTo(0, 0); $searchInput.focus(); } });
   registerCommand({ id: "wizard", es: "Habla con la IA", en: "Talk to the AI", keys: "recomendar asistente que ver ia", run: function () { openWizard(); } });
-  registerCommand({ id: "settings", es: "Abrir Ajustes", en: "Open Settings", keys: "ajustes configuracion settings", run: function () { showSettings(); } });
+  registerCommand({ id: "settings", adult: true, es: "Abrir Ajustes", en: "Open Settings", keys: "ajustes configuracion settings", run: function () { showSettings(); } });
   registerCommand({ id: "stats", es: "Ver mis estadísticas", en: "View my statistics", keys: "estadisticas stats tiempo", adult: true, run: function () { openStats(); } });
   registerCommand({ id: "week", es: "Resumen semanal", en: "Weekly summary", keys: "resumen semanal padres uso", adult: true, run: function () { openWeeklySummary(); } });
   registerCommand({ id: "profiles", es: "Cambiar de perfil", en: "Switch profile", keys: "perfil usuario cambiar", run: function () { showProfiles(); } });
@@ -72,9 +72,9 @@ function cmdRun(i) {
   registerCommand({ id: "bigger", es: "Texto más grande", en: "Larger text", keys: "texto grande accesibilidad zoom", run: function () { changeTextScale(1); } });
   registerCommand({ id: "smaller", es: "Texto más pequeño", en: "Smaller text", keys: "texto pequeno accesibilidad zoom", run: function () { changeTextScale(-1); } });
   registerCommand({ id: "rm", es: "Alternar reducir movimiento", en: "Toggle reduce motion", keys: "movimiento animaciones accesibilidad", run: function () { toggleReduceMotion(); } });
-  registerCommand({ id: "backup", es: "Copia de seguridad (exportar)", en: "Backup (export)", keys: "copia seguridad exportar backup", run: function () { exportProfileData(); } });
-  registerCommand({ id: "qr-show", es: "Mostrar QR para otro dispositivo", en: "Show QR for another device", keys: "qr pasar dispositivo", run: function () { openQrShow(); } });
-  registerCommand({ id: "qr-scan", es: "Escanear un QR", en: "Scan a QR", keys: "qr escanear importar", run: function () { openQrScan(); } });
+  registerCommand({ id: "backup", adult: true, es: "Copia de seguridad (exportar)", en: "Backup (export)", keys: "copia seguridad exportar backup", run: function () { exportProfileData(); } });
+  registerCommand({ id: "qr-show", adult: true, es: "Mostrar QR para otro dispositivo", en: "Show QR for another device", keys: "qr pasar dispositivo", run: function () { openQrShow(); } });
+  registerCommand({ id: "qr-scan", adult: true, es: "Escanear un QR", en: "Scan a QR", keys: "qr escanear importar", run: function () { openQrScan(); } });
   if (typeof i18nAdd === "function") i18nAdd({ "Paleta de comandos": "Command palette", "Escribe un comando…": "Type a command…" });
 })();
 

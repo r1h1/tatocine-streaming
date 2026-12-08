@@ -421,6 +421,12 @@ var TCIA = (function () {
    * («poneme», «recomendame», «mostrame», «decime»), muletillas («po», «cachai», «al tiro», «va pues», «maje») y palabras locales.
    * Se traducen a la forma neutra que ya entienden las reglas; los títulos no se tocan (solo palabras sueltas completas). */
   var DIALECT = [
+    // pedidos educados → «ponme» (prueba real 8 dic: «quisiera que abras Toy Story uno» se buscaba como título entero)
+    [/ (yo )?(quisiera|quiero|quiera|me gustaria|deseo|necesito|ocupo) (que )?(me |tu |usted )?(abras|abra|abrieras|pongas|ponga|pusieras|busques|busque|muestres|muestre|reproduzcas|reproduzca|pases|pase|pongas a reproducir) /g, " ponme "],
+    [/ (yo )?(quisiera|quiero|me gustaria|deseo|necesito|ocupo) (que )?(me |nos )?(recomiendes|recomiende|recomendaras|sugieras|sugiera|aconsejes|aconseje) /g, " recomiendame "],
+    [/ (me |nos )?(podrias|podria|puedes|puede|pudieras) (recomendar|sugerir|aconsejar)(me|nos)? /g, " recomiendame "],
+    [/ (me |tu |usted )?(podrias|podria|puedes|puede|pudieras|pudiera|seria posible|serias tan amable de|me haces el favor de|hazme el favor de|haga el favor de)( que)?( me)? (abrir|poner|buscar|mostrar|reproducir|pasar|abrirme|ponerme|buscarme|mostrarme|pasarme) /g, " ponme "],
+    [/ (licas|pelicas|pliculas|peliclas|peliculass|pelicolas|policulas|peliculasde) /g, " peliculas "], [/ (lica|pelica|plicula|pelicola) de /g, " pelicula de "],   // el dictado parte «películas» (prueba real 8 dic: «las licas de Rambo»)
     [/ recomendame /g, " recomiendame "], [/ recomendanos /g, " recomiendanos "], [/ poneme /g, " ponme "], [/ ponenos /g, " ponnos "], [/ ponele /g, " ponle "],
     [/ mostrame /g, " muestrame "], [/ mostranos /g, " muestranos "], [/ decime /g, " dime "], [/ contame /g, " cuentame "], [/ elegi /g, " elige "], [/ elegime /g, " eligeme "],
     [/ busca vos /g, " busca "], [/ pasame vos /g, " pasame "], [/ sabes vos /g, " sabes "], [/ queres /g, " quieres "], [/ podes /g, " puedes "], [/ tenes /g, " tienes "],
@@ -698,6 +704,8 @@ var TCIA = (function () {
     }
     // «quiero ver algo con mis amigos»: «con mis amigos» es CON QUIÉN, no un título
     if (out.q && out.who && /^(algo |una |uno )?(con|para) (mis |mi |la |el |los |las |toda la |mi propia )?(amig\w*|famili\w*|novi\w*|parej\w*|hij\w*|nin\w*|espos\w*|mama|papa|padres|abuel\w*|herman\w*|primos?|sobrin\w*|compas?|cuates|panas|chamac\w*|peques|chiquitos|solo|sola)( \w+)?$/.test(out.q)) { delete out.q; delete out.title; }
+    // «quiero ver las películas de Rambo» = «todas las películas de Rambo» (prueba real 8 dic: preguntaba solo por Rambo 1982)
+    if (out.q && !out.saga && !out.part && !out.topic && !out.mood && !out.who && / (las|todas las|todas) (peliculas|pelis|pelicula|movies) (de|del) /.test(t2) && out.q.split(" ").length <= 5) { out.saga = out.q; out.sagaGeneric = true; out.title = true; }
     // 8 dic 2026 («iron man uno» daba 6 recomendaciones sin sentido): número de parte → esa parte de la saga, en orden de estreno
     if (out.title && out.q && !out.saga) { var pp = partOf(out.q); if (pp) { out.part = pp.n; out.partBase = pp.base; } }
     if (!out.part) {
@@ -768,12 +776,15 @@ var TCIA = (function () {
     thanks: { es: "Con mucho gusto, que lo disfrute.", en: "You're welcome! Enjoy.", clip: "denada" },
     empty: { es: "No encontré nada con eso. ¿Probamos con otra cosa?", en: "Hmm, I found nothing with that. Shall we try something else?", clip: "nada2" },
     // 8 dic 2026 · saludo según la hora y el trato que eligió el perfil (no se adivina por el nombre: se pregunta una vez)
-    gm_sr_dia: { es: "Buenos días, señor Stark. ¿En qué le puedo ayudar hoy?", en: "Good morning, Mr. Stark. How can I help you today?", clip: "gm-sr-dia" },
-    gm_sr_tarde: { es: "Buenas tardes, señor Stark. ¿En qué le puedo ayudar hoy?", en: "Good afternoon, Mr. Stark. How can I help you today?", clip: "gm-sr-tarde" },
-    gm_sr_noche: { es: "Buenas noches, señor Stark. ¿En qué le puedo ayudar hoy?", en: "Good evening, Mr. Stark. How can I help you today?", clip: "gm-sr-noche" },
-    gm_sra_dia: { es: "Buenos días, señora Stark. ¿En qué le puedo ayudar hoy?", en: "Good morning, Mrs. Stark. How can I help you today?", clip: "gm-sra-dia" },
-    gm_sra_tarde: { es: "Buenas tardes, señora Stark. ¿En qué le puedo ayudar hoy?", en: "Good afternoon, Mrs. Stark. How can I help you today?", clip: "gm-sra-tarde" },
-    gm_sra_noche: { es: "Buenas noches, señora Stark. ¿En qué le puedo ayudar hoy?", en: "Good evening, Mrs. Stark. How can I help you today?", clip: "gm-sra-noche" },
+    gm_kid_dia: { es: "Buenos días, mini Stark.", en: "Good morning, mini Stark.", clip: "gm-kid-dia" },
+    gm_kid_tarde: { es: "Buenas tardes, mini Stark.", en: "Good afternoon, mini Stark.", clip: "gm-kid-tarde" },
+    gm_kid_noche: { es: "Buenas noches, mini Stark.", en: "Good evening, mini Stark.", clip: "gm-kid-noche" },
+    gm_sr_dia: { es: "¿Cómo puedo ayudarle, Stark?", en: "How can I help you, Stark?", clip: "gm-sr-dia" },
+    gm_sr_tarde: { es: "¿Cómo puedo ayudarle, Stark?", en: "How can I help you, Stark?", clip: "gm-sr-tarde" },
+    gm_sr_noche: { es: "¿Cómo puedo ayudarle, Stark?", en: "How can I help you, Stark?", clip: "gm-sr-noche" },
+    gm_sra_dia: { es: "¿Cómo puedo ayudarle, Stark?", en: "How can I help you, Stark?", clip: "gm-sra-dia" },
+    gm_sra_tarde: { es: "¿Cómo puedo ayudarle, Stark?", en: "How can I help you, Stark?", clip: "gm-sra-tarde" },
+    gm_sra_noche: { es: "¿Cómo puedo ayudarle, Stark?", en: "How can I help you, Stark?", clip: "gm-sra-noche" },
     trato: { es: "Antes de empezar, ¿prefiere que le llame señor o señora?", en: "Before we start, would you like me to call you sir or madam?", clip: "trato" },
     tratook_sr: { es: "Entendido, señor. ¿En qué le puedo ayudar?", en: "Understood, sir. How can I help?", clip: "tratook-sr" },
     tratook_sra: { es: "Entendido, señora. ¿En qué le puedo ayudar?", en: "Understood, madam. How can I help?", clip: "tratook-sra" },
@@ -825,7 +836,7 @@ var TCIA = (function () {
   };
   var audio = null, speakTimer = 0, playToken = 0, clipURL = {}, sayWords = [], lastSpoke = 0, innerPause = false;
   // Sube este número cada vez que se regeneran las voces: los .mp3 se guardan en caché hasta un año (la app de Mac seguía con la voz vieja)
-  var CLIP_V = "13";
+  var CLIP_V = "14";
   function iaLang() { return typeof UI_LANG !== "undefined" && UI_LANG === "en" ? "en" : "es"; }
   /** 7 dic 2026 · Las frases se descargan al abrir: entre una y otra no hay espera (se sentía «pausada» y robótica). */
   function preloadClips() {
@@ -1069,6 +1080,7 @@ var TCIA = (function () {
     // «ciérrate», «cállate», «ya no quiero hablar contigo»: se despide corto y se cierra (prueba real 7 dic 2026)
     if (r.close && !r.q && !r.topic && !r.kind && !r.mood && !(r.avoid && r.avoid.length)) { stopHandsFree(); botSay([/ (call\w*|silencio|no hables?|dejes? de hablar|deje de hablar|shut up|be quiet|be silent) /.test(norm(text)) ? "perdoncallo" : "bye"]); afterSpeech(function () { stopAudio(); closeWizard(); }); return; }
     // Trato: «Señor» / «Señora» (la primera vez) o «llámame señora» en cualquier momento
+    if (r.trato && kidNow()) { delete r.trato; if (!Object.keys(r).some(function (k) { return r[k] != null && k !== "time"; })) { botSay([greetKey()]); return; } }
     if (r.trato) {
       setTrato(r.trato); pendingAmb = null;
       if (step === "trato") { step = "kind"; renderChips(); botSay([greetKey()]); }
@@ -1091,6 +1103,15 @@ var TCIA = (function () {
       }
       renderChips(); botSay(["noborrado"]); if (r.confirm) return;
       if (/^ (no|nop|nel|cancela\w*|mejor no|no gracias|dejalo|nada) /.test(" " + stripFill(norm(text)).trim() + " ")) return;
+    }
+    // Perfil de niños: pedir contenido sexual / para adultos o abrir Ajustes/Apps → se niega (y no busca nada)
+    if (typeof isKidProfile === "function" && isKidProfile()) {
+      var tk = " " + norm(text) + " ";
+      if (/ (porn\w*|porno|nopor|xxx|sexo|sex|sexual\w*|sexy|desnud\w*|encuerad\w*|bichot\w*|erotic\w*|hentai|onlyfans|only fans|cochinad\w*|calenturient\w*|caliente\w*|tetas|nalgas|(de|para) adultos|mayores de (18|edad)|mas 18|playboy) /.test(tk) ||
+          / (ajustes|configuracion|configurar|settings|apps|aplicaciones|instalar|descargar la app|servidor\w*|contrasena|pin|control parental|perfil de (adulto|papa|mama)) /.test(tk) && !/ (pelicula|serie|caricatura)s? (de|sobre) /.test(tk) ||
+          r.nav && r.nav !== "kids") {
+        guess = null; pendingConfirm = null; botSay(["kidsno"]); renderChips(); return;
+      }
     }
     if (guess && !r.app && !r.jarvis && !r.nav && !r.close && guessReply(text, r)) return;
     if (r.app) { guess = null; pendingAmb = null; pendingSaga = false; appDo(r.app); return; }
@@ -1178,9 +1199,10 @@ var TCIA = (function () {
   }
   function forgetLearned() { try { safeStorageRemove(profileStorageKey(LEARN_KEY)); } catch (e) { } }
   function yearOf(it) { return String(it.release_date || it.first_air_date || "").slice(0, 4); }
-  function toItem(it) { return { id: it.id, type: it._t || it.type || "movie", title: it.title || it.name, year: yearOf(it) || it.year || "", bg: it.backdrop_path || it.poster_path || it.bg || "" }; }
+  function toItem(it) { return { id: it.id, type: it._t || it.media_type || it.type || "movie", title: it.title || it.name, year: yearOf(it) || it.year || "", bg: it.backdrop_path || it.poster_path || it.bg || "",
+    poster: it.poster_path || it.poster || "", rating: it.vote_average || it.rating || 0, desc: it.overview || it.desc || "" }; }
   /** Candidatos para un título: {list: [...], sure: bool}. */
-  function directTitle(q, year) {
+  function directTitle(q, year, retry) {
     q = aliasOf(q);
     var key = sagaKey(q);
     var words = key.split(" ").filter(function (w) { return w.length > 1 && QSTOP.indexOf(w) < 0 && !NUMW_RE.test(w); });
@@ -1199,6 +1221,9 @@ var TCIA = (function () {
       return kidsOk(hits).then(function (ok) {
         if (ok) { var keep = {}; ok.forEach(function (x) { keep[x.id] = 1; }); hits = hits.filter(function (x) { return keep[x.id]; }); }
         var qk = sagaKey(q);
+        // dijo «películas» o «serie»: solo de ese tipo (prueba real: «las películas de Scream» ofrecía la serie de 2015)
+        var wk = wizardState && (wizardState.kind === "movie" || wizardState.kind === "tv") ? wizardState.kind : null;
+        if (wk) { var ofK = hits.filter(function (it) { return it._t === wk; }); if (ofK.length) hits = ofK; }
         if (year) { var iny = hits.filter(function (it) { return Math.abs(Number(yearOf(it)) - Number(year)) <= 1; }); if (iny.length) hits = iny; }
         // Títulos con el MISMO nombre («La momia» 1932/1999/2017, «El rey león» 1994/2019): si hay más de uno, se pregunta
         var exacts = hits.filter(function (it) { return sagaKey(it.title || it.name) === qk || sagaKey(it.original_title || it.original_name) === qk; });
@@ -1209,6 +1234,10 @@ var TCIA = (function () {
           (exacts.length > 1 && year && Math.abs(Number(yearOf(top)) - Number(year)) <= 0 && Number(yearOf(exacts[1])) !== Number(year)));
         return { list: hits.slice(0, 4), sure: sure };
       });
+    }).then(function (res) {
+      // «licas de rambo»: alguna palabra mal oída deja todo en cero → se reintenta con la palabra principal, y SIEMPRE se pregunta
+      if (res.list.length || words.length < 2 || main.length < 4 || retry) return res;
+      return directTitle(main, year, true).then(function (r2) { return { list: r2.list, sure: false }; });
     }).catch(function () { return { list: [], sure: false }; });
   }
   /** «iron man uno» → Iron Man (2008): parte N de la colección de TMDB (en orden de estreno). */
@@ -1237,10 +1266,20 @@ var TCIA = (function () {
     var m = guess.list[guess.i];
     if (!m) { askHint(); return; }
     guess.asks++;
-    bubble("bot", escapeHTML(L("¿Se refiere a «", "Do you mean “") + m.title + L("»", "”") + (m.year ? " (" + m.year + ")" : "") + "?"));
-    play([SAY[guess.i ? "otraopcion" : "serefiere"].clip]);
+    bubble("bot", escapeHTML(L("¿Se refiere a «", "Do you mean “") + m.title + L("»", "”") + (m.year ? " (" + m.year + ")" : "") + "?") + guessCard(m));
+    var gk = guess.i ? "otraopcion" : "serefiere";
+    sayWords = norm(q(gk) + " " + m.title).trim().split(" ");            // filtro de eco: lo que dijo la IA no cuenta como respuesta
+    play([SAY[gk].clip]);
     var box = document.getElementById("ia-chips");
     if (box) box.innerHTML = chip(L("Sí, esa", "Yes, that one"), "guess:yes") + chip(L("No", "No"), "guess:no") + chip(L("Buscar «", "Search “") + guess.phrase.slice(0, 24) + L("»", "”"), "guess:search");
+  }
+  /** Ficha de la candidata dentro de la pregunta: póster, año, tipo, calificación y de qué trata (prueba real: «sin imagen no tiene sentido»). */
+  function guessCard(m) {
+    var img = "https://image.tmdb.org/t/p/w185";
+    var meta = [m.type === "tv" ? L("Serie", "Series") : L("Película", "Movie"), m.year, m.rating ? Number(m.rating).toFixed(1) + " / 10" : ""].filter(Boolean).join(" · ");
+    var desc = String(m.desc || "").trim(); if (desc.length > 150) desc = desc.slice(0, 147).replace(/\s+\S*$/, "") + "…";
+    return '<div class="ia-guess">' + (m.poster ? '<img loading="lazy" decoding="async" alt="" src="' + escapeHTML(img + m.poster) + '">' : '<span class="ia-guess-noimg"></span>') +
+      '<div class="ia-guess-txt"><strong>' + escapeHTML(m.title) + "</strong><small>" + escapeHTML(meta) + "</small>" + (desc ? "<p>" + escapeHTML(desc) + "</p>" : "") + "</div></div>";
   }
   function askHint() {
     if (guess.asks >= 3 || guess.hint) { giveUpGuess(); return; }
@@ -1262,9 +1301,17 @@ var TCIA = (function () {
   function guessReply(text, r) {
     if (!guess) return false;
     var t = " " + stripFill(norm(text)).trim() + " ";
-    var yes = r.guess === "yes" || (!r.guess && /^ (si|sip|simon|claro|esa|esa misma|esa es|exacto|correcto|eso|asi es|yes|yep|si esa|si es esa|si claro|dale|ok|okay)( por favor| porfa| gracias)? $/.test(t));
+    var tn0 = " " + norm(text).trim() + " ", cur = guess.list[guess.i];
+    var curW = cur ? sagaKey(cur.title).split(" ").filter(function (w) { return w.length > 3; }) : [];
+    var yes = r.guess === "yes" || (!r.guess && (/^ (si|sip|simon|claro|esa|esa misma|esa es|exacto|correcto|eso|asi es|yes|yep|si esa|si es esa|si claro|dale|ok|okay)( por favor| porfa| gracias)? $/.test(t) ||
+      // «sí Rambo ajá», «sí esa misma», «esa es la que quiero»: empieza afirmando y no dice «no»
+      (/^ (si|sip|simon|claro|exacto|correcto|esa|eso|asi es|yes|dale|ok|okay|aja) /.test(tn0) && !/ (no|tampoco|otra|ninguna) /.test(tn0) && !/ (19|20)\d\d /.test(tn0)) ||
+      // repite el título ofrecido («Rambo», «Rambo ajá»)
+      (curW.length && curW.every(function (w) { return tn0.indexOf(" " + w + " ") >= 0; }) && tn0.split(" ").filter(Boolean).length <= curW.length + 3 && !/ (no|otra|tampoco|peliculas|saga|todas) /.test(tn0))));
     var no = r.guess === "no" || (!r.guess && /^ (no|nop|nel|nope|otra|la otra|ninguna|esa no|no es esa|no esa no|tampoco|no tampoco|siguiente|no gracias)( por favor| porfa)? $/.test(t));
     if (r.guess === "search") { giveUpGuess(); return true; }
+    // Durante la pregunta pide algo nuevo («todas las películas de Rambo», otro título): se atiende como pedido nuevo
+    if (!yes && !no && (r.saga || (r.title && r.q && !/ (19|20)\d\d /.test(tn0) && !/^ (la|el) (de|que|con|del) /.test(tn0)) || r.all || r.topic || r.mood || r.kind)) { guess = null; return false; }
     if (yes && !guess.hint) { openFound(guess.list[guess.i], guess.phrase); return true; }
     if (no && !guess.hint) { var rj = guess.list[guess.i]; if (rj) guess.rejected[rj.type + rj.id] = 1; guess.i++; if (guess.asks >= 3) { askHint(); return true; } askGuess(); return true; }
     var y = text.match(/\b(19[2-9]\d|20[0-4]\d)\b/);
@@ -1509,11 +1556,37 @@ var TCIA = (function () {
       });
     }).catch(function () { return null; });
   }
+  /** «las películas de Tom Cruise»: si es una persona conocida, sus películas más vistas (no un documental sobre ella). */
+  function personMovies(name) {
+    return fetchTMDB("/search/person", "&query=" + encodeURIComponent(name)).then(function (d) {
+      var pr = ((d && d.results) || [])[0];
+      if (!pr || (pr.popularity || 0) < 3 || sagaSim(pr.name, name) < 0.8) return null;
+      return fetchTMDB("/person/" + Number(pr.id) + "/movie_credits", "").then(function (c) {
+        var dir = pr.known_for_department === "Directing";
+        var seen = {}, list = ((c && (dir ? c.crew : c.cast)) || []).filter(function (m) {
+          if (seen[m.id] || (dir && m.job !== "Director")) return false; seen[m.id] = 1;
+          return (m.vote_count || 0) >= 150 && (m.poster_path || m.backdrop_path) && (m.genre_ids || []).indexOf(99) < 0;
+        }).sort(function (a, b) { return (b.vote_count || 0) - (a.vote_count || 0); }).slice(0, 12).map(function (m) { m._t = "movie"; return toItem(m); });
+        return list.length >= 2 ? { name: pr.name, list: list } : null;
+      });
+    }).catch(function () { return null; });
+  }
   function sagaFlow(r) {
     busy = true;
     botSay(["search"]);
+    // «las películas de Christopher Nolan / Tom Cruise»: primero, ¿es una persona? (si no, «Batman» por sonido)
+    (r.sagaGeneric && !r.personTried ? personMovies(r.saga) : Promise.resolve(null)).then(function (pm) {
+      if (!pm) return sagaFlowCol(r);
+      busy = false;
+      var picks = pm.list.map(function (m) { return { id: m.id, type: "movie", title: m.title, bg: m.bg, poster: m.poster, year: m.year, rating: m.rating, desc: m.desc }; });
+      stopHandsFree(); swapping = true; openRecs(picks.slice(0, 6), L("Películas de ", "Movies with ") + pm.name + ".", true);
+    });
+  }
+  function sagaFlowCol(r) {
     resolveSaga(r.saga, r.sagaTv).then(function (hit) {
       if (!hit) return null;
+      if (r.sagaGeneric && (hit.kind === "tv" || hit.kind === "movie")) return null;   // sin colección real: no se abre un título suelto
+      if (r.sagaGeneric && hit.entry && hit.entry.name && sagaSim(hit.entry.name, r.saga) < 0.6) return null;   // la colección debe llamarse como lo pedido
       if (hit.kind === "tv" || hit.kind === "movie") return hit;
       if (hit.kind === "alias") hit = { kind: "uni", entry: { name: hit.a.name }, job: hit.a.mcu ? mcuParts(hit.a.mcu) : hit.a.order ? orderParts(hit.a.order) : colsParts(hit.a.cols), ordered: !!hit.a.order };
       var ordered = !!hit.ordered;
@@ -1535,11 +1608,16 @@ var TCIA = (function () {
         return;
       }
       if (hit && (hit.kind === "tv" || hit.kind === "movie")) { botSay([hit.kind === "tv" ? "serie" : "found"]); afterSpeech(function () { closeWizard(); if (typeof openDetails === "function") openDetails(hit.id, hit.kind); }); return; }
+      sagaFlowFallback(r);
+    });
+  }
+  function sagaFlowFallback(r) {
+    {
       // No es una saga: se busca como título normal
       var r2 = {}; Object.keys(r).forEach(function (k) { if (k !== "saga") r2[k] = r[k]; });
       apply(r2); fails = 0; step = nextStep(); renderChips();
       if (step === "done") search(); else { botSay([step]); focusFirst(); }
-    });
+    }
   }
   function soonDate(d) { try { return new Date(d + "T12:00:00").toLocaleDateString(UI_EN ? "en-US" : "es-MX", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return d; } }
   function tmdbBoth(q, tvOnly) {
@@ -1703,6 +1781,8 @@ var TCIA = (function () {
   function appDo(ap) {
     var kidP = typeof isKidProfile === "function" && isKidProfile();
     var guest = typeof isGuestProfile === "function" && isGuestProfile();
+    // Perfil de niños: nada de ajustes, servidores, borrar o guardar (pedido del dueño 8 dic: «que tenga bloqueadas»)
+    if (kidP && /^(server|clearcont|forget|savewatched|noprofile)$/.test(ap.a)) { botSay(["kidsno"]); return; }
     if (ap.a === "about") { aboutText(ap.k); return; }
     if (ap.a === "forget") { forgetLearned(); botSay(["olvidado"]); return; }
     if (ap.a === "noprofile") { botSay(["noperfil"]); afterSpeech(closeAll(function () { var c = cmdList.filter(function (x) { return x.id === "profiles"; })[0]; if (c) c.run(); })); return; }
@@ -1782,7 +1862,9 @@ var TCIA = (function () {
   function trato() { try { var v = localStorage.getItem(profileStorageKey(TRATO_KEY)); return v === "sr" || v === "sra" ? v : ""; } catch (e) { return ""; } }
   function setTrato(v) { try { safeStorageSet(profileStorageKey(TRATO_KEY), v); } catch (e) { } }
   function partOfDay(h) { return h >= 5 && h < 12 ? "dia" : h >= 12 && h < 19 ? "tarde" : "noche"; }
-  function greetKey() { return "gm_" + (trato() || "sr") + "_" + partOfDay(new Date().getHours()); }
+  function kidNow() { return typeof isKidProfile === "function" && isKidProfile(); }
+  // Perfil de niños: saludo neutro «mini Stark», sin preguntar señor/señora (pedido del dueño 8 dic)
+  function greetKey() { return "gm_" + (kidNow() ? "kid" : (trato() || "sr")) + "_" + partOfDay(new Date().getHours()); }
   function showOne(it, clip, note) {
     remember([it], "one", it);
     if (note) bubble("bot", escapeHTML(note));
@@ -1834,8 +1916,9 @@ var TCIA = (function () {
     recPicks = parts; remember(parts, "saga");
     o.querySelector("#tc-iarec-body").innerHTML = '<ol class="iar-grid iar-list">' + parts.map(function (m, i) { return iarCard(m, i, true); }).join("") + "</ol>";
     o.classList.add("iasaga");
-    openOverlay("tc-iarec-overlay"); swapDone(o);
+    showRecsOverlay(o, function () {
     setTimeout(function () { var f = o.querySelector('.iar-grid [data-wiz="play"]'); if (f && typeof IS_TV !== "undefined" && IS_TV) f.focus({ preventScroll: true }); }, 80);
+    });
   }
 
   /** Lo más popular y mejor valorado (se pide una vez por sesión) y el título que SUENA casi igual a lo dicho (≥ 0,75). */
@@ -1963,9 +2046,35 @@ var TCIA = (function () {
     o.querySelector('[data-iarec="more"]').style.display = ""; o.classList.remove("iasaga");
     o.querySelector('[data-iarec="save"]').style.display = "none"; sagaToSave = null;
     paintRecs(picks);
-    openOverlay("tc-iarec-overlay"); swapDone(o);
-    play(["resultados"]);
-    setTimeout(function () { var f = o.querySelector('.iar-grid [data-wiz="play"]'); if (f && typeof IS_TV !== "undefined" && IS_TV) f.focus({ preventScroll: true }); }, 80);
+    showRecsOverlay(o, function () {
+      play(["resultados"]);
+      setTimeout(function () { var f = o.querySelector('.iar-grid [data-wiz="play"]'); if (f && typeof IS_TV !== "undefined" && IS_TV) f.focus({ preventScroll: true }); }, 80);
+    });
+  }
+  /* 8 dic 2026 (Safari/Mac real: «todavía aparece por 0.5 s el cambio»). Video en WebKit: el fondo de la ventana nueva se pintaba
+   * antes que sus tarjetas (imágenes sin descargar/decodificar) → un instante gris. Al venir de la IA, la ventana se muestra
+   * solo cuando sus imágenes ya están listas (máx. 0,9 s; mientras tanto la IA sigue en pantalla), y de un solo golpe. */
+  function imgsReady(o, maxMs) {
+    var urls = [].slice.call(o.querySelectorAll("img")).map(function (im) { return im.getAttribute("src"); }).filter(Boolean).slice(0, 8);
+    var each = urls.map(function (u) {
+      return new Promise(function (res) {
+        var im = new Image(); im.decoding = "async";
+        im.onload = function () { if (im.decode) im.decode().then(res, res); else res(); }; im.onerror = res; im.src = u;
+      });
+    });
+    return Promise.race([Promise.all(each), new Promise(function (res) { setTimeout(res, maxMs); })]);
+  }
+  function showRecsOverlay(o, after) {
+    if (!swapping) { openOverlay("tc-iarec-overlay"); swapDone(o); after(); return; }
+    var token = {}; showRecsOverlay.tok = token;
+    [].slice.call(o.querySelectorAll("img[loading]")).forEach(function (im) { im.removeAttribute("loading"); });   // que no esperen a «verse»
+    imgsReady(o, 900).then(function () {
+      if (showRecsOverlay.tok !== token) return;
+      var w = document.getElementById("tc-wizard-overlay");
+      if (!w || !w.classList.contains("open")) { swapping = false; return; }   // cerró la IA mientras cargaba
+      o.classList.add("ia-swap"); o.classList.add("ia-swap-prep");
+      openOverlay("tc-iarec-overlay"); swapDone(o); after();
+    });
   }
   function moreRecs() {
     if (!wizardPool.some(function (x) { return !wizardShown[x.type + ":" + x.id]; })) wizardShown = {};
@@ -1980,12 +2089,16 @@ var TCIA = (function () {
     if (!swapping) { o.classList.remove("ia-swap"); return; }           // apertura normal (mismo cuadro): fundido de siempre
     stopHandsFree(); if (listening && rec) { rec.__discard = true; try { rec.abort(); } catch (e) { } }
     o.classList.add("ia-swap");
+    // Safari pinta el fondo de la ventana un cuadro antes que su contenido: se abre INVISIBLE, se deja que la pinte
+    // completa (2 cuadros) y recién entonces se muestra de golpe; la IA se cierra debajo 2 cuadros después.
+    o.classList.add("ia-swap-prep");
     var raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+    raf(function () { raf(function () { o.classList.remove("ia-swap-prep");
     raf(function () { raf(function () {
       var w = document.getElementById("tc-wizard-overlay");
       if (w && w.classList.contains("open")) closeWizard();
       swapping = false;                                                  // «ia-swap» se queda hasta cerrar: quitarlo reinicia el fundido en Safari
-    }); });
+    }); }); }); });
   }
   function closeRecs() { stopAudio(); var o = document.getElementById("tc-iarec-overlay"); if (o && o.classList.contains("open")) closeOverlay("tc-iarec-overlay"); if (o) setTimeout(function () { if (!o.classList.contains("open")) o.classList.remove("ia-swap"); }, 50); }
   document.addEventListener("keydown", function (e) {
@@ -2256,8 +2369,8 @@ var TCIA = (function () {
     log = document.getElementById("ia-log");
     step = "kind"; fails = 0;
     preloadClips(); hookNative();
-    if (!restart && !trato()) { step = "trato"; renderChips(); botSay(["trato"]); }
-    else { renderChips(); botSay(restart ? ["kind"] : [greetKey()]); }
+    // 8 dic (noche): el saludo es «¿Cómo puedo ayudarle, Stark?» (niños: «mini Stark»); ya no se pregunta señor/señora
+    { renderChips(); botSay(restart ? ["kind"] : [greetKey()]); }
     focusFirst();
     // Conversación por voz desde que se abre: habla la IA (micrófono apagado) → se abre el micrófono → hablas → se cierra
     // y contesta la IA… hasta dar la recomendación. Se puede apagar tocando el micrófono.

@@ -1051,3 +1051,17 @@ html:not(.tc-br-old) body:not(.rm):not(.hc) .details-backdrop { -webkit-animatio
 #tc-wizard-overlay .ia-mic.tap-hint:not(.listening) { -webkit-animation: tcTapHint 1.6s ease-in-out infinite; animation: tcTapHint 1.6s ease-in-out infinite; }
 /* 8 dic 2026 · paso de «Habla con la IA» a Recomendaciones/Saga sin parpadeo (Safari): la nueva ventana entra ya visible, sin fundido */
 #tc-iarec-overlay.ia-swap, #tc-iarec-overlay.ia-swap .tc-profile-create-dialog, #tc-iarec-overlay.ia-swap .iar-card { -webkit-animation: none !important; animation: none !important; opacity: 1 !important; }
+/* 8 dic 2026 · «¿Se refiere a…?» con ficha: póster, año, tipo, calificación y de qué trata */
+.ia-guess { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; padding: 10px; border-radius: 14px; background: rgba(255,255,255,.06); }
+.ia-guess img, .ia-guess .ia-guess-noimg { flex: 0 0 72px; width: 72px; height: 108px; border-radius: 10px; object-fit: cover; background: rgba(255,255,255,.08); }
+.ia-guess-txt { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ia-guess-txt strong { font-size: 1rem; line-height: 1.25; }
+.ia-guess-txt small { opacity: .7; font-size: .82rem; }
+.ia-guess-txt p { margin: 2px 0 0; font-size: .82rem; line-height: 1.35; opacity: .85; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+/* Al venir de la IA: fondo sólido (sin dejar ver la IA atenuada detrás mientras Safari calcula el desenfoque) */
+html body #tc-iarec-overlay.tc-profile-create-overlay.ia-swap { background: #000 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; -webkit-transition: none !important; transition: none !important; }
+html body #tc-iarec-overlay.tc-profile-create-overlay.ia-swap-prep { opacity: 0 !important; }
+/* 8 dic 2026 · «Hora de dormir» (perfil de niños): en Safari la hora quedaba pegada arriba del campo → centrada vertical */
+html body #tc-profile-create-overlay input[type="time"] { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; line-height: normal; padding-top: 0; padding-bottom: 0; -webkit-appearance: none; appearance: none; }
+html body #tc-profile-create-overlay input[type="time"]::-webkit-date-and-time-value { margin: 0; text-align: left; line-height: normal; }
+html body #tc-profile-create-overlay input[type="time"]::-webkit-datetime-edit { display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; line-height: normal; }

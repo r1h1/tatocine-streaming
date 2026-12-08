@@ -200,7 +200,12 @@ const APPC = [
     "el aro", "la llorona", "el libro de la selva", "el gato con botas", "el club de la pelea", "son como niños", "esposa de mentira", "el diario de una pasion",
     "dragon ball", "la rosa de guadalupe", "el planeta del tesoro", "el juego del miedo", "quiero ver la momia", "el rey leon del 2019"], r => r.title && r.q && !r.topic && !r.mood && !r.who && !r.saga, "título conocido"],
   [["quiero ver algo con mis amigos", "una para ver con mi novia", "algo para ver con mi familia"], r => r.who && !r.title, "con quién ≠ título"],
-  [["olvida lo que aprendiste", "borra lo que has aprendido"], r => r.app && r.app.a === "forget", "olvidar lo aprendido"]
+  [["olvida lo que aprendiste", "borra lo que has aprendido"], r => r.app && r.app.a === "forget", "olvidar lo aprendido"],
+  // Pruebas reales 8 dic (noche): «las películas de Rambo/Scream» = la saga; el dictado parte «películas» en «licas»
+  [["quiero ver las peliculas de rambo", "quiero ver la las peliculas de rambo", "quiero ver las licas de rambo", "las peliculas de scream", "quiero ver las pelis de rocky"], r => r.saga && r.title, "las películas de X = saga"],
+  // Pedidos educados: «quisiera que abras…», «¿me podrías poner…?»
+  [["quisiera que abras toy story uno", "quiero que me pongas toy story 1", "podrias poner toy story uno", "me podrias abrir toy story uno"], r => r.title && r.part === 1 && r.partBase === "toy story", "pedido educado + parte"],
+  [["quisiera que me recomiendes algo", "me podrias recomendar algo"], r => r.all && !r.title, "pedido educado de recomendación"]
 ];
 APPC.forEach(([ph, chk, label]) => add(ph, "kind", chk, label));
 const fail3 = [];
