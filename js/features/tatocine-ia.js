@@ -98,6 +98,31 @@ var TCIA = (function () {
 
   /** Interpreta una frase dicha con naturalidad («hoy no sé qué ver, tengo ganas de comedia y algo romántico, como de una hora»):
    *  saca ánimo (hasta dos), tiempo, compañía y qué evitar, aunque vengan juntos y con relleno. */
+  // 7 dic 2026 · cualquier cantidad («nueve minutos», «45 min», «three hours», «una peli larga») → la opción más cercana
+  var NUMW = { un: 1, uno: 1, una: 1, one: 1, a: 1, an: 1, dos: 2, two: 2, tres: 3, three: 3, cuatro: 4, four: 4, cinco: 5, five: 5, seis: 6, six: 6,
+    siete: 7, seven: 7, ocho: 8, eight: 8, nueve: 9, nine: 9, diez: 10, ten: 10, quince: 15, fifteen: 15, veinte: 20, twenty: 20,
+    cuarenta: 40, forty: 40, cincuenta: 50, fifty: 50, setenta: 70, seventy: 70, ochenta: 80, eighty: 80, cien: 100, hundred: 100 };
+  function nearTime(min) { return min <= 45 ? 30 : min <= 75 ? 60 : min <= 105 ? 90 : min <= 135 ? 120 : "120+"; }
+  function timeFrom(t, step) {
+    var m = t.match(/ (\d+|[a-z]+) (min|mins|minuto|minutos|minute|minutes|hora|horas|horita|horitas|hour|hours|hr|hrs|h) /);
+    if (m) { var n = /^\d+$/.test(m[1]) ? +m[1] : NUMW[m[1]]; if (n) return nearTime(/^(h|hr|hrs|hora|horas|horita|horitas|hour|hours)$/.test(m[2]) ? n * 60 : n); }
+    if (step !== "time") return null;
+    if (/ (larga|largo|larguita|long|longer|lengthy|epica|epic) /.test(t)) return "120+";
+    if (/ (corta|corto|cortita|short|shorter|breve) /.test(t)) return 30;
+    var b = t.match(/ (\d+) /); if (b) { var v = +b[1]; return v <= 4 ? nearTime(v * 60) : nearTime(v); }
+    return null;
+  }
+  // El micrófono de Android a veces repite lo dicho («Phone please Phone please»): se queda una sola vez
+  function dedupe(txt) {
+    var w = txt.trim().split(/\s+/);
+    for (var k = Math.floor(w.length / 2); k >= 1; k--) {
+      if (w.length % k) continue;
+      var head = w.slice(0, k).join(" ").toLowerCase(), rep = true;
+      for (var j = k; j < w.length; j += k) if (w.slice(j, j + k).join(" ").toLowerCase() !== head) { rep = false; break; }
+      if (rep && w.length > k) return w.slice(0, k).join(" ");
+    }
+    return txt.trim();
+  }
   function parse(text, step) {
     var t = norm(text), out = {};
     var c = pickMap(t, KW.cmd);
@@ -123,6 +148,7 @@ var TCIA = (function () {
     if (/ (no tengo|tengo) (mucho|tanto) tiempo /.test(t) && / no /.test(t)) out.time = 60;
     else if (/ (una horita|una hora nada mas|no mas de una hora) /.test(t)) out.time = 60;
     else for (var i = 0; i < KW.time.length; i++) if (has(t, KW.time[i][0])) { out.time = KW.time[i][1]; break; }
+    if (out.time == null) out.time = timeFrom(t, step);
     var w = pickMap(t2, KW.who); if (w) out.who = w;
     return out;
   }
@@ -303,7 +329,7 @@ var TCIA = (function () {
     if (step === "done" && apply(r)) { botSay(["search"]); search(); return; }
     if (!apply(r)) {
       bubble("bot", escapeHTML(q("focus") + " " + (step === "done" ? L("¿quieres otras, más cortas o empezar de nuevo?", "want more, shorter ones or start over?") : q(step))));
-      play(["focus", step === "done" ? "" : SAY[step].clip]);
+      play([SAY.focus.clip, step === "done" ? "" : SAY[step].clip]);   // 7 dic 2026: antes pedía «focus» (no existe) y se quedaba callada
       focusFirst();
       return;
     }
@@ -459,8 +485,15 @@ var TCIA = (function () {
     rec.continuous = true; rec.interimResults = true;
     rec.onresult = function (ev) {
       finalT = ""; interimT = "";
-      for (var i = 0; i < ev.results.length; i++) { if (ev.results[i].isFinal) finalT += ev.results[i][0].transcript + " "; else interimT += ev.results[i][0].transcript + " "; }
-      if (box) box.value = (finalT + interimT).trim();                // se ve lo que va entendiendo
+      for (var i = 0; i < ev.results.length; i++) {
+        var piece = (ev.results[i][0].transcript || "").trim(); if (!piece) continue;
+        var acc = (finalT + interimT).trim(), lo = acc.toLowerCase(), pl = piece.toLowerCase();
+        if (acc && pl.indexOf(lo) === 0) { finalT = ""; interimT = ""; }                 // trae todo lo anterior: reemplaza
+        else if (acc && (lo === pl || lo.slice(-pl.length) === pl)) continue;          // ya estaba
+        if (ev.results[i].isFinal) finalT += piece + " "; else interimT += piece + " ";
+      }
+      finalT = dedupe(finalT + interimT) + " "; interimT = "";
+      if (box) box.value = finalT.trim();                // se ve lo que va entendiendo
       try { localStorage.setItem("tatoVoiceOk", "1"); } catch (e) { }
       clearTimeout(silence);
       silence = setTimeout(function () { try { rec.stop(); } catch (e) { } }, 1600);
@@ -589,6 +622,6 @@ var TCIA = (function () {
     });
   }
   if (typeof i18nAdd === "function") i18nAdd({ "TatoCine IA": "TatoCine AI" });
-  return { parse: parse, norm: norm };
+  return { parse: parse, norm: norm, dedupe: dedupe };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = TCIA;

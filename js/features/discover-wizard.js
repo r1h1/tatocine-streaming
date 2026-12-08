@@ -83,11 +83,15 @@ function wizardScore(item, weights, maxWeight) {
   if (wizardState.who === "couple" && g.includes(10749)) boost = 0.12;
   if (wizardState.who === "friends" && (g.includes(35) || g.includes(28) || g.includes(12))) boost = 0.1;
   if (wizardState.who === "family" && (g.includes(10751) || g.includes(16))) boost = 0.15;
-  return 0.6 * ((item.rating || 0) / 10) + 0.25 * Math.min(1, Math.log10((item._pop || 0) + 1) / 3) + 0.3 * Math.min(1.2, taste) + boost + Math.random() * 0.06;
+  if (item._because) boost += 0.2;                                   // parecida a algo que te gustó
+  var noTaste = !(maxWeight > 0) || !weights || !Object.keys(weights).length;
+  return 0.6 * ((item.rating || 0) / 10) + 0.25 * Math.min(1, Math.log10((item._pop || 0) + 1) / 3) + 0.45 * Math.min(1.2, taste) + boost +
+    Math.random() * (noTaste ? 0.4 : 0.08);                         // sin gustos: al azar entre lo bueno; con gustos: poca variación
 }
 
 function wizardReason(item, topTaste) {
   var parts = [], mood = wizardFindMood();
+  if (item._because) parts.push(L("Porque viste «", "Because you watched “") + item._because + L("»", "”"));
   var mood2 = wizardFindMood2();
   if (mood) parts.push(L("Va con tu ánimo: ", "Fits your mood: ") + wizardOptionLabel(mood) + (mood2 ? L(" y ", " and ") + wizardOptionLabel(mood2).toLowerCase() : ""));
   if (wizardState.time === "120+") parts.push(L("dura más de 120 min", "runs over 120 min"));
@@ -121,11 +125,50 @@ function wizardPickThree() {
   return picks;
 }
 
+/** 7 dic 2026 · Semillas de gusto: lo que te gustó (👍) y lo que viste completo o repetiste hace poco, sin lo que no te gustó.
+ *  De cada una salen las recomendaciones de TMDB («porque viste X»). Sin historial → [] (la IA elige al azar entre lo mejor). */
+function wizardSeeds() {
+  var cand = {}, now = Date.now(), wm = typeof watchedMap === "object" && watchedMap ? watchedMap : {};
+  (localAnalytics.items || []).forEach(function (it) {
+    var k = it.type + ":" + it.id, r = wm[k];
+    if (!it.id || (r && r.ur < 0)) return;
+    var age = Math.max(0, (now - (it.lastPlayedAt || now)) / 86400000);
+    var w = (it.done > 0 ? 2 : 0) + Math.min(3, it.plays || 1) * 0.5 + (r && r.ur > 0 ? 3 : 0);
+    cand[k] = { id: it.id, type: it.type, title: it.title, w: w * (0.3 + 0.7 * Math.pow(0.5, age / 30)) };
+  });
+  Object.keys(wm).forEach(function (k) {
+    var r = wm[k]; if (!r || cand[k] || !(r.ur > 0 || r.w)) return;
+    var bits = k.split(":"), age = Math.max(0, (now - (r.ts || now)) / 86400000);
+    if (bits.length === 2 && (bits[0] === "movie" || bits[0] === "tv")) cand[k] = { id: bits[1], type: bits[0], title: r.t || r.title || "", w: (r.ur > 0 ? 4 : 1.5) * (0.3 + 0.7 * Math.pow(0.5, age / 30)) };
+  });
+  return Object.keys(cand).map(function (k) { return cand[k]; }).sort(function (a, b) { return b.w - a.w; }).slice(0, 4);
+}
+function wizardHasTaste() { return wizardSeeds().length > 0 || (typeof getTasteProfile === "function" && getTasteProfile().length > 0); }
+
+/** ¿Encaja una recomendación «porque viste X» con lo que pediste? (ánimo, lo que evitas, familia/niños, tiempo) */
+function wizardRecFits(m, kind, relax) {
+  var g = m.genre_ids || [], mood = relax.noMood ? null : wizardFindMood(), mood2 = relax.noMood || relax.noMood2 ? null : wizardFindMood2();
+  var ids = function (o) { return o && o[kind] ? String(o[kind]).split(/[|,]/).map(Number) : []; };
+  if (mood && ids(mood).length && !ids(mood).some(function (id) { return g.includes(id); })) return false;
+  if (mood2 && ids(mood2).length && !ids(mood2).some(function (id) { return g.includes(id); })) return false;
+  if (!relax.noAvoid && WIZARD_OPTIONS.avoid.some(function (a) { return wizardState.avoid.includes(a.k) && a[kind] && String(a[kind]).split(/[|,]/).map(Number).some(function (id) { return g.includes(id); }); })) return false;
+  if ((kidsContext() || wizardState.who === "family") && [27, 53, 80, 10752].some(function (id) { return g.includes(id); })) return false;
+  var time = relax.noTime ? null : wizardState.time;
+  if (kind === "movie" && time && time !== "120+") return false;    // sin duración en la recomendación: solo si no hay límite de tiempo
+  if (time === "120+" && kind === "tv") return false;
+  return (m.rating || 0) >= 6;
+}
+
 /** Reúne candidatos; si con tus respuestas salen menos de 3 se relajan (tiempo → ánimo → lo que evitas) hasta tener 3 como mínimo. */
 var WIZARD_RELAX = [{}, { noTime: true }, { noMood2: true }, { noTime: true, noMood2: true }, { noTime: true, noMood: true }, { noTime: true, noMood: true, noAvoid: true }];
 function wizardCollect(relax, run) {
-  var jobs = [];
-  [1, 2, 3].forEach(function (page) {
+  var jobs = [], taste = wizardHasTaste();
+  // Sin gustos: páginas al azar (dentro de lo popular y bien valorado) para que cada vez salga algo distinto
+  var pages = taste ? [1, 2, 3] : [1, 2, 3, 4, 5].sort(function () { return Math.random() - 0.5; }).slice(0, 3);
+  wizardSeeds().slice(0, 3).forEach(function (seed) {
+    jobs.push(fetchTMDB("/" + seed.type + "/" + seed.id + "/recommendations", "&page=1").then(function (d) { return { kind: seed.type, data: d, seed: seed }; }).catch(function () { return null; }));
+  });
+  pages.forEach(function (page) {
     ["movie", "tv"].forEach(function (kind) {
       var q = wizardQuery(kind, page, relax);
       if (q) jobs.push(fetchTMDB("/discover/" + kind, q).then(function (d) { return { kind: kind, data: d }; }).catch(function () { return null; }));
@@ -140,7 +183,16 @@ function wizardCollect(relax, run) {
       ((res.data && res.data.results) || []).forEach(function (raw) {
         var m = res.kind === "tv" ? mapTvResult(raw) : mapMovieResult(raw), key = m.type + ":" + m.id;
         m._pop = raw.popularity;
-        if (m.isUpcoming || !m.bg || avoidIds[key] || seen[key]) return;
+        if (m.isUpcoming || !m.bg || avoidIds[key]) return;
+        if (res.seed) {                                               // «porque viste X»: solo si encaja con lo que pediste
+          if (!wizardRecFits(m, res.kind, relax || {})) return;
+          var prev = pool.find(function (x) { return x.type + ":" + x.id === key; });
+          if (prev) { prev._because = prev._because || res.seed.title; return; }
+          m._because = res.seed.title;
+        } else if (seen[key]) {
+          return;
+        }
+        if (seen[key]) return;
         // En familia, una serie debe ser Familiar o Infantil: «animada» no basta (salía Rick y Morty). 7 dic 2026.
         if (wizardState.who === "family" && res.kind === "tv" && !(m.genre_ids.includes(10751) || m.genre_ids.includes(10762))) return;
         seen[key] = true;

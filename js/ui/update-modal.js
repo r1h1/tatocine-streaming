@@ -11,11 +11,15 @@ var TC_RELEASE_NOTES = {
   es: [
     "Nuevo: TatoCine IA en «¿Qué ver?», háblale con naturalidad.",
     "Fix: el micrófono ya no se desactiva tras una falla.",
+      "Nuevo: TatoCine IA te recomienda según lo que te gusta («Porque viste…») y, si aún no hay gustos, al azar entre lo mejor.",
+      "Fix: TatoCine IA ahora dice en voz alta cuando no te entiende y ya no repite lo que dijiste.",
     "Fix: servidor seguro primero en la web y búsqueda a los resultados."
   ],
   en: [
     "New: TatoCine AI in “What to watch?”, just talk to it naturally.",
     "Fix: the microphone no longer turns off after a failure.",
+      "New: TatoCine AI recommends based on what you like (“Because you watched…”) and, if there are no tastes yet, at random among the best.",
+      "Fix: TatoCine AI now says out loud when it doesn't understand you and no longer repeats what you said.",
     "Fix: safe server first on the web and search goes to results."
   ]
 };
