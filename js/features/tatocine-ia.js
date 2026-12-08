@@ -271,6 +271,16 @@ var TCIA = (function () {
     if (w.length >= 2 && PARTN[last] != null && !/^(i|v|x)$/.test(last)) { h = hit(w.slice(0, -1).join(" ")); if (h) return { q: h + " " + last, part: PARTN[last], partBase: h }; }
     return null;
   }
+  /** «el payaso Pennywise» → «It», «Jack Sparrow» → «Piratas del Caribe» (diccionario CHARACTERS de search-smart.js). */
+  function charOf(q) {
+    var SS = typeof SMART_SEARCH !== "undefined" ? SMART_SEARCH : (typeof window !== "undefined" && window.SMART_SEARCH);
+    if (!SS || !SS.character || !q) return null;
+    var c = (" " + sagaKey(q) + " ").replace(/ (el|la|los|las|del|de|al) /g, " ")
+      .replace(/ (payaso|personaje|muneco|muneca|asesino|villano|heroe|superheroe|capitan|agente|doctor|dr|detective|monstruo|robot|perro|pez|leon|vaquero|astronauta) /g, " ").replace(/ +/g, " ").trim();
+    if (!c || c.length < 3) return null;
+    var hit = SS.character(c);
+    return hit && sagaKey(hit) !== sagaKey(q) ? hit : null;
+  }
   function aliasOf(q) { var k = sagaKey(q); return TITLE_ALIAS[k] || q; }
   function sagaQuery(t) {
     // 8 dic 2026 (prueba real: «quiero ver volver al futuro» daba ciencia ficción por «futuro»): si solo se nombra una franquicia
@@ -366,12 +376,17 @@ var TCIA = (function () {
   }
   /* «me acuerdo de una película de un hombre de hierro pero ¿cuál es? no me acuerdo, búscala» → la busca por lo que recuerda */
   function descQuery(t) {
-    if (!/ (me acuerdo|acuerdo|recuerdo|no me acuerdo|no recuerdo|como se llama|como se llamaba|cual es|cual era|ayudame a (encontrar|buscar)|olvide el nombre|se me olvido|i remember|whats it called) /.test(t)) return null;
+    // 8 dic (prueba real): «la peli de un maje que es narco y mata a todos en Miami» = Scarface → también se busca por descripción
+    // cuando se describe a ALGUIEN con «que…» o el lugar/trama con «donde / en la que…», aunque no diga «no me acuerdo».
+    var describes = / (pelicula|peli|serie|caricatura|anime|documental|movie) (de|sobre) (un|una|unos|unas)(?: [a-z]+){0,2} (que|quien|el cual|la cual|al que|a la que) /.test(t) ||
+      / (pelicula|peli|serie|caricatura|anime|documental) (donde|en la que|en el que|en donde|que trata de|que se trata de) [a-z]+ [a-z]+ [a-z]+ /.test(t);
+    if (!describes && !/ (me acuerdo|acuerdo|recuerdo|no me acuerdo|no recuerdo|como se llama|como se llamaba|cual es|cual era|ayudame a (encontrar|buscar)|olvide el nombre|se me olvido|i remember|whats it called) /.test(t)) return null;
     var m = t.match(/ (?:pelicula|peli|serie|caricatura|anime|documental|movie|show) (?:de|del|sobre|donde|en la que|en el que|que trata de|que se trata de|que era de|que habla de|con|about|where) (?:un |una |unos |unas |el |la |los |las )?(.+)$/);
     if (!m) return null;
     var cut = (" " + m[1] + " ").search(/ (pero|no me acuerdo|no recuerdo|cual|como se llama|buscala|buscalo|me la|me lo|puedes|podrias|sabes|y no|que no|creo|tal vez|but) /);
     var d = cleanName(cut >= 0 ? (" " + m[1] + " ").slice(0, cut + 1) : m[1]);
-    return d ? { q: d, tv: / (serie|show) /.test(t) } : null;
+    if (describes) { var full = (cut >= 0 ? (" " + m[1] + " ").slice(0, cut + 1) : m[1]).trim().split(" ").filter(Boolean).slice(0, 16).join(" "); if (full.split(" ").length >= 2) d = full; }
+    return d ? { q: d, tv: / (serie|show) /.test(t), plot: describes } : null;
   }
   function navAmbig(t) {
     var m = t.match(/^ (?:(?:y|pues|o|este|oye|a ver|bueno|mmm|hola|ok|okay|eh|ah|la verdad|mira|fijate) )*(?:las |los |unas |unos )?(peliculas|pelis|series|anime|animes) (?:(?:por favor|porfa|pls|ya|jaja|gracias|nada mas|nomas|solo) )*$/);
@@ -384,7 +399,7 @@ var TCIA = (function () {
       if (QSTOP.indexOf(x) >= 0 || NEG.indexOf(x) >= 0 || NUMW[x] || /^\d+$/.test(x)) return false;
       for (var k in KIND) if (KIND[k].indexOf(x) >= 0) return false;
       for (var g in STEM.mood) if (stemHit(x, STEM.mood[g])) return false;
-      return !/^(min|mins|minutos?|horas?|horitas?|hours?|pareja|familia|amigos|novi[oa]|espos[oa]|hijos|ninos|solo|sola)$/.test(x);
+      return !/^(min|mins|minutos?|horas?|horitas?|media|hours?|pareja|familia|amigos|novi[oa]|espos[oa]|hijos|ninos|solo|sola)$/.test(x);
     });
     return w.length && w.length <= 4 && w.join("").length >= 3 ? w.join(" ") : null;
   }
@@ -497,7 +512,7 @@ var TCIA = (function () {
     else if (/ (otra|otras|otro|otros|otra opcion|otras opciones|ya la vi|ya las vi|ya vi esa|ya vi esas|ya lo vi|ya la he visto|ya las he visto|no me gusta esa|no me gustan esas|no me gusta ninguna|ninguna me gusta|mejor otra|mejor otras|algo diferente|algo distinto|diferentes|distintas|cambialas|show me others) /.test(t) && !/ (otra vez|de nuevo) /.test(t)) act = "more";
     else if (/ (mas reciente|mas recientes|mas nueva|mas nuevas|mas nuevo|mas nuevos|mas actual|mas actuales|de estreno|mas moderna|mas modernas|recientes|newer|more recent) /.test(t)) act = "recent";
     else if (/ (mas corta|mas cortas|mas corto|mas cortos|no tan larga|no tan largas|no tan largo|menos larga|menos largas|que dure menos|dure menos|cortita|cortitas|shorter) /.test(t)) act = "short";
-    else if (/ (mas vieja|mas viejas|mas antigua|mas antiguas|mas clasica|clasicas|de antes|de los 80|de los 90|older|classic) /.test(t)) act = "old";
+    else if (/ (mas vieja|mas viejas|mas antigua|mas antiguas|mas clasica|de antes|older) /.test(t)) act = "old";
     else if (idx != null) act = "open";
     if (!act) return null;
     out = { act: act, strong: strong };
@@ -546,7 +561,9 @@ var TCIA = (function () {
     if (/ (terminos|condiciones|aviso legal|legales|politica de privacidad|politicas|licencia|privacy policy|terms) /.test(t) && (/ (ver|abr\w*|muestr\w*|mostr\w*|quiero|leer|lee\w*|cuales|donde|que dicen|ensen\w*|open|show|llev\w*) /.test(t) || s0.split(" ").filter(Boolean).length <= 3)) return { a: "legal" };
     if (/^ (legal|lo legal|la parte legal|seccion legal) $/.test(s0)) return { a: "legal" };
     // Preguntas sobre TatoCine (respuestas exactas, de ingeniería)
-    if (/ (quien|quienes) (es |son |fue )?(el |la |los |las )?(creador|creadora|creadores|fundador|fundadora|fundadores|dueno|duena|autor|autora|desarrollador\w*|programador\w*|ceo|owner|creator|founder)/.test(t) ||
+    if (/ (quien|quienes) (es |son |fue |seria )?(el |la |los |las |tu |su |tus |sus )?(creador|creadora|creadores|creadora|creadores|fundador|fundadora|fundadores|dueno|duena|autor|autora|desarrollador\w*|programador\w*|ceo|owner|creator|founder)/.test(t) ||
+      (/ (como|cuando|donde) (te |lo |la )?(crearon|hicieron|nacio|naciste) /.test(t) || / quien es (tu|su) (papa|padre|mama|madre|jefe|jefa|dueno|duena) /.test(t)) && !/ (pelicula|serie|peli) /.test(t) ||
+      / quien(es)? (te |lo |la |los |las )?(creo|crearon|hizo|hicieron|invento|fundo|programo|programaron|desarrollo|desarrollaron|construyo|diseno) (a )?(tatocine|la app|esta app|la aplicacion|esta aplicacion|esto|esta pagina|la pagina)? ?/.test(t) && !/ (pelicula|serie|peli) /.test(t) ||
       / quien (te |lo |la )?(creo|hizo|invento|fundo|programo|desarrollo|construyo|diseno) (a )?(tatocine|la app|esta app|la aplicacion|esta aplicacion|esto|esta pagina|la pagina)? ?/.test(t) && !/ (pelicula|serie|peli) /.test(t) ||
       / who (made|created|built|founded|owns) /.test(t)) return { a: "about", k: "creator" };
     if (/ (tecnologia\w*|lenguaje\w* de programacion|lenguajes|programad[ao] en|en que lenguaje|que lenguaje|con que (esta |estas |fue |es )?(hech[ao]|construid[ao]|programad[ao]|desarrollad[ao])|codigo fuente|framework\w*|stack|hech[ao] con|construid[ao]|desarrollad[ao] con|built with|made with|tech stack) /.test(t) && !/ (pelicula|serie|documental|docu) /.test(t)) return { a: "about", k: "tech" };
@@ -577,6 +594,99 @@ var TCIA = (function () {
       if (/^ (el |la )?(senor|caballero|hombre|sr|sir|mister|mr|masculino)( por favor| porfa| gracias)? $/.test(t)) return "sr";
     }
     return null;
+  }
+  /* 8 dic 2026 · INTELIGENCIA DE DESCUBRIMIENTO (ideas del «Cinema Intelligence Engine» que sugirió ChatGPT, reescritas en ES5 para que
+   * funcione igual en TV, navegadores viejos y apps; el catálogo es TMDB en vivo y los gustos son los del perfil, como siempre):
+   *   «algo parecido a Interstellar» → similares · «de terror de los 90» → década · «antiguas que valgan la pena» → clásicos
+   *   «algo que casi nadie conozca» → joyas · «algo corto para antes de dormir» · «que me haga pensar» · «giros inesperados»
+   *   «nostalgia» · «una saga para el fin de semana» · «el mood de hoy». */
+  function cineQuery(t) {
+    var r = {}, any = false;
+    var sm = t.match(/ (?:algo|una|uno|alguna|alguno|peliculas?|pelis?|series?|cosas?|otras?|otra)? ?(?:parecid[oa]s?|similar(?:es)?|del estilo|al estilo|estilo|tipo|como|que se parezcan?) (?:a |de )?(?:la |el |las |los )?(?:pelicula |peli |serie )?(?:de )?(.+)$/);
+    if (sm && (/ (parecid\w*|similar\w*|del estilo|al estilo|que se parezcan?) /.test(t) || / (algo|una|uno|alguna|alguno|peliculas?|pelis?|series?|otra|otras|otro|otros) (tipo|como|estilo) /.test(t)) && !/ (como se llama|como se llamaba|como (te|le|se|me|esta|estas|estan)|como (para|cuando|de) )/.test(t)) {
+      var nm = " " + sm[1] + " ", nm0 = "";
+      while (nm0 !== nm) { nm0 = nm; nm = nm.replace(/ (por favor|porfa|pls|please|gracias|ya|algo|eso|esto|a eso|a esto|esa|ese|jaja\w*|ok|pues|mas|otra|otro|lo anterior|la anterior|la ultima|las anteriores) /, " ").replace(/ +/g, " "); }
+      nm = nm.trim();
+      if (nm.length < 2 || QSTOP.indexOf(nm) >= 0) nm = "";
+      if (nm && nm.split(" ").length <= 6 && !/^(algo|eso|esa|ese|esto|lo que|las que|el que|la que)\b/.test(nm) && / (algo|una|uno|peli|pelicula|peliculas|pelis|serie|series|parecid|similar)/.test(t)) return { similar: nm };
+    }
+    if (/ (saga|trilogia|maraton|coleccion) (para|pa|de) (el|este|un|todo el) (fin de semana|finde|weekend|domingo|sabado)| (una|alguna|cualquier) (saga|trilogia) (buena |larga |completa )?(para|que|pa)? ?(ver|maratonear|el)? /.test(t) && !/ (saga|trilogia) (de|del) (?!(el |este )?(fin|finde))/.test(t)) return { weekend: true };
+    var dec = t.match(/ (?:de|en|a) (?:los|las) (?:anos |ano |decada de los )?(?:19)?([2-9]0)s? | (?:de|en) (?:los anos |los |la decada de |la decada del )?(?:(19)([2-9]0)s?|(2000|2010|2020))(?:s)? (?=y |$|que |para |por |con |algo |peli|de )/);
+    if (dec) {
+      var d = dec[1] ? 1900 + +dec[1] : dec[3] ? 1900 + +dec[3] : +dec[4];
+      if (d >= 1920 && d <= 2020) { r.since = d; r.until = d + 9; r.decade = dec[0].replace(/ $/, "") + " "; any = true; }
+    }
+    if (/ (casi nadie (conoce|conozca|ha visto)|nadie conoce|poco conocid\w*|no (tan|muy) conocid\w*|desconocid\w*|joyas?( ocultas?| escondidas?| perdidas?)?|underrated|subestimad\w*|hidden gems?|que no sea (tan )?famos\w*|no tan famos\w*|de culto) /.test(t)) { r.disc = "gems"; any = true; }
+    else if (/ (clasic\w*|antigu[oa]s|viejit[oa]s|vieja escuela|old school|de antes|de las de antes) /.test(t) && !/ mas (antigu|viej|clasic)/.test(t)) { r.disc = "classic"; if (!r.since) r.until = 1989; any = true; }
+    else if (/ (obras? maestras?|las mejores (peliculas|pelis|series)|imperdibles?|que (valga|valgan) la pena|que hay que ver|mejor valorad\w*|de las mejores) /.test(t)) { r.disc = "top"; any = true; }
+    if (/ (antes de dormir|para dormir|antes de acostarme|algo (corto|cortito|rapido|ligero)|una (corta|cortita)) /.test(t)) { r.time = 90; if (/ dormir| acostarme/.test(t)) r.avoid = ["horror"]; any = true; }
+    if (/ (me haga pensar|me ponga a pensar|para pensar|que haga pensar|reflexion\w*|cerebral|inteligente|me vuele la cabeza|volarme la cabeza|mind ?blow\w*|giros? (inesperados?|de trama)|plot twist|final(es)? inesperados?|final(es)? sorpresa|que no me espere) /.test(t)) { r.mood = "suspense"; if (!r.disc) r.disc = "top"; any = true; }
+    if (/ (nostalgi\w*|de mi infancia|cuando era (nino|nina|chiquito|chiquita|chico|chica|pequeno|pequena)|de cuando era|retro|ochentera|noventera) /.test(t)) { if (!r.since) { r.since = 1980; r.until = 2005; } any = true; }
+    if (/ (mood|animo|onda|vibra) (de|del|para) hoy | (que|q) (me )?(recomiendas|recomiendes|hay) (para )?hoy | de hoy (que )?(me )?recomiendas /.test(t)) {
+      var ms = ["fun", "adrenaline", "suspense", "fantasy", "drama", "romance"], dd = new Date(); r.mood = ms[(dd.getFullYear() * 400 + dd.getMonth() * 31 + dd.getDate()) % ms.length]; any = true;
+    }
+    return any ? r : null;
+  }
+  var WEEKEND_SAGAS = ["El señor de los anillos", "Harry Potter", "Volver al futuro", "Matrix", "Jurassic Park", "Indiana Jones", "Piratas del Caribe", "John Wick", "Misión imposible",
+    "Rápidos y furiosos", "Los juegos del hambre", "El padrino", "Rocky", "Toy Story", "Shrek", "Star Wars", "Terminator", "Alien", "Duro de matar", "Bourne", "Kung Fu Panda", "Cómo entrenar a tu dragón"];
+  var KID_SAGAS = ["Toy Story", "Shrek", "Kung Fu Panda", "Cómo entrenar a tu dragón", "Mi villano favorito", "La era de hielo", "Cars", "Madagascar", "Hotel Transylvania", "Paddington"];
+  /** «algo parecido a Interstellar»: se busca el título y se piden sus recomendaciones en TMDB (con el porqué). */
+  function likeTitleFlow(sq) {
+    busy = true; botSay(["search"]);
+    var name = aliasOf(sq.q); name = charOf(name) || name;
+    tmdbBoth(name).then(function (list) {
+      var good = list.filter(function (it) { return (it.vote_count || 0) >= 30 && nameHit(name, it); }).sort(function (a, b) { return (b.vote_count || 0) - (a.vote_count || 0); });
+      var seed = good[0];
+      if (!seed) { busy = false; botSay(["nolaencontre"]); return; }
+      var kind = seed._t === "tv" ? "tv" : "movie", stitle = seed.title || seed.name;
+      var safe = function (p) { return p.catch(function () { return null; }); };
+      var kwOf = function (k) { return (((k && (k.keywords || k.results)) || [])).map(function (x) { return x.id; }); };
+      // Similitud por TEMAS (idea del Cinema Intelligence Engine): candidatas = sugeridas por TMDB + las que comparten palabras clave y género;
+      // de cada una se piden sus palabras clave y se mide cuántos temas comparte con la original (coseno). Gana la más parecida y bien valorada.
+      var GPRI = [878, 27, 16, 10749, 35, 80, 53, 9648, 14, 10752, 37, 10765, 10759, 99, 18, 28, 12];
+      var sg = seed.genre_ids || [], g = GPRI.filter(function (x) { return sg.indexOf(x) >= 0; })[0] || sg[0];
+      return safe(fetchTMDB("/" + kind + "/" + Number(seed.id) + "/keywords", "")).then(function (k) {
+        var seedKw = kwOf(k), kws = seedKw.slice(0, 14).join("|");
+        var disc = function (pg) { return kws ? safe(fetchTMDB("/discover/" + kind, "&with_keywords=" + encodeURIComponent(kws) + (g ? "&with_genres=" + g : "") + "&sort_by=vote_count.desc&vote_count.gte=200&include_adult=false&page=" + pg)) : Promise.resolve(null); };
+        return Promise.all([safe(fetchTMDB("/" + kind + "/" + Number(seed.id) + "/recommendations", "&page=1")), disc(1), disc(2)]).then(function (res) {
+          var byId = {}, cand = [];
+          res.forEach(function (d, ri) { ((d && d.results) || []).forEach(function (x) {
+            if (x.id === seed.id || !(x.poster_path || x.backdrop_path) || (x.vote_count || 0) < 150 || x.adult) return;
+            if (byId[x.id]) { byId[x.id]._rec = byId[x.id]._rec || ri === 0; return; }
+            x._t = kind; x._rec = ri === 0; byId[x.id] = x; cand.push(x);
+          }); });
+          cand.sort(function (a, b) { return (b.vote_count || 0) - (a.vote_count || 0); });
+          cand = cand.slice(0, 26);
+          var setA = {}; seedKw.forEach(function (id) { setA[id] = 1; });
+          return Promise.all(cand.map(function (x) { return safe(fetchTMDB("/" + kind + "/" + Number(x.id) + "/keywords", "")).then(function (kk) {
+            var kb = kwOf(kk), inter = kb.filter(function (id) { return setA[id]; }).length;
+            x._shared = inter;
+            x._hero = !setA[9715] && !setA[180547] && (kb.indexOf(9715) >= 0 || kb.indexOf(180547) >= 0);   // Interstellar ≠ Avengers
+            x._sim = seedKw.length && kb.length ? inter / Math.sqrt(seedKw.length * kb.length) : 0;
+          }); })).then(function () { return cand; });
+        });
+      }).then(function (all) {
+        all.forEach(function (x) {
+          var share = (x.genre_ids || []).filter(function (gg) { return sg.indexOf(gg) >= 0; }).length;
+          x._share = share;
+          x._s = (x._hero ? -2 : 0) + x._sim * 4 + (x._rec ? 0.25 : 0) + share * 0.06 + (x.vote_average || 0) / 20 + Math.log(1 + (x.vote_count || 0)) / 30;
+        });
+        all = all.filter(function (x) { return x._shared >= 2 || (x._rec && x._share >= 2); });
+        all.sort(function (a, b) { return b._s - a._s; });
+        return kidsOk(all).then(function (ok) {
+          busy = false;
+          if (ok) { var keep = {}; ok.forEach(function (x) { keep[x.id] = 1; }); all = all.filter(function (x) { return keep[x.id]; }); }
+          all = all.slice(0, 12);
+          if (!all.length) { botSay(["nolaencontre"]); return; }
+          var picks = all.map(function (it) { var m = toItem(it); m._reason = L("Parecida a «", "Like “") + stitle + L("»", "”") + (it._shared >= 2 ? L(" · comparte " + it._shared + " temas", " · shares " + it._shared + " themes") : it._share >= 2 ? L(" · mismo tipo de historia", " · same kind of story") : "") + ((it.vote_average || 0) >= 7.5 ? L(" · muy bien valorada", " · highly rated") : ""); return m; });
+          afterSpeech(function () { swapping = true; openRecs(picks, L("Parecidas a «", "Similar to “") + stitle + L("»", "”")); });
+        });
+      });
+    }).catch(function () { busy = false; botSay(["focus"]); });
+  }
+  function weekendSaga() {
+    var pool = kidsContext() ? KID_SAGAS : WEEKEND_SAGAS, name = pool[Math.floor(Math.random() * pool.length)];
+    sagaFlow({ saga: name, q: name, title: true });
   }
   function dedupe(txt) {
     var w = txt.trim().split(/\s+/);
@@ -611,6 +721,8 @@ var TCIA = (function () {
     moods = moods.filter(function (k) { return av.indexOf(k) < 0; });
     if (moods[0]) out.mood = moods[0];
     if (moods[1]) out.mood2 = moods[1];
+    var cq = cineQuery(t2);
+    if (cq && cq.decade) { t = t.replace(cq.decade, " "); t2 = t2.replace(cq.decade, " "); }   // «de los 90» no son 90 minutos
     if (/ (no tengo|tengo) (mucho|tanto) tiempo /.test(t) && / no /.test(t)) out.time = 60;
     else if (/ (una horita|una hora nada mas|no mas de una hora) /.test(t)) out.time = 60;
     else for (var i = 0; i < KW.time.length; i++) if (has(t, KW.time[i][0])) { out.time = KW.time[i][1]; break; }
@@ -643,14 +755,29 @@ var TCIA = (function () {
       [/ (india|indias|hindu|bollywood) /, "hi"], [/ (francia|francesa|francesas|frances|french) /, "fr"], [/ (china|chinas|chino|chinos|chinese) /, "zh"],
       [/ (turca|turcas|turco|turquia|turkish) /, "tr"], [/ (mexicana|mexicanas|mexicano|mexicanos|mexico|latina|latinas|latino|en espanol) /, "es"], [/ (italiana|italianas|italia|italian) /, "it"]];
     for (var li = 0; li < LANGS.length; li++) if (LANGS[li][0].test(t2)) { out.lang = LANGS[li][1]; break; }
+    if (cq) {
+      if (cq.similar) return { similar: cq.similar, kind: out.kind || null };
+      if (cq.weekend) return { weekend: true };
+      if (cq.disc) out.disc = cq.disc;
+      if (cq.since) out.since = cq.since;
+      if (cq.until) out.until = cq.until;
+      if (cq.mood && !out.mood) out.mood = cq.mood;
+      if (cq.time && out.time == null) out.time = cq.time;
+      if (cq.avoid) out.avoid = (out.avoid || []).concat(cq.avoid);
+      if (!out.kind && !cq.since) out.kind = null;
+      out.cine = true;
+      return out;
+    }
     var ym = t2.match(/ (19[2-9]\d|20[0-3]\d) /); if (ym) out.year = +ym[1];
     var fam = step !== "who" && step !== "time" && step !== "trato" && famousTitle(ym ? t2.replace(new RegExp(" (de |del |año )?" + ym[1] + " "), " ") : t2);
     if (fam && !appQuery(t2) && !FRANCHISE_RE.test(t2)) { out = { q: fam.q, title: true, time: null }; if (fam.part) { out.part = fam.part; out.partBase = fam.partBase; } if (ym) out.year = +ym[1]; return out; }
     var tq = titleQuery(t2);
     if (tq && out.lang) tq = null;
+    if (tq && out.time != null && !/[a-z]{3,}/.test(tq.replace(/\b(una|uno|algo|de|que|dure|como|unos|unas|mas|menos|min|mins|minutos?|horas?|horitas?|y|media|pelicula|peli|serie)\b/g, ""))) tq = null;   // «una de 90 minutos»
     if (tq && out.year) tq = tq.replace(/ ?(de|del)? (19|20)\d\d$/, "").trim() || null;
     if (tq && (/ (se llama|se llamaba|llamad[oa]|titulad[oa]|called|titled) /.test(t2) || out.year || (!out.mood && !tp))) { out.q = tq; out.title = true; delete out.topic; delete out.mood; delete out.mood2; }
     else if (!out.mood && !tp && !out.lang && step !== "done") { var fq = freeQuery(t2, words); if (fq) out.q = fq; }
+    if (/ (me conoces|me conoce|me conocen|sabes quien soy|sabe quien soy|te acuerdas de mi|se acuerda de mi|me recuerdas|me recuerda|me reconoces|me reconoce) /.test(t2) && !/ (pelicula|serie|peli) /.test(t2)) return { know: true };
     var ap = appQuery(t2); if (ap) return { app: ap };
     var jv = jarvisQuery(t2);
     var cx0 = ctxQuery(t2); if (cx0 && cx0.strong && !(jv && cx0.idx === "sel")) { out.ctx = cx0; return out; }   // «ponlo en pantalla completa» es una orden de la app
@@ -686,7 +813,8 @@ var TCIA = (function () {
       if (out.year) t3 = t3.replace(new RegExp(" (de |del |año )?" + out.year + " "), " ");   // «la momia de 1999»
       var tw = t3.trim().split(" ").filter(Boolean); while (tw.length && FILLER.test(tw[0])) tw.shift(); while (tw.length && FILLER.test(tw[tw.length - 1])) tw.pop();
       var bare = tw.filter(function (x) { return QSTOP.indexOf(x) < 0 && NEG.indexOf(x) < 0 && [INTENT.greet, INTENT.laugh, INTENT.confusedSolo, INTENT.thanks, INTENT.insult].every(function (l) { return l.indexOf(x) < 0; }) && !has(" " + x + " ", INTENT.greet); });
-      if (bare.length >= 1 && bare.length <= 6 && bare.join("").length >= 4 && tw.length <= 8) { out.q = tw.join(" "); out.title = true; delete out.greet; delete out.laugh; delete out.thanks; }
+      var timeOnly = out.time != null && !/[a-z]{3,}/.test(tw.join(" ").replace(/\b(una|uno|algo|de|que|dure|unos|unas|mas|menos|min|mins|minutos?|horas?|horitas?|y|media|pelicula|peli|serie|noventa|treinta|sesenta|dos|hora)\b/g, ""));   // «una de 90 minutos»
+      if (!timeOnly && bare.length >= 1 && bare.length <= 6 && bare.join("").length >= 4 && tw.length <= 8) { out.q = tw.join(" "); out.title = true; delete out.greet; delete out.laugh; delete out.thanks; }
     }
     // «elige» / «decide» sueltos pueden venir dentro de «elige por mí» (eso ya es todo) o de «quiero una comedia, elige tú la duración»
     // «poneme una película de animación, elige tú»: «animación elige tú» NO es un título (reporte 8 dic 2026)
@@ -706,6 +834,8 @@ var TCIA = (function () {
     if (out.q && out.who && /^(algo |una |uno )?(con|para) (mis |mi |la |el |los |las |toda la |mi propia )?(amig\w*|famili\w*|novi\w*|parej\w*|hij\w*|nin\w*|espos\w*|mama|papa|padres|abuel\w*|herman\w*|primos?|sobrin\w*|compas?|cuates|panas|chamac\w*|peques|chiquitos|solo|sola)( \w+)?$/.test(out.q)) { delete out.q; delete out.title; }
     // «quiero ver las películas de Rambo» = «todas las películas de Rambo» (prueba real 8 dic: preguntaba solo por Rambo 1982)
     if (out.q && !out.saga && !out.part && !out.topic && !out.mood && !out.who && / (las|todas las|todas) (peliculas|pelis|pelicula|movies) (de|del) /.test(t2) && out.q.split(" ").length <= 5) { out.saga = out.q; out.sagaGeneric = true; out.title = true; }
+    // «quiero ver las de Robert De Niro»: «las de X» sin género ni tema → saga o persona
+    if (out.q && !out.saga && !out.part && !out.topic && !out.mood && !out.who && !out.kind && / (ver|ponme|muestrame|busca|buscame) (todas )?las de /.test(t2) && out.q.split(" ").length <= 4) { out.saga = out.q; out.sagaGeneric = true; out.title = true; }
     // 8 dic 2026 («iron man uno» daba 6 recomendaciones sin sentido): número de parte → esa parte de la saga, en orden de estreno
     if (out.title && out.q && !out.saga) { var pp = partOf(out.q); if (pp) { out.part = pp.n; out.partBase = pp.base; } }
     if (!out.part) {
@@ -720,6 +850,8 @@ var TCIA = (function () {
         if (PARTN[rest2] != null) { out = { q: fm2[1] + " " + rest2, title: true, part: PARTN[rest2], partBase: fm2[1], time: out.time === undefined ? null : out.time }; }
       }
     }
+    // 8 dic (prueba real: «las películas del payaso Pennywise» ofrecía un documental): personaje conocido → su franquicia
+    if (out.title && out.q && !out.part) { var ch = charOf(out.saga || out.q); if (ch) { out.q = ch; if (out.saga || / (peliculas|pelis|saga|todas) /.test(t2)) { out.saga = ch; } } }
     var cx = ctxQuery(t2); if (cx) out.ctx = cx;
     var tr = tratoQuery(t, step === "trato"); if (tr) out.trato = tr;
     return out;
@@ -821,6 +953,7 @@ var TCIA = (function () {
     pista: { es: "No estoy seguro de cuál es. ¿Me dice el año o quién actúa?", en: "I'm not sure which one it is. Can you tell me the year or who's in it?", clip: "pista" },
     abrobuscador: { es: "No la encontré. Le muestro el buscador con lo que dijo.", en: "I couldn't find it. I'll show you the search with what you said.", clip: "abrobuscador" },
     olvidado: { es: "Listo, olvidé lo que aprendí de sus respuestas.", en: "Done, I forgot what I learned from your answers.", clip: "olvidado" },
+    conozco: { es: "Claro que sí, Stark. Recuerdo lo que le gusta ver en este perfil y aprendo con cada película. ¿Qué le apetece hoy?", en: "Of course, Stark. I remember what you like to watch on this profile and I learn with every movie. What are you in the mood for?", clip: "conozco" },
     ab_creator: { es: "TatoCine lo creó el ingeniero Daniel Rivas, de Guatemala. Es un proyecto de código abierto, gratuito y sin fines de lucro, publicado en GitHub.",
       en: "TatoCine was created by Daniel Rivas, an engineer from Guatemala. It's an open source project, free and non profit, published on GitHub.", clip: "ab-creator" },
     ab_tech: { es: "TatoCine está hecho con HTML, CSS y JavaScript puro, sin frameworks, para que cargue rápido incluso en teléfonos y televisores antiguos. Es una aplicación web progresiva con service worker, así funciona y guarda caché sin conexión. El catálogo viene de la API de TMDB. Las apps de Android y Google TV están hechas en Java, la de Mac y iPhone en Swift y la de Windows con Electron, y todas llevan la misma web por dentro. Yo y el algoritmo de recomendaciones somos motores de reglas en JavaScript que corren en su dispositivo.",
@@ -1113,6 +1246,7 @@ var TCIA = (function () {
         guess = null; pendingConfirm = null; botSay(["kidsno"]); renderChips(); return;
       }
     }
+    if (r.know) { guess = null; step = step === "done" ? "done" : "kind"; renderChips(); botSay(["conozco"]); focusFirst(); return; }
     if (guess && !r.app && !r.jarvis && !r.nav && !r.close && guessReply(text, r)) return;
     if (r.app) { guess = null; pendingAmb = null; pendingSaga = false; appDo(r.app); return; }
     if (r.resumeIdx != null && CTX.raw) { var ri = CTX.raw[r.resumeIdx]; if (ri) { botSay(["seguimos"]); afterSpeech(closeAll(function () { resumeItem(ri); })); } return; }                  // no contestó: se sigue sin guardar nada (se pregunta la próxima vez)
@@ -1144,6 +1278,18 @@ var TCIA = (function () {
     if (r.ambig && !fromChip) { pendingAmb = r.ambig; renderChips(); botSay(["amb_" + r.ambig]); focusFirst(); return; }
     if (r.latest && !fromChip) { latestFlow(r.latest); return; }
     if (r.desc && !fromChip) { descFlow(r.desc); return; }
+    if (r.similar && !fromChip) { likeTitleFlow({ q: r.similar }); return; }
+    if (r.weekend && !fromChip) { weekendSaga(); return; }
+    if (r.cine && !fromChip) {                                         // descubrimiento: se aplica y se busca ya (lo demás lo decide la IA y sus gustos)
+      wizardState.title = false; wizardState.q = null; wizardState.part = null; wizardState.partBase = null; wizardState.topic = null;   // no arrastra el título pedido antes
+      apply(r); wizardState.disc = r.disc || null;
+      if (r.since || r.until) { wizardState.year = null; wizardState.since = r.since || null; wizardState.until = r.until || null; }
+      if (!wizardState.kind) wizardState.kind = "movie";
+      if (wizardState.mood == null) wizardState.mood = "any";
+      if (wizardState.time == null) wizardState.time = "any";
+      if (wizardState.who == null) wizardState.who = "any";
+      step = "done"; renderChips(); botSay(["search"]); search(); return;
+    }
     if (r.saga && !fromChip) { sagaFlow(r); return; }
     if (r.cmd === "restart") { start(true); return; }
     if (r.cmd === "random" || r.cmd === "all") { r = { all: true }; }
@@ -1203,7 +1349,7 @@ var TCIA = (function () {
     poster: it.poster_path || it.poster || "", rating: it.vote_average || it.rating || 0, desc: it.overview || it.desc || "" }; }
   /** Candidatos para un título: {list: [...], sure: bool}. */
   function directTitle(q, year, retry) {
-    q = aliasOf(q);
+    q = aliasOf(q); q = charOf(q) || q;
     var key = sagaKey(q);
     var words = key.split(" ").filter(function (w) { return w.length > 1 && QSTOP.indexOf(w) < 0 && !NUMW_RE.test(w); });
     if (!words.length) return Promise.resolve({ list: [], sure: false });
@@ -1301,6 +1447,10 @@ var TCIA = (function () {
   /** Respuesta mientras la IA pregunta «¿Se refiere a…?» o pide una pista. Devuelve true si la manejó. */
   function guessReply(text, r) {
     if (!guess) return false;
+    // Pedido nuevo en vez de responder («una comedia de los 80», «algo parecido a Titanic», «la saga de Rocky»): se deja la pregunta
+    if (!r.guess && (r.cine || r.similar || r.weekend || r.desc || r.saga || r.latest || r.topic || r.mood || r.kids || r.cmd === "random" || r.all)) {
+      guess = null; wizardState.title = false; wizardState.q = null; if (step === "done") { step = "kind"; renderChips(); } return false;
+    }
     var t = " " + stripFill(norm(text)).trim() + " ";
     var tn0 = " " + norm(text).trim() + " ", cur = guess.list[guess.i];
     var curW = cur ? sagaKey(cur.title).split(" ").filter(function (w) { return w.length > 3; }) : [];
@@ -1316,13 +1466,19 @@ var TCIA = (function () {
     if (yes && !guess.hint) { openFound(guess.list[guess.i], guess.phrase); return true; }
     if (no && !guess.hint) { var rj = guess.list[guess.i]; if (rj) guess.rejected[rj.type + rj.id] = 1; guess.i++; if (guess.asks >= 3) { askHint(); return true; } askGuess(); return true; }
     var y = text.match(/\b(19[2-9]\d|20[0-4]\d)\b/);
+    // «del 2020 para adelante», «después del 2015», «antes del 2000», «de los 90»
+    var dec = tn0.match(/ (?:los |las )?(?:anos )?(?:19)?([2-9]0) ?s? /), range = null;
+    if (y && / (para adelante|en adelante|para aca|despues|desde|o mas nueva|mas reciente|reciente|nueva|o despues) /.test(tn0)) range = { from: +y[1], to: 2100 };
+    else if (y && / (antes|para atras|o antes|o mas vieja|vieja|antigua) /.test(tn0)) range = { from: 1900, to: +y[1] };
+    else if (!y && dec && / (los|de los|anos) /.test(tn0)) { range = { from: 1900 + +dec[1], to: 1909 + +dec[1] }; }
+    if (range) y = [String(range.from), String(range.from)];
     var tn = " " + norm(text).trim() + " ";
     var hintish = /^ (la|el|una|uno|es la|es el|era la|era el) (de|que|con|donde|del) | (sale|salia|actua|actuaba|protagoniza\w*|dirig\w*) /.test(tn) ||
       (!!r.q && !r.title && !r.mood && !r.topic && !r.kind && !r.saga);       // solo un nombre («Timothée Chalamet»)
     if (guess.hint || y || hintish) {                                             // pista: año o persona («la de 2010», «la de Robert Downey»)
       var hintTxt = (" " + norm(text) + " ").replace(/ (la|el|de|del|que|sale|salia|actua|actuaba|protagoniza|esta|con|es|era|una|un|pelicula|serie|donde|por|favor|porfa|creo|pues|ahi|en) (?=)/g, " ").replace(/ (la|el|de|del|que|sale|salia|actua|actuaba|esta|con|es|era|una|un|pelicula|serie|donde|por|favor|porfa|creo|pues|ahi|en) /g, " ").replace(/ +/g, " ").trim();
       busy = true; botSay(["search"]);
-      hintSearch(guess.phrase, y ? y[1] : "", y ? "" : hintTxt).then(function (list) {
+      hintSearch(guess.phrase, y ? y[1] : "", y ? "" : hintTxt, range).then(function (list) {
         busy = false;
         list = list.filter(function (m) { return !guess.rejected[m.type + m.id]; });
         if (list.length === 1) { openFound(list[0], guess.phrase); return; }
@@ -1331,15 +1487,16 @@ var TCIA = (function () {
       });
       return true;
     }
-    guess = null; return false;                                        // dijo otra cosa: se atiende como pedido nuevo
+    guess = null; if (step === "done") { step = "kind"; renderChips(); } return false;   // dijo otra cosa: se atiende como pedido nuevo (no «no le entendí»)
   }
   /** Con la pista: por año o por persona (sus créditos en TMDB). */
-  function hintSearch(phrase, year, person) {
+  function hintSearch(phrase, year, person, range) {
     var base = aliasOf((partOf(sagaKey(phrase)) || { base: phrase }).base);
+    base = charOf(base) || base;
     var words = sagaKey(base).split(" ").filter(function (w) { return w.length > 1 && QSTOP.indexOf(w) < 0 && !NUMW_RE.test(w); });
     var match = function (it) { var tl = " " + sagaKey(it.title || it.name) + " " + sagaKey(it.original_title || it.original_name) + " "; return words.some(function (w) { return w.length > 2 && tl.indexOf(w) >= 0; }); };
     var job;
-    if (year) job = tmdbBoth(base).then(function (l) { return l.filter(function (it) { return Math.abs(Number(yearOf(it)) - Number(year)) <= 1 && match(it); }); });
+    if (year) job = tmdbBoth(base).then(function (l) { return l.filter(function (it) { var yy = Number(yearOf(it)); return (range ? yy >= range.from && yy <= range.to : Math.abs(yy - Number(year)) <= 1) && match(it); }); });
     else if (person && person.length > 2) job = fetchTMDB("/search/person", "&query=" + encodeURIComponent(person)).then(function (d) {
       var pr = ((d && d.results) || [])[0]; if (!pr) return [];
       return fetchTMDB("/person/" + Number(pr.id) + "/combined_credits", "").then(function (c) {
@@ -1890,8 +2047,75 @@ var TCIA = (function () {
     }).catch(function () { busy = false; botSay(["focus"]); });
   }
   /** «me acuerdo de una película de un hombre de hierro»: busca por lo que recuerda; si hay una clara la abre, si no muestra opciones. */
+  /* 8 dic 2026 · BÚSQUEDA POR TRAMA («la peli de un maje que es narco y mata a todos en Miami» = Scarface). TMDB no busca por
+   * argumento, pero sí por palabras clave: las palabras de la descripción se traducen a palabras clave (inglés) y lugares,
+   * se piden las películas que tengan TODAS (cada grupo acepta sinónimos), de la más votada a la menos; si no hay, se suelta
+   * la última condición. Se amplía con cada prueba real. */
+  var PLOT = [
+    [/ (narco\w*|droga\w*|cocaina|coca|cartel\w*|traficante\w*|capo) /, ["drug lord", "drug cartel", "cocaine", "drug dealer", "drug trafficking"]],
+    [/ (mafia|mafios\w*|gangster\w*|ganster\w*|padrino|pandill\w*|gang|mafiosos) /, ["mafia", "gangster", "organized crime", "gang"]],
+    [/ (tiburon\w*) /, ["shark", "shark attack"]], [/ (zombi\w*|muertos vivientes) /, ["zombie"]], [/ (vampir\w*) /, ["vampire"]],
+    [/ (extraterrestre\w*|alien\w*|marcian\w*|ovni\w*) /, ["alien", "extraterrestrial", "alien invasion"]], [/ (robot\w*|androide\w*) /, ["robot", "android"]],
+    [/ (dinosaurio\w*) /, ["dinosaur"]], [/ (fantasma\w*|espiritu\w*|embrujad\w*|poseid\w*|demonio\w*) /, ["ghost", "haunted house", "demonic possession", "demon"]],
+    [/ (payaso\w*) /, ["clown", "killer clown"]], [/ (boxe\w*|pelea\w* de box) /, ["boxing", "boxer"]], [/ (policia\w*|poli|detective\w*|investigador\w*) /, ["police", "detective", "police officer"]],
+    [/ (espia\w*|agente secreto) /, ["spy", "secret agent", "espionage"]], [/ (atraco\w*|robo\w*|asalt\w* (un|al|a un) banco|ladron\w*) /, ["heist", "bank robbery", "robbery", "thief"]],
+    [/ (carreras?|corredor\w*|autos|carros|coches) /, ["car race", "street racing", "racing"]], [/ (guerra|soldad\w*|militar\w*|ejercito) /, ["war", "soldier", "world war ii"]],
+    [/ (prision|carcel|preso\w*|reo\w*|presidio) /, ["prison", "prison escape"]], [/ (vengan\w*|vengar\w*) /, ["revenge"]],
+    [/ (asesino en serie|asesino serial|psicopata\w*) /, ["serial killer", "psychopath"]], [/ (perro\w*|perrit\w*) /, ["dog"]],
+    [/ (barco\w*|naufragio|hundimiento|crucero) /, ["ship", "shipwreck", "sinking ship"]], [/ (avion\w*) /, ["airplane", "plane crash"]], [/ (isla\w*) /, ["island", "deserted island"]],
+    [/ (espacio|astronauta\w*|nave espacial|planeta\w*) /, ["space", "astronaut", "spacecraft"]], [/ (viaje\w* en el tiempo|viaja en el tiempo|maquina del tiempo) /, ["time travel"]],
+    [/ (superheroe\w*|superpoder\w*|poderes) /, ["superhero", "superpower"]], [/ (bruja\w*|hechicer\w*|magia) /, ["witch", "magic", "witchcraft"]], [/ (dragon\w*) /, ["dragon"]],
+    [/ (escuela|colegio|preparatoria|secundaria|universidad) /, ["high school", "school", "college"]], [/ (boda\w*|casarse|se casa) /, ["wedding"]], [/ (navidad\w*|santa claus) /, ["christmas"]],
+    [/ (hacker\w*|computadora\w*) /, ["hacker", "hacking"]], [/ (terremoto\w*|tsunami|desastre\w*|meteorito|asteroide) /, ["earthquake", "natural disaster", "tsunami", "asteroid"]],
+    [/ (secuestr\w*) /, ["kidnapping"]], [/ (abogad\w*|juicio\w*) /, ["lawyer", "trial"]], [/ (doctor\w*|hospital\w*|medic\w*) /, ["doctor", "hospital"]],
+    [/ (bail\w*|danza) /, ["dance", "dancing"]], [/ (futbol\w*) /, ["soccer", "football (soccer)"]], [/ (pirata\w*) /, ["pirate"]], [/ (vaquer\w*|oeste) /, ["cowboy", "western"]],
+    [/ (samurai\w*|ninja\w*) /, ["samurai", "ninja"]], [/ (lobo\w*|hombre lobo) /, ["werewolf", "wolf"]], [/ (mono\w*|gorila\w*|simio\w*) /, ["ape", "gorilla"]]
+  ];
+  var PLACES = [[/ miami /, "miami, florida"], [/ (nueva york|new york|manhattan) /, "new york city"], [/ (los angeles|hollywood) /, "los angeles, california"], [/ las vegas /, "las vegas"],
+    [/ chicago /, "chicago, illinois"], [/ paris /, "paris, france"], [/ londres /, "london, england"], [/ roma /, "rome, italy"], [/ tokio /, "tokyo, japan"], [/ (mexico|tijuana) /, "mexico"],
+    [/ colombia /, "colombia"], [/ texas /, "texas"], [/ cuba /, "cuba"], [/ (africa) /, "africa"], [/ (egipto) /, "egypt"], [/ (titanic) /, "titanic"]];
+  var KWID = {};
+  function kwId(name) {
+    if (KWID[name] !== undefined) return Promise.resolve(KWID[name]);
+    return fetchTMDB("/search/keyword", "&query=" + encodeURIComponent(name)).then(function (d) {
+      var hit = ((d && d.results) || []).filter(function (k) { return String(k.name).toLowerCase() === name; })[0];
+      KWID[name] = hit ? hit.id : null; return KWID[name];
+    }).catch(function () { return null; });
+  }
+  function plotSearch(desc, tv) {
+    var t = " " + norm(desc) + " ", groups = [];
+    PLOT.forEach(function (p) { if (p[0].test(t)) groups.push(p[1]); });
+    PLACES.forEach(function (p) { if (p[0].test(t)) groups.push([p[1]]); });
+    if (/ (mata\w*|asesin\w*|terror|miedo|malvad\w*) /.test(t)) groups = groups.map(function (g) { return g[0] === "clown" ? ["killer clown", "evil clown"] : g; });
+    if (!groups.length) return Promise.resolve([]);
+    return Promise.all(groups.map(function (g) { return Promise.all(g.map(kwId)).then(function (ids) { return ids.filter(Boolean); }); })).then(function (gids) {
+      gids = gids.filter(function (g) { return g.length; });
+      if (!gids.length) return [];
+      var kind = tv ? "tv" : "movie";
+      function tryN(n) {
+        var kw = gids.slice(0, n).map(function (g) { return g.join("|"); }).join(",");
+        return fetchTMDB("/discover/" + kind, "&with_keywords=" + encodeURIComponent(kw) + "&sort_by=vote_count.desc&vote_count.gte=80&include_adult=false").then(function (d) {
+          var l = ((d && d.results) || []).filter(function (x) { return x.poster_path || x.backdrop_path; }).map(function (x) { x._t = kind; return x; });
+          if (l.length || n <= 1) return l;
+          return tryN(n - 1);
+        });
+      }
+      return tryN(gids.length).then(function (l) { return kidsOk(l).then(function (ok) { if (!ok) return l; var keep = {}; ok.forEach(function (x) { keep[x.id] = 1; }); return l.filter(function (x) { return keep[x.id]; }); }); });
+    }).catch(function () { return []; });
+  }
   function descFlow(dq) {
     busy = true; botSay(["search"]);
+    (dq.plot ? plotSearch(dq.q, dq.tv) : Promise.resolve([])).then(function (pl) {
+      if (!pl.length) return descByTitle(dq);
+      busy = false;
+      if (pl.length === 1 || (pl[0].vote_count || 0) > 3 * (pl[1].vote_count || 0)) return showOne(pl[0], "creoes", (pl[0].title || pl[0].name));
+      botSay(["esalguna"]);
+      var parts = pl.slice(0, 6).map(function (it) { return { id: it.id, type: it._t, title: it.title || it.name, bg: it.backdrop_path || it.poster_path, poster: it.poster_path, year: String(it.release_date || it.first_air_date || "").slice(0, 4), rating: it.vote_average, desc: it.overview }; });
+      afterSpeech(function () { stopHandsFree(); swapping = true; openSaga(L("¿Es alguna de estas?", "Is it one of these?"), parts, false, L("Lo que recordó: «", "What you remembered: “") + dq.q + L("»", "”")); });
+    });
+  }
+  function descByTitle(dq) {
+    busy = true;
     tmdbBoth(dq.q, dq.tv).then(function (list) {
       busy = false;
       var good = list.filter(function (it) { return (it.vote_count || 0) >= 30; });
@@ -2365,7 +2589,7 @@ var TCIA = (function () {
     tapMode = false; srDead = false; guess = null; audioSessionFor(true);
     stopAudio(); busy = false; pendingAmb = null; pendingSaga = false; pendingConfirm = null; pendingSpeech = ""; pendingWaits = 0; window.tcIaKids = false;
     wizardRandom = false;
-    wizardState = { part: null, partBase: null, kids: false, kindSub: null, since: null, until: null, kind: null, mood: null, time: null, who: null, avoid: [], avoidAsked: false, topic: null, q: null, lang: null, year: null, title: false };
+    wizardState = { disc: null, part: null, partBase: null, kids: false, kindSub: null, since: null, until: null, kind: null, mood: null, time: null, who: null, avoid: [], avoidAsked: false, topic: null, q: null, lang: null, year: null, title: false };
     body.innerHTML = frame();
     log = document.getElementById("ia-log");
     step = "kind"; fails = 0;

@@ -35,3 +35,5 @@ No es un servicio de streaming ni de descargas: no aloja películas, no ofrece d
 ## Optional
 
 - [Política de rastreo (robots.txt)](https://tatocine.netlify.app/robots.txt): reglas para rastreadores.
+
+- TatoCine IA (8 dic 2026): descubrimiento — «parecida a X» (similitud por temas), décadas, clásicos, joyas poco conocidas, «antes de dormir», «que me haga pensar», saga para el fin de semana, búsqueda por descripción de la trama y por personajes. Todo en ES5 (funciona en TV y navegadores viejos).

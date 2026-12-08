@@ -219,3 +219,36 @@ const COMP = ["hola vos ponme una de terror", "quiero ver titanic", "algo de ris
 const badInc = INC.filter(t => !IA.incomplete(t)).concat(COMP.filter(t => IA.incomplete(t)));
 console.log("Paciencia al escuchar:", INC.length + COMP.length, "casos ·", badInc.length ? "FALLAN " + badInc.join(" | ") : "ok");
 assert.strictEqual(badInc.length, 0);
+
+// 8 dic 2026 · Descubrimiento (ideas del Cinema Intelligence Engine, en ES5): similares, décadas, clásicos, joyas, corto, pensar, saga de fin de semana
+const CINE = [
+  ["algo parecido a interstellar", r => r.similar === "interstellar"],
+  ["series parecidas a breaking bad", r => r.similar === "breaking bad" && r.kind === "tv"],
+  ["una pelicula como titanic", r => r.similar === "titanic"],
+  ["pon algo parecido a esa por favor", r => !r.similar],
+  ["como se llama la pelicula del barco", r => !r.similar],
+  ["peliculas de terror de los 90", r => r.mood === "horror" && r.since === 1990 && r.until === 1999 && r.time == null],
+  ["una comedia de los 80", r => r.mood === "fun" && r.since === 1980],
+  ["peliculas de los 2000", r => r.since === 2000 && r.until === 2009],
+  ["una de terror del 2010", r => r.year === 2010 && !r.since],
+  ["peliculas antiguas que valgan la pena", r => r.disc === "classic"],
+  ["algo que casi nadie conozca", r => r.disc === "gems"],
+  ["algo corto para antes de dormir", r => r.time === 90 && (r.avoid || []).indexOf("horror") >= 0],
+  ["quiero algo que me haga pensar", r => r.mood === "suspense"],
+  ["peliculas con giros inesperados", r => r.mood === "suspense"],
+  ["una saga para ver el fin de semana", r => r.weekend],
+  ["quiero ver la saga de harry potter", r => r.saga && !r.weekend],
+  ["algo nostalgico", r => r.since === 1980 && r.until === 2005],
+  ["una de 90 minutos", r => r.time === 90 && !r.title],
+  ["quiero ver la lica de un maje que es narco y mata a todos en miami", r => r.desc && r.desc.plot],
+  ["quiero ver las de robert de niro", r => r.saga === "robert de niro"]
+];
+const badCine = CINE.filter(([t, ok]) => !ok(parse(t, "kind")));
+console.log("Descubrimiento:", CINE.length, "casos ·", badCine.length ? "FALLAN " + badCine.map(([t]) => t + " → " + JSON.stringify(parse(t, "kind"))).join(" | ") : "ok");
+assert.strictEqual(badCine.length, 0);
+// 8 dic 2026 (prueba real: «Quién es tu creador» buscaba la película «Pollock: La vida de un creador»)
+["Quién es tu creador", "quien te creo", "quienes te crearon", "quien es tu papa", "quien es el creador de tatocine"].forEach(t => { const r = parse(t, "kind"); assert.ok(r.app && r.app.k === "creator", t + " → " + JSON.stringify(r)); });
+console.log("Creador: 5 casos · ok");
+// 8 dic 2026 (prueba real: «Ya me conoce Tosin» durante una pregunta → «no le entendí»)
+["ya me conoces", "Ya me conoce Tosin", "sabes quien soy", "te acuerdas de mi"].forEach(t => { const r = parse(t, "done"); assert.ok(r.know, t + " → " + JSON.stringify(r)); });
+console.log("Me conoces: 4 casos · ok");

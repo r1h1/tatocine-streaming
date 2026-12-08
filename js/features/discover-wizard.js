@@ -95,6 +95,9 @@ function wizardQuery(kind, page, relax) {
   if (wizardState.since && !wizardState.year) q += (kind === "movie" ? "&primary_release_date.gte=" : "&first_air_date.gte=") + wizardState.since + "-01-01";
   if (wizardState.until && !wizardState.year) q += (kind === "movie" ? "&primary_release_date.lte=" : "&first_air_date.lte=") + wizardState.until + "-12-31";
   if (wizardState.lang && !topic) q = q.replace(/vote_count\.gte=\d+/, "vote_count.gte=" + (kind === "movie" ? 80 : 40));
+  // 8 dic 2026 · Descubrimiento (ideas del «Cinema Intelligence Engine»): joyas poco conocidas, clásicos que valen la pena, lo mejor valorado
+  if (wizardState.disc === "gems") q = q.replace(/sort_by=[^&]+/, "sort_by=vote_average.desc").replace(/vote_count\.gte=\d+/, "vote_count.gte=" + (kind === "movie" ? 300 : 120)) + "&vote_count.lte=" + (kind === "movie" ? 2500 : 1200) + "&vote_average.gte=7.1&" + (kind === "movie" ? "primary_release_date" : "first_air_date") + ".lte=" + (new Date().getFullYear() - 1) + "-12-31";
+  else if (wizardState.disc === "classic" || wizardState.disc === "top") q = q.replace(/sort_by=[^&]+/, "sort_by=vote_average.desc").replace(/vote_count\.gte=\d+/, "vote_count.gte=" + (kind === "movie" ? 1500 : 500)) + "&vote_average.gte=" + (wizardState.disc === "top" ? "7.6" : "7.4");
   if (topic) {
     q += "&with_keywords=" + encodeURIComponent(topic.kw);
     // «algo de naturaleza» sin formato: documentales (y en series, también programas como los de cocina); al relajar, cualquier cosa
@@ -167,6 +170,10 @@ function wizardReason(item, topTaste) {
   else if (wt) parts.push(item.type === "movie"
     ? L("dura menos de " + wt + " min", "runs under " + wt + " min")
     : L("episodios de menos de " + wt + " min", "episodes under " + wt + " min"));
+  if (wizardState.disc === "gems") parts.unshift(L("Joya poco conocida", "Hidden gem"));
+  else if (wizardState.disc === "classic") parts.unshift(L("Clásico que vale la pena", "A classic worth watching"));
+  else if (wizardState.disc === "top") parts.unshift(L("De lo mejor valorado", "Among the best rated"));
+  if (wizardState.since && wizardState.until && wizardState.until - wizardState.since === 9) parts.unshift(L("De los ", "From the ") + (wizardState.since >= 2000 ? wizardState.since : String(wizardState.since).slice(2)) + L("", "s"));
   if (item.rating >= 7.5) parts.push(L("muy bien valorada (", "highly rated (") + Number(item.rating).toFixed(1) + "/10)");
   if ((item.genre_ids || []).some(function (id) { return topTaste.includes(id); })) parts.push(L("coincide con lo que suele ver", "matches what you usually watch"));
   if (wizardState.who === "family") parts.push(L("apta para ver en familia", "suitable for family viewing"));
@@ -224,6 +231,9 @@ function wizardNoCartoons(relax) {
 }
 function wizardRecFits(m, kind, relax) {
   if (wizardState.topic || wizardState.q) return false;              // tema o título concreto: «porque viste X» no viene al caso
+  if (wizardState.disc) return false;                                // joyas / clásicos / lo mejor: solo lo que cumple esos filtros
+  var yy = Number(String(m.year || m.release_date || m.first_air_date || "").slice(0, 4));
+  if ((wizardState.since && !(yy >= wizardState.since)) || (wizardState.until && !(yy && yy <= wizardState.until))) return false;   // «de los 90»
   var g = m.genre_ids || [], mood = relax.noMood ? null : wizardFindMood(), mood2 = relax.noMood || relax.noMood2 ? null : wizardFindMood2();
   var ids = function (o) { return o && o[kind] ? String(o[kind]).split(/[|,]/).map(Number) : []; };
   if (mood && ids(mood).length && !ids(mood).some(function (id) { return g.includes(id); })) return false;
@@ -289,7 +299,8 @@ function wizardCollect(relax, run) {
         if (m.isUpcoming || !m.bg || avoidIds[key] || raw.adult) return;
         // «animación» = caricatura (Pixar, Disney, DreamWorks…); el anime japonés tiene su propia opción (reporte 8 dic 2026)
         if (wizardState.kind === "animation" && raw.original_language === "ja") return;
-        if ((wizardState.topic || wizardState.q) && !/[a-zA-Z\u00c0-\u024f]/.test(m.title || "")) return;   // sin título legible (solo chino, etc.)
+        if ((wizardState.topic || wizardState.q || wizardState.disc) && !/[a-zA-Z\u00c0-\u024f]/.test(m.title || "")) return;
+        if (wizardState.disc && wizardState.kind !== "doc" && (raw.genre_ids || []).indexOf(99) >= 0) return;   // joyas/clásicos: sin documentales (salvo que los pida)   // sin título legible (solo chino, etc.)
         if (res.search) {                                             // resultados por nombre: mismo formato, lo que evitas y familia
           var g = raw.genre_ids || [], fmt = wizardState.kind;
           if (fmt === "doc" && g.indexOf(99) < 0) return;
