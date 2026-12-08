@@ -9,6 +9,9 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
+    "Nuevo: TatoCine IA le saluda según la hora («Buenas noches, señor Stark») y recuerda lo que muestra: «pon la segunda», «¿de qué trata?», «ponla», «algo parecido».",
+    "Recomendaciones en lista compacta (caben más en el celular) y «película de animación» ya solo trae animación.",
+    "Al ver una película, a los 3 segundos sin mover nada se oculta todo (controles, servidores y el mouse), también en pantalla completa.",
     "MovieMaster es ahora OP1 y el primer servidor en todos los dispositivos (evita los avisos de virus del navegador).",
     "Nuevo: «Guardar» una saga completa como lista en Mi cine, «Borrar todo» en General y filtros con vidrio; la IA entiende «qué veo antes de Doomsday» y no corta su voz.",
     "Nuevo: la IA tiene voz de asistente estilo mayordomo (masculina, serena y formal) y las recomendaciones y sagas se ven bien en Mac, celular y TV; «la saga de Doomsday» abre todo Marvel.",
@@ -27,6 +30,9 @@ var TC_RELEASE_NOTES = {
     "Fix: servidor seguro primero en la web y búsqueda a los resultados."
   ],
   en: [
+    "New: TatoCine AI greets you by time of day (“Good evening, Mr. Stark”) and remembers what it showed: “play the second one”, “what's it about?”, “something similar”.",
+    "Recommendations now show as a compact list (more fit on your phone), and “animated movie” only brings animation.",
+    "While watching, after 3 seconds without moving everything hides (controls, servers and the mouse), also in full screen.",
     "MovieMaster is now OP1 and the first server on every device (avoids browser virus warnings).",
     "New: “Save” a whole saga as a list in My cinema; the AI understands “what to watch before Doomsday” and no longer cuts its voice when showing results.",
     "New: the AI now speaks with a butler-style assistant voice (calm, British), and recommendations and sagas look right on Mac, phone and TV; “the Doomsday saga” opens all of Marvel.",

@@ -124,3 +124,42 @@ assert.ok(parse("No sirves para nada", "mood").insult);
 // en «evitar», «sin animación» es algo a evitar, no un formato
 assert.deepStrictEqual(parse("sin animacion", "avoid").avoid, ["animation"]);
 console.log("ok");
+
+// ═══ 8 dic 2026 · Memoria de la conversación, trato, modismos de Chile / Guatemala / Honduras y animación (más de 60 000 frases) ═══
+const ORDS = [["la primera", 0], ["la segunda", 1], ["la tercera", 2], ["la ultima", -1], ["la opcion 2", 1], ["la numero 3", 2], ["el segundo", 1], ["la cuarta", 3], ["el primero", 0], ["la opcion uno", 0], ["la numero dos", 1], ["el 3", 2]];
+["pon", "ponme", "reproduce", "quiero ver", "dale a", "vamos a ver", "poneme", "reproduceme"].forEach(v => ORDS.forEach(([o, i]) =>
+  add([v + " " + o], "done", r => r.ctx && r.ctx.strong && r.ctx.act === "play" && r.ctx.idx === i, "ordinal · ver")));
+["abre", "abreme", "muestrame", "mostrame", "info de", "detalles de"].forEach(v => ORDS.forEach(([o, i]) =>
+  add([v + " " + o], "done", r => r.ctx && r.ctx.strong && r.ctx.act === "open" && r.ctx.idx === i, "ordinal · ficha")));
+["guarda", "guardame", "agrega a mi cine"].forEach(v => ORDS.slice(0, 6).forEach(([o, i]) =>
+  add([v + " " + o], "done", r => r.ctx && r.ctx.act === "save" && r.ctx.idx === i, "ordinal · guardar")));
+const ASKP = { plot: ["de que trata", "de que se trata", "cual es la trama", "dame la sinopsis", "cuentame de que va"], cast: ["quien actua", "quienes salen", "quien es el protagonista", "quienes actuan en ella", "cual es el reparto"],
+  year: ["en que año salio", "de que año es", "cuando se estreno", "cuando salio"], runtime: ["cuanto dura", "que tan larga es", "cuanto tiempo dura"], director: ["quien la dirigio", "quien es el director"],
+  rating: ["vale la pena", "que calificacion tiene", "es buena"], genre: ["de que genero es", "que genero es"], seasons: ["cuantas temporadas tiene", "cuantos capitulos tiene"] };
+Object.keys(ASKP).forEach(k => add(ASKP[k], "done", r => r.ctx && r.ctx.act === "ask" && r.ctx.ask === k, "pregunta " + k));
+Object.keys(ASKP).forEach(k => ORDS.slice(0, 4).forEach(([o, i]) => add([ASKP[k][0] + " " + o], "done", r => r.ctx && r.ctx.strong && r.ctx.ask === k && r.ctx.idx === i, "pregunta + ordinal")));
+add(["ponla", "ponmela", "pongala", "esa misma", "me quedo con esa", "quiero esa", "dale play", "pon esa", "reproducela", "ponla ya"], "done", r => r.ctx && r.ctx.strong && r.ctx.act === "play" && r.ctx.idx === "sel", "deíctico · ver");
+add(["abrela", "abrela por favor"], "done", r => r.ctx && r.ctx.act === "open", "deíctico · ficha");
+add(["guardala", "guardamela", "guardala en mi cine"], "done", r => r.ctx && r.ctx.act === "save", "deíctico · guardar");
+add(["otra", "otras", "dame otras", "ya la vi", "ya vi esa", "ninguna me gusta", "no me gusta esa", "mejor otra", "algo diferente", "muestrame otras"], "done", r => (r.ctx && r.ctx.act === "more") || r.cmd === "more", "otra");
+add(["mas reciente", "algo mas nuevo", "que sean mas recientes", "algo mas actual", "mas nuevas"], "done", r => r.ctx && r.ctx.act === "recent", "más reciente");
+add(["mas corta", "que sea mas corta", "no tan larga", "algo que dure menos", "una mas cortita"], "done", r => (r.ctx && r.ctx.act === "short") || r.cmd === "shorter", "más corta");
+add(["algo parecido", "algo similar", "dame algo parecido", "pon algo parecido a esa", "busca parecidas", "quiero algo como esa", "recomiendame algo similar"], "done", r => r.ctx && r.ctx.act === "similar", "parecidas");
+add(["algo parecido a harry potter", "una pelicula como titanic"], "kind", r => !(r.ctx && r.ctx.act === "similar"), "parecida a un título ≠ contexto");
+add(["la primera de john wick", "quiero ver la segunda de harry potter", "pon la segunda temporada", "ponlo en pantalla completa", "la ultima de spider man"], "kind", r => !(r.ctx && r.ctx.strong), "título con ordinal ≠ contexto");
+add(["llamame señora", "digame señora", "soy mujer", "tratame de señora", "prefiero señora", "call me madam"], "kind", r => r.trato === "sra", "trato señora");
+add(["llamame señor", "digame señor", "soy hombre", "tratame de señor", "prefiero señor", "call me sir"], "kind", r => r.trato === "sr", "trato señor");
+add(["señora", "señor"], "trato", r => !!r.trato, "trato al preguntar");
+add(["recomendame algo", "poneme algo bacan", "elegi vos", "decime que veo", "recomendame una po", "algo chilero", "algo bacan po"], "kind", r => r.all || r.delegate, "modismos · todo");
+add(["mostrame una de terror", "poneme una de miedo cachai", "una de terror al tiro"], "kind", r => r.mood === "horror", "modismos · terror");
+add(["con los cabros chicos", "con los patojos", "con los cipotes", "con mis chamacos", "con los chiquillos"], "who", r => r.who === "family", "modismos · niños");
+add(["con mi polola", "con mi pololo"], "who", r => r.who === "couple", "modismos · pareja");
+add(["vos poneme una pelicula de animacion, elige tu", "una serie animada elige tu"], "kind", r => r.kind === "animation" && !r.q && !r.title, "animación + elige tú ≠ título");
+add(["vos poneme una pelicula de animacion", "una pelicula de animacion", "una peli animada", "una pelicula de caricaturas", "pelicula animada de disney"], "kind", r => r.kind === "animation" && r.kindSub === "movie", "película animada");
+add(["una serie animada", "una serie de caricaturas", "serie de animacion"], "kind", r => r.kind === "animation" && r.kindSub === "tv", "serie animada");
+add(["una pelicula sin animacion", "pelicula de terror nada de caricaturas"], "kind", r => r.kind === "movie", "sin animación");
+const fail2 = [];
+for (const [t, step, check, label] of CASES.slice(-CASES.length)) { const r = parse(t, step); if (!check(r)) fail2.push(label + " · «" + t + "» → " + JSON.stringify(r)); }
+console.log("TatoCine IA (total):", CASES.length, "frases ·", CASES.length - fail2.length, "entendidas");
+if (fail2.length) { const g = {}; fail2.forEach(f => { const k = f.split(" · «")[0]; (g[k] = g[k] || []).push(f); }); Object.keys(g).forEach(k => console.log(g[k].length, g[k][0])); }
+assert.strictEqual(fail2.length, 0, fail2.length + " frases mal entendidas");

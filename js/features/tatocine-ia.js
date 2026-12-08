@@ -75,7 +75,7 @@ var TCIA = (function () {
     all: ["sorprendame", "recomiendeme", "recomiendenos", "que me recomienda", "que me sugiere", "sugierame", "elija por mi", "escoja por mi", "decida por mi", "hagalo usted", "usted hagalo", "busqueme algo", "que deberia ver", "sorprendeme", "sorprendenos", "sorpresa", "al azar", "random", "recomiendame", "recomiendanos", "recomienda", "que me recomiendas", "que recomiendas", "que nos recomiendas", "que me sugieres", "sugiereme", "sugiere",
       "que debo ver", "que deberia ver", "que debería ver", "que veo", "que vemos", "que puedo ver", "que podemos ver", "que miro", "que piensas tu", "que opinas tu", "que me aconsejas", "aconsejame",
       "elige por mi", "elije por mi", "escoge por mi", "decide por mi", "elige por nosotros", "decide por nosotros", "elige todo", "elije todo", "decide todo", "escoge todo", "tu elige todo", "tu decide todo",
-      "dame algo", "dame una", "ponme algo", "pon algo", "ponme una", "algo bueno", "algo chido", "algo padre", "algo interesante", "lo mejor", "lo que tu veas", "lo que tu verias", "lo que te guste",
+      "dame algo", "dame una", "ponme algo", "pon algo", "ponme una", "algo bueno", "algo buena", "una buena", "algo entretenido", "algo entretenida", "algo chido", "algo padre", "algo interesante", "lo mejor", "lo que tu veas", "lo que tu verias", "lo que te guste",
       "no se que ver", "no se que quiero ver", "no se que mirar", "no tengo idea de que ver", "ni idea de que ver", "no se que poner", "no sabemos que ver", "no se me ocurre", "estoy aburrido", "estoy aburrida", "aburrido", "aburrida",
       "basado en mis gustos", "basada en mis gustos", "basado en lo que me gusta", "segun mis gustos", "en base a mis gustos", "con base en mis gustos", "de acuerdo a mis gustos", "mis gustos", "lo que me gusta", "lo que me suele gustar", "lo que yo veo", "segun lo que veo", "segun lo que he visto", "parecido a lo que veo", "como lo que veo", "mi estilo", "a mi gusto",
       "hazlo tu", "tu hazlo", "haz tu", "hazlo", "encargate tu", "te lo dejo a ti", "te lo dejo", "confio en ti", "lo dejo en tus manos", "tu sabes", "tu sabras", "sorprendeme tu", "elige algo", "escoge algo", "busca algo", "buscame algo", "encuentrame algo", "algo para mi", "algo para ver",
@@ -348,6 +348,98 @@ var TCIA = (function () {
     return null;
   }
   // El micrófono de Android a veces repite lo dicho («Phone please Phone please»): se queda una sola vez
+  /* 8 dic 2026 · Cómo se habla en los países que más visitan TatoCine (Chile 39 %, Guatemala 31 %, Honduras 19 %): voseo
+   * («poneme», «recomendame», «mostrame», «decime»), muletillas («po», «cachai», «al tiro», «va pues», «maje») y palabras locales.
+   * Se traducen a la forma neutra que ya entienden las reglas; los títulos no se tocan (solo palabras sueltas completas). */
+  var DIALECT = [
+    [/ recomendame /g, " recomiendame "], [/ recomendanos /g, " recomiendanos "], [/ poneme /g, " ponme "], [/ ponenos /g, " ponnos "], [/ ponele /g, " ponle "],
+    [/ mostrame /g, " muestrame "], [/ mostranos /g, " muestranos "], [/ decime /g, " dime "], [/ contame /g, " cuentame "], [/ elegi /g, " elige "], [/ elegime /g, " eligeme "],
+    [/ busca vos /g, " busca "], [/ pasame vos /g, " pasame "], [/ sabes vos /g, " sabes "], [/ queres /g, " quieres "], [/ podes /g, " puedes "], [/ tenes /g, " tienes "],
+    [/ al tiro /g, " ya "], [/ altiro /g, " ya "], [/ (va pues|vaya pues|dale pues|ya pues) /g, " "], [/ (po|cachai|cachay|weon|wn|hueon|huevon|maje|mae|vos|bro|brother|loco|loca) /g, " "],
+    [/ (cabros chicos|cabritos|chiquillos|patojos|patojas|patojitos|cipotes|cipotas|cipotillos|chamacos|chamaquitos|chiquitines) /g, " ninos "],
+    [/ (mi polola|mi pololo|mi jana|mi jaña|mi cachito|mi media naranja) /g, " mi pareja "], [/ (la mara|los cuates|los muchachos|los broders|los panas|la gallada|los cabros) /g, " amigos "],
+    [/ (bacan|bacanes|chilero|chilera|chileros|chileras|chevere|cheveres|tuanis|macanuda|macanudo|buena onda|filete|cheque) /g, " buena "], [/ (fome|fomes) /g, " aburrida "]
+  ];
+  function dialect(t) { for (var i = 0; i < DIALECT.length; i++) t = t.replace(DIALECT[i][0], DIALECT[i][1]).replace(DIALECT[i][0], DIALECT[i][1]); return t.replace(/\s+/g, " "); }
+  /* 8 dic 2026 · MEMORIA DE LA CONVERSACIÓN (lo que la IA acaba de mostrar): «pon la segunda», «de qué trata la tercera», «ponla»,
+   * «quién actúa», «en qué año salió», «cuánto dura», «otra / ya la vi», «más reciente», «más corta», «algo parecido», «guárdala».
+   * ctxQuery solo ENTIENDE la frase; qué se hace lo decide ctxDo (lista blanca de acciones) y solo si hay algo reciente en memoria.
+   * strong = la frase solo tiene sentido con contexto («pon la segunda»); weak = podría ser una petición nueva («algo más corto»). */
+  var ORDS = { primera: 0, primero: 0, primer: 0, first: 0, segunda: 1, segundo: 1, second: 1, tercera: 2, tercero: 2, tercer: 2, third: 2, cuarta: 3, cuarto: 3, fourth: 3,
+    quinta: 4, quinto: 4, fifth: 4, sexta: 5, sexto: 5, septima: 6, septimo: 6, setima: 6, octava: 7, octavo: 7, novena: 8, noveno: 8, decima: 9, decimo: 9,
+    ultima: -1, ultimo: -1, last: -1, "1": 0, "2": 1, "3": 2, "4": 3, "5": 4, "6": 5, "7": 6, "8": 7, "9": 8, "10": 9,
+    uno: 0, dos: 1, tres: 2, cuatro: 3, cinco: 4, seis: 5, siete: 6, ocho: 7, nueve: 8, diez: 9 };
+  var ORD_TAIL = " pelicula peli pelis serie opcion de la del las los esas estas esa esta ese ahi lista listado que me mostraste mostro salio salieron recomendaste " +
+    "por favor porfa pls please ya gracias jaja ja jeje xd ok okay oye mmm pues bueno este y tambien resultado resultados saga parte one option of them those tu usted nos dijiste pusiste ";
+  var ASKS = [
+    ["cast", / ((quien|quienes) (actua|actuan|sale|salen|trabaja|trabajan|aparece|aparecen|protagoniza|protagonizan|es el protagonista|es la protagonista|la protagoniza|lo protagoniza|esta en ella|estan en ella)|reparto|elenco|que actores|los actores|protagonistas?|who stars|who is in it|the cast) /],
+    ["year", / (de que ano es|que ano es|en que ano|cuando salio|cuando se estreno|cuando la estrenaron|cuando la sacaron|ano de estreno|de cuando es|que tan nueva es|que tan vieja es|what year|when did it come out) /],
+    ["runtime", / (cuanto dura|cuanto tiempo dura|que tan larga es|que tan largo es|cuanto mide|su duracion|cuantas horas dura|how long is it) /],
+    ["seasons", / (cuantas temporadas|cuantos capitulos|cuantos episodios|how many seasons|how many episodes) /],
+    ["director", / (quien (la|lo) dirigio|quien dirigio|quien es el director|quien es la directora|el director|la directora|quien la hizo|who directed) /],
+    ["rating", / (es buena|esta buena|vale la pena|que calificacion|que puntuacion|que nota tiene|como esta calificada|que tan buena es|is it good) /],
+    ["genre", / (de que genero es|que genero es|que tipo de pelicula es|que tipo de serie es|what genre) /],
+    ["plot", / (de que trata|de que se trata|que trata|de que va|sinopsis|la trama|cual es la trama|un resumen|resumen de|cuentame de (ella|esa|esta|la)|cuentame mas|what is it about|whats it about) /]
+  ];
+  var FILLW = " por favor porfa pls please ya gracias jaja ja jeje xd ok okay oye mmm pues bueno este a ver la verdad hola po ";
+  function stripFill(t) {
+    var w = t.trim().split(" ");
+    while (w.length && FILLW.indexOf(" " + w[0] + " ") >= 0) w.shift();
+    while (w.length && FILLW.indexOf(" " + w[w.length - 1] + " ") >= 0) w.pop();
+    return " " + w.join(" ") + " ";
+  }
+  /** «algo parecido a Harry Potter» (un título) ≠ «algo parecido a esa» (lo que se acaba de mostrar). */
+  function similarToTitle(t) {
+    var m = stripFill(t).match(/ (parecid[ao]s?|similar(es)?|como|estilo) (.*)$/); if (!m) return false;
+    var tail = (" " + m[3]).replace(/^ (a |al |de |del )?(la |el |los |las )?/, " ").trim();
+    if (!tail || /^(esa|esta|ese|este|ella|eso|esas|esos|that|it|la (primera|segunda|tercera|ultima)|el (primero|segundo|tercero|ultimo)|pelicula|peli|serie|opcion)\b/.test(tail)) return false;
+    return tail.split(" ").filter(function (x) { return x.length >= 3; }).length >= 1 && !/^(que|para|pero|y)$/.test(tail.split(" ")[0]);
+  }
+  function ctxQuery(t) {
+    var out = null, words = t.trim().split(" "), idx = null, strong = false;
+    // «la segunda», «el tercero», «la opción 2», «número 3», «la última»
+    for (var i = 0; i < words.length && idx == null; i++) {
+      var w = words[i], prev = words[i - 1] || "", prev2 = words[i - 2] || "";
+      if (!(w in ORDS)) continue;
+      var numberWord = /^(uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|[0-9]+)$/.test(w);
+      var okPrev = /^(opcion|numero|n|no)$/.test(prev) || (!numberWord && /^(la|el|lo|the)$/.test(prev)) || (numberWord && /^(la|el)$/.test(prev) && !/^(las|los)$/.test(prev2) && /^(opcion|numero)$/.test(prev2)) ||
+        (numberWord && /^(la|el)$/.test(prev) && /^(pon\w*|reproduc\w*|abr\w*|quiero|dame|ver|guarda\w*|info|a|dale|play|muestra\w*|mostra\w*|de|agrega\w*)$/.test(prev2));
+      if (!okPrev) continue;
+      var rest = words.slice(i + 1).filter(function (x) { return ORD_TAIL.indexOf(" " + x + " ") < 0; });
+      var restTxt = " " + rest.join(" ") + " ";
+      if (rest.length && !ASKS.some(function (a) { return a[1].test(restTxt); }) && !/ (parecid\w*|similar\w*|como esa|guarda\w*|info\w*|detalles?) /.test(restTxt)) continue;   // «la primera de John Wick»: es otra cosa
+      idx = ORDS[w]; strong = true;
+    }
+    if (idx == null && / (ponla|ponlo|ponmela|ponmelo|pongala|pongalo|pongamela|ponganmela|reproducela|reproducelo|reproduzcala|dale play|dale a esa|esa misma|ese mismo|esa esta bien|me quedo con esa|me quedo con ese|quiero esa|quiero ese|quiero ver esa|quiero ver ese|pon esa|pon ese|ponga esa|ponga ese|abrela|abrelo|abrala|guardala|guardalo|guardela|guardamela|play it|play that one) /.test(t)) { idx = "sel"; strong = true; }
+    var act = null, ask = null;
+    for (var a = 0; a < ASKS.length && !ask; a++) if (ASKS[a][1].test(t)) ask = ASKS[a][0];
+    if (ask) act = "ask";
+    else if (/ (parecid[ao]s?|similar|similares|como esa|como esta|como ese|del estilo de esa|del mismo estilo|mas como esa|mas como esta|something similar|similar to that|like that one) /.test(t) && (idx != null || / (algo|una|uno|otra|otras|otro|otros|dame|pon|ponme|busca|quiero|recomiendame) /.test(t)) && !similarToTitle(t)) act = "similar";
+    else if (/ (guarda\w*|agrega\w*|anade\w*|a mi cine|a favoritos|a mi lista|save it) /.test(t) && idx != null) act = "save";
+    else if (/ (abr[ea]\w*|abrime|muestra\w*|mostra\w*|ensena\w*|info|informacion|detalles|ficha|details) /.test(t) && idx != null) act = "open";
+    else if (/ (pon|ponla|ponlo|ponme|ponmela|pongala|pongamos|reproduce\w*|reproduzca\w*|dale|play|arranca|empieza|inicia|quiero ver|veamos|vamos a ver|mira|ver|esa misma|ese mismo|me quedo con|quiero esa|quiero ese) /.test(t) && idx != null) act = "play";
+    else if (/ (otra|otras|otro|otros|otra opcion|otras opciones|ya la vi|ya las vi|ya vi esa|ya vi esas|ya lo vi|ya la he visto|ya las he visto|no me gusta esa|no me gustan esas|no me gusta ninguna|ninguna me gusta|mejor otra|mejor otras|algo diferente|algo distinto|diferentes|distintas|cambialas|show me others) /.test(t) && !/ (otra vez|de nuevo) /.test(t)) act = "more";
+    else if (/ (mas reciente|mas recientes|mas nueva|mas nuevas|mas nuevo|mas nuevos|mas actual|mas actuales|de estreno|mas moderna|mas modernas|recientes|newer|more recent) /.test(t)) act = "recent";
+    else if (/ (mas corta|mas cortas|mas corto|mas cortos|no tan larga|no tan largas|no tan largo|menos larga|menos largas|que dure menos|dure menos|cortita|cortitas|shorter) /.test(t)) act = "short";
+    else if (/ (mas vieja|mas viejas|mas antigua|mas antiguas|mas clasica|clasicas|de antes|de los 80|de los 90|older|classic) /.test(t)) act = "old";
+    else if (idx != null) act = "open";
+    if (!act) return null;
+    out = { act: act, strong: strong };
+    if (idx != null) out.idx = idx;
+    if (ask) out.ask = ask;
+    return out;
+  }
+  /** «llámame señora», «soy mujer», «dígame señor»: cómo prefiere que le llame la IA (se guarda en el perfil). */
+  function tratoQuery(t, bare) {
+    if (/ (llamame|llameme|dime|digame|tratame|trateme|dirigete a mi como|prefiero|soy|me dices|me dice|me llamas|me llama|decime|call me|i am|im) (de |como )?(una |un )?(senora|senorita|dama|mujer|chica|muchacha|ma am|madam|mrs|miss|ms|woman) /.test(t)) return "sra";
+    if (/ (llamame|llameme|dime|digame|tratame|trateme|dirigete a mi como|prefiero|soy|me dices|me dice|me llamas|me llama|decime|call me|i am|im) (de |como )?(un |una )?(senor|caballero|hombre|chico|muchacho|sir|mister|mr|man) /.test(t)) return "sr";
+    if (bare) {
+      t = stripFill(t);
+      if (/^ (la |el )?(senora|senorita|dama|mujer|sra|madam|ma am|mrs|ms|miss|femenino)( por favor| porfa| gracias)? $/.test(t)) return "sra";
+      if (/^ (el |la )?(senor|caballero|hombre|sr|sir|mister|mr|masculino)( por favor| porfa| gracias)? $/.test(t)) return "sr";
+    }
+    return null;
+  }
   function dedupe(txt) {
     var w = txt.trim().split(/\s+/);
     for (var k = Math.floor(w.length / 2); k >= 1; k--) {
@@ -359,7 +451,8 @@ var TCIA = (function () {
     return txt.trim();
   }
   function parse(text, step) {
-    var t = norm(text), out = {};
+    var t = dialect(norm(text)), out = {};
+    if (t === " ") t = norm(text);
     var c = pickMap(t, KW.cmd);
     if (c === "restart" || c === "random" || c === "shorter") out.cmd = c;
     else if (c === "more" && step === "done") out.cmd = c;
@@ -394,6 +487,13 @@ var TCIA = (function () {
         var hit = has(t2, KIND[ks[kk]]);
         if (hit) { var wi = words.indexOf(hit.split(" ")[0]); if (!(wi >= 0 && negated[wi])) kd = ks[kk]; }
       }
+      // «poneme una película de animación» / «una serie animada»: es ANIMACIÓN (caricatura) y además solo películas o solo series.
+      // Antes ganaba «película» y salían Parásitos o Tiempos violentos (reporte 8 dic 2026).
+      if ((kd === "movie" || kd === "tv") && !(out.avoid && out.avoid.indexOf("animation") >= 0)) {
+        var anHit = has(t2, KIND.animation), anI = anHit ? words.indexOf(anHit.split(" ")[0]) : -1;
+        if (anHit && !(anI >= 0 && negated[anI]) && !/ (sin|nada de|no quiero|que no sea|que no sean|menos) (\w+ )?(animacion|animad\w*|caricatura\w*|dibujos) /.test(t2)) { out.kindSub = kd; kd = "animation"; }
+        else if (has(t2, KIND.anime)) { out.kindSub = kd; kd = "anime"; }
+      }
       if (kd === "animation" && (has(t2, KIND.anime) || / japones /.test(t2))) kd = "anime";
       if (kd) { out.kind = kd; if (out.avoid) { out.avoid = out.avoid.filter(function (a) { return !(a === "animation" && (kd === "anime" || kd === "animation")); }); if (!out.avoid.length) delete out.avoid; } }
     }
@@ -412,6 +512,8 @@ var TCIA = (function () {
     if (tq && (/ (se llama|se llamaba|llamad[oa]|titulad[oa]|called|titled) /.test(t2) || out.year || (!out.mood && !tp))) { out.q = tq; out.title = true; delete out.topic; delete out.mood; delete out.mood2; }
     else if (!out.mood && !tp && !out.lang && step !== "done") { var fq = freeQuery(t2, words); if (fq) out.q = fq; }
     var jv = jarvisQuery(t2);
+    var cx0 = ctxQuery(t2); if (cx0 && cx0.strong && !(jv && cx0.idx === "sel")) { out.ctx = cx0; return out; }   // «ponlo en pantalla completa» es una orden de la app
+    var tr0 = tratoQuery(t, step === "trato"); if (tr0) return { trato: tr0 };
     if (jv) { if (jv.act === "nav") return { nav: jv.view }; return { jarvis: jv }; }
     var nv = navQuery(t2);
     if (nv) { out = { nav: nv }; return out; }
@@ -444,6 +546,17 @@ var TCIA = (function () {
       if (bare.length >= 1 && bare.length <= 6 && bare.join("").length >= 4 && tw.length <= 8) { out.q = tw.join(" "); out.title = true; delete out.greet; delete out.laugh; delete out.thanks; }
     }
     // «elige» / «decide» sueltos pueden venir dentro de «elige por mí» (eso ya es todo) o de «quiero una comedia, elige tú la duración»
+    // «poneme una película de animación, elige tú»: «animación elige tú» NO es un título (reporte 8 dic 2026)
+    if (out.q && out.kind) {
+      var qw = (" " + out.q + " ").replace(/ (elige|elije|elegi|escoge|decide|elija|escoja|decida)( tu| usted| vos)? | (tu|usted) (elige|elije|escoge|decide|elija) | por favor | porfa | lo que sea | cualquiera /g, " ").trim().split(" ").filter(function (x) {
+        if (!x) return false;
+        for (var kk2 in KIND) if (KIND[kk2].indexOf(x) >= 0) return false;
+        return !/^(de|del|la|el|una|un|uno|algo|y|o|ver|quiero|ponme|pon|buena|bueno|nueva|nuevas)$/.test(x);
+      });
+      if (!qw.length) { delete out.q; delete out.title; if (/ (elige|elije|elegi|escoge|decide|elija|escoja|decida) /.test(t2)) out.all = true; }
+    }
+    var cx = ctxQuery(t2); if (cx) out.ctx = cx;
+    var tr = tratoQuery(t, step === "trato"); if (tr) out.trato = tr;
     return out;
   }
 
@@ -496,11 +609,31 @@ var TCIA = (function () {
     serie: { es: "Claro que sí, aquí tiene la serie completa.", en: "Sure, here's the whole series.", clip: "seriecompleta" },
     noadult: { es: "Claro, nada de contenido para adultos.", en: "Sure, no adult content.", clip: "noadulto" },
     thanks: { es: "Con mucho gusto, que lo disfrute.", en: "You're welcome! Enjoy.", clip: "denada" },
-    empty: { es: "No encontré nada con eso. ¿Probamos con otra cosa?", en: "Hmm, I found nothing with that. Shall we try something else?", clip: "nada2" }
+    empty: { es: "No encontré nada con eso. ¿Probamos con otra cosa?", en: "Hmm, I found nothing with that. Shall we try something else?", clip: "nada2" },
+    // 8 dic 2026 · saludo según la hora y el trato que eligió el perfil (no se adivina por el nombre: se pregunta una vez)
+    gm_sr_dia: { es: "Buenos días, señor Stark. ¿En qué le puedo ayudar hoy?", en: "Good morning, Mr. Stark. How can I help you today?", clip: "gm-sr-dia" },
+    gm_sr_tarde: { es: "Buenas tardes, señor Stark. ¿En qué le puedo ayudar hoy?", en: "Good afternoon, Mr. Stark. How can I help you today?", clip: "gm-sr-tarde" },
+    gm_sr_noche: { es: "Buenas noches, señor Stark. ¿En qué le puedo ayudar hoy?", en: "Good evening, Mr. Stark. How can I help you today?", clip: "gm-sr-noche" },
+    gm_sra_dia: { es: "Buenos días, señora Stark. ¿En qué le puedo ayudar hoy?", en: "Good morning, Mrs. Stark. How can I help you today?", clip: "gm-sra-dia" },
+    gm_sra_tarde: { es: "Buenas tardes, señora Stark. ¿En qué le puedo ayudar hoy?", en: "Good afternoon, Mrs. Stark. How can I help you today?", clip: "gm-sra-tarde" },
+    gm_sra_noche: { es: "Buenas noches, señora Stark. ¿En qué le puedo ayudar hoy?", en: "Good evening, Mrs. Stark. How can I help you today?", clip: "gm-sra-noche" },
+    trato: { es: "Antes de empezar, ¿prefiere que le llame señor o señora?", en: "Before we start, would you like me to call you sir or madam?", clip: "trato" },
+    tratook_sr: { es: "Entendido, señor. ¿En qué le puedo ayudar?", en: "Understood, sir. How can I help?", clip: "tratook-sr" },
+    tratook_sra: { es: "Entendido, señora. ¿En qué le puedo ayudar?", en: "Understood, madam. How can I help?", clip: "tratook-sra" },
+    noctx: { es: "Primero pídame algo y luego me dice cuál quiere.", en: "First ask me for something, then tell me which one you want.", clip: "noctx" },
+    info: { es: "Esto es lo que sé de ella.", en: "Here's what I know about it.", clip: "info" },
+    pongo: { es: "Claro, ya se la pongo.", en: "Sure, putting it on now.", clip: "pongo" },
+    parecidas: { es: "Claro, aquí tiene algunas parecidas.", en: "Sure, here are some similar ones.", clip: "parecidas" },
+    recientes: { es: "Claro, le busco opciones más recientes.", en: "Sure, looking for newer options.", clip: "recientes" },
+    cortas: { es: "Claro, le busco opciones más cortas.", en: "Sure, looking for shorter options.", clip: "cortas" },
+    antiguas: { es: "Claro, le busco clásicos.", en: "Sure, looking for classics.", clip: "antiguas" },
+    guardada: { es: "Listo, la guardé en Mi cine.", en: "Done, I saved it in My cinema.", clip: "guardada" },
+    yaguardada: { es: "Esa ya está en Mi cine.", en: "That one is already in My cinema.", clip: "yaguardada" },
+    nohay: { es: "Esa opción no está en la lista. Dígame otro número.", en: "That option isn't on the list. Tell me another number.", clip: "nohay" }
   };
   var audio = null, speakTimer = 0, playToken = 0, clipURL = {}, sayWords = [], lastSpoke = 0, innerPause = false;
   // Sube este número cada vez que se regeneran las voces: los .mp3 se guardan en caché hasta un año (la app de Mac seguía con la voz vieja)
-  var CLIP_V = "11";
+  var CLIP_V = "12";
   function iaLang() { return typeof UI_LANG !== "undefined" && UI_LANG === "en" ? "en" : "es"; }
   /** 7 dic 2026 · Las frases se descargan al abrir: entre una y otra no hay espera (se sentía «pausada» y robótica). */
   function preloadClips() {
@@ -618,7 +751,9 @@ var TCIA = (function () {
     var box = document.getElementById("ia-chips"); if (!box) return;
     var kids = kidsContext(), h = "";
     var pickMe = chip(L("Elija usted", "You choose"), step + ":any");
-    if (pendingAmb) {
+    if (step === "trato") {
+      h += chip(L("Señor", "Sir"), "trato:sr") + chip(L("Señora", "Madam"), "trato:sra");
+    } else if (pendingAmb) {
       h += chip(L("Abrir la sección", "Open the section"), "amb:open") + chip(pendingAmb === "anime" ? L("Recomiéndeme uno", "Recommend one") : L("Recomiéndeme una", "Recommend one"), "amb:rec") + chip(L("Una en específico", "A specific one"), "amb:name");
     } else if (step === "kind") {
       [["movie", "Película", "Movie"], ["tv", "Serie", "Series"], ["doc", "Documental", "Documentary"], ["anime", "Anime", "Anime"]].concat(kids ? [] : [["animation", "Animación", "Animation"]]).forEach(function (k) { h += chip(L(k[1], k[2]), "kind:" + k[0]); });
@@ -658,7 +793,7 @@ var TCIA = (function () {
   /** Aplica lo entendido. Devuelve true si entendió algo útil. */
   function apply(r) {
     var kids = kidsContext(), got = false;
-    if (r.kind) { wizardState.kind = r.kind; got = true; if (r.kind === "anime" || r.kind === "animation") wizardState.avoid = (wizardState.avoid || []).filter(function (a) { return a !== "animation"; }); }
+    if (r.kind) { wizardState.kind = r.kind; wizardState.kindSub = r.kindSub || null; got = true; if (r.kind === "anime" || r.kind === "animation") wizardState.avoid = (wizardState.avoid || []).filter(function (a) { return a !== "animation"; }); }
     if (r.mood === "any") { wizardState.mood = "any"; wizardState.mood2 = null; got = true; }
     else if (r.mood && kids && WIZARD_OPTIONS.kidMoods.indexOf(r.mood) < 0) { r.kidBlocked = true; }   // perfil Niño: terror, suspenso, romance… nunca
     else if (r.mood && (!kids || WIZARD_OPTIONS.kidMoods.indexOf(r.mood) >= 0)) {
@@ -723,6 +858,18 @@ var TCIA = (function () {
     var r = fromChip || parse(text, step);
     // «ciérrate», «cállate», «ya no quiero hablar contigo»: se despide corto y se cierra (prueba real 7 dic 2026)
     if (r.close && !r.q && !r.topic && !r.kind && !r.mood && !(r.avoid && r.avoid.length)) { stopHandsFree(); botSay([/ (call\w*|silencio|no hables?|dejes? de hablar|deje de hablar|shut up|be quiet|be silent) /.test(norm(text)) ? "perdoncallo" : "bye"]); afterSpeech(function () { stopAudio(); closeWizard(); }); return; }
+    // Trato: «Señor» / «Señora» (la primera vez) o «llámame señora» en cualquier momento
+    if (r.trato) {
+      setTrato(r.trato); pendingAmb = null;
+      if (step === "trato") { step = "kind"; renderChips(); botSay([greetKey()]); }
+      else { renderChips(); botSay(["tratook_" + r.trato]); }
+      focusFirst(); return;
+    }
+    if (step === "trato") { step = "kind"; renderChips(); }                  // no contestó: se sigue sin guardar nada (se pregunta la próxima vez)
+    // Memoria de la conversación: «pon la segunda», «¿de qué trata?», «ponla», «otra», «más reciente», «algo parecido»
+    if (r.ctx && !pendingAmb && !pendingSaga && (r.ctx.strong || ((step === "kind" || step === "done") && !r.kind && !r.mood && !r.topic && !r.saga && !r.latest && !r.desc))) {
+      ctxDo(r.ctx); return;
+    }
     if (r.jarvis) { pendingAmb = null; pendingSaga = false; jarvisDo(r.jarvis); return; }
     if (r.nav) { pendingAmb = null; navTo(r.nav); return; }
     if (pendingAmb) {
@@ -1005,7 +1152,121 @@ var TCIA = (function () {
     return all || Math.max(sagaSim(q, it.title || it.name), sagaSim(q, it.original_title || it.original_name)) >= 0.75;
   }
   function kidsOk(list) { return kidsContext() ? kidsFilterSearch(list.map(function (x) { return x._t === "tv" ? mapTvResult(x) : mapMovieResult(x); }), list.length) : Promise.resolve(null); }
+  /* ── Memoria de la conversación (solo en esta sesión; caduca a los 20 min) y ejecutor con LISTA BLANCA de acciones:
+   * play (openPlayer / openDetails en series) · open (openDetails) · save (solo agrega a Mi cine, nunca quita) · ask (datos de TMDB) ·
+   * more · recent · short · old (afinan la misma búsqueda) · similar (recomendaciones de TMDB de esa misma). Nada se ejecuta desde el texto. */
+  var CTX = { items: [], sel: null, at: 0, src: "" };
+  var CTX_TTL = 20 * 60 * 1000;
+  function remember(items, src, sel) {
+    CTX.items = (items || []).filter(function (m) { return m && m.id && !m.soon; }).slice(0, 50).map(function (m) { return { id: m.id, type: m.type || m._t || "movie", title: m.title || m.name || "", bg: m.bg || m.backdrop_path || m.poster_path || "", rating: m.rating || m.vote_average || 0, year: m.year || String(m.release_date || m.first_air_date || "").slice(0, 4) }; });
+    CTX.sel = sel ? CTX.items.filter(function (m) { return m.id === sel.id; })[0] || null : (CTX.items.length === 1 ? CTX.items[0] : null);
+    CTX.src = src || ""; CTX.at = Date.now();
+  }
+  function ctxAlive() { return CTX.items.length > 0 && Date.now() - CTX.at < CTX_TTL; }
+  function ctxPick(idx) {
+    if (idx === "sel" || idx == null) return CTX.sel || (CTX.items.length === 1 || idx == null ? CTX.items[0] : null);
+    if (idx === -1) return CTX.items[CTX.items.length - 1];
+    return CTX.items[idx] || null;
+  }
+  function fmtRuntime(min) { if (!min) return ""; var h = Math.floor(min / 60), m = min % 60; return (h ? h + " h " : "") + (m ? m + " min" : ""); }
+  function askInfo(m, ask) {
+    busy = true;
+    var base = "/" + (m.type === "tv" ? "tv" : "movie") + "/" + Number(m.id);
+    Promise.all([fetchTMDB(base, ""), fetchTMDB(base + "/credits", "").catch(function () { return null; })]).then(function (r) {
+      busy = false;
+      var d = r[0] || {}, c = r[1] || {}, lines = [], title = d.title || d.name || m.title;
+      var year = String(d.release_date || d.first_air_date || m.year || "").slice(0, 4);
+      var cast = (c.cast || []).slice(0, 5).map(function (x) { return x.name; }).join(", ");
+      var dirs = (c.crew || []).filter(function (x) { return x.job === "Director"; }).map(function (x) { return x.name; });
+      if (!dirs.length && d.created_by) dirs = d.created_by.map(function (x) { return x.name; });
+      var rt = d.runtime || (d.episode_run_time && d.episode_run_time[0]) || 0;
+      var genres = (d.genres || []).map(function (g) { return g.name; }).join(", ");
+      var head = "<strong>" + escapeHTML(title) + "</strong>" + (year ? " · " + year : "");
+      if (ask === "cast") lines.push(cast ? L("Actúan: ", "Starring: ") + cast + "." : L("No tengo el reparto de esta.", "I don't have the cast for this one."));
+      else if (ask === "year") lines.push(year ? L("Se estrenó en ", "It came out in ") + year + "." : L("No tengo la fecha de estreno.", "I don't have the release date."));
+      else if (ask === "runtime") lines.push(rt ? L("Dura ", "It runs ") + fmtRuntime(rt) + (m.type === "tv" ? L(" por capítulo", " per episode") : "") + "." : L("No tengo la duración.", "I don't have the runtime."));
+      else if (ask === "seasons") lines.push(d.number_of_seasons ? d.number_of_seasons + L(" temporadas · ", " seasons · ") + (d.number_of_episodes || "?") + L(" capítulos.", " episodes.") : L("Es una película, no tiene temporadas.", "It's a movie, it has no seasons."));
+      else if (ask === "director") lines.push(dirs.length ? (m.type === "tv" ? L("Creada por ", "Created by ") : L("Dirigida por ", "Directed by ")) + dirs.slice(0, 2).join(", ") + "." : L("No tengo ese dato.", "I don't have that info."));
+      else if (ask === "rating") lines.push(d.vote_average ? L("Tiene ", "It has ") + Number(d.vote_average).toFixed(1) + L(" de 10 con ", "/10 from ") + (d.vote_count || 0) + L(" votos.", " votes.") : L("Todavía no tiene calificación.", "It has no rating yet."));
+      else if (ask === "genre") lines.push(genres ? L("Género: ", "Genre: ") + genres + "." : L("No tengo el género.", "I don't have the genre."));
+      else {
+        lines.push(d.overview ? String(d.overview).slice(0, 420) + (String(d.overview).length > 420 ? "…" : "") : L("No tengo la sinopsis de esta.", "I don't have a synopsis for this one."));
+        if (cast) lines.push(L("Actúan: ", "Starring: ") + cast + ".");
+        if (rt) lines.push(L("Duración: ", "Runtime: ") + fmtRuntime(rt) + ".");
+      }
+      bubble("bot", head + "<br>" + lines.map(escapeHTML).join("<br>"));
+      CTX.sel = m; CTX.at = Date.now();
+      play([SAY.info.clip]);
+      renderCtxChips(m);
+    }).catch(function () { busy = false; botSay(["focus"]); });
+  }
+  /** Botones rápidos con la que se está hablando: «Ponla», «Más info», «Parecidas». */
+  function renderCtxChips(m) {
+    var box = document.getElementById("ia-chips"); if (!box || !m) return;
+    box.innerHTML = chip(L("Ponla", "Play it"), "ctx:play") + chip(L("Ver ficha", "Open details"), "ctx:open") + chip(L("Parecidas", "Similar"), "ctx:similar") + chip(L("Guardar", "Save"), "ctx:save") +
+      '<span class="ia-quick-break"></span>' + chip(L("Empezar de nuevo", "Start over"), "cmd:restart");
+  }
+  function similarFlow(m) {
+    busy = true; botSay(["search"]);
+    var base = "/" + (m.type === "tv" ? "tv" : "movie") + "/" + Number(m.id);
+    fetchTMDB(base + "/recommendations", "&page=1").then(function (d) {
+      var raw = ((d && d.results) || []).filter(function (x) { return !x.adult && x.id !== Number(m.id) && (x.backdrop_path || x.poster_path) && (x.vote_count || 0) >= 20; });
+      raw.forEach(function (x) { x._t = x.media_type === "tv" || (m.type === "tv" && !x.title) ? "tv" : "movie"; });
+      var list = raw.map(function (x) { return { id: x.id, type: x._t, title: x.title || x.name, bg: x.backdrop_path || x.poster_path, rating: x.vote_average, year: String(x.release_date || x.first_air_date || "").slice(0, 4), genre_ids: x.genre_ids || [] }; });
+      return kidsOk(raw).then(function (ok) {
+        busy = false;
+        if (ok) { var keep = {}; ok.forEach(function (x) { keep[x.id] = 1; }); list = list.filter(function (x) { return keep[x.id]; }); }
+        if (!list.length) { botSay(["empty"]); return; }
+        wizardPool = list; wizardShown = {};
+        var picks = wizardPickThree();
+        botSay(["parecidas"]);
+        afterSpeech(function () { stopHandsFree(); closeWizard(); openRecs(picks, L("Parecidas a «", "Similar to “") + m.title + L("».", "”."), true); });
+      });
+    }).catch(function () { busy = false; botSay(["focus"]); });
+  }
+  function ctxDo(cx) {
+    var m = ctxPick(cx.idx);
+    var needItem = cx.act === "play" || cx.act === "open" || cx.act === "save" || cx.act === "ask" || cx.act === "similar";
+    if (needItem && !m) { botSay([cx.idx != null && cx.idx !== "sel" && ctxAlive() ? "nohay" : "noctx"]); focusFirst(); return; }
+    if (m) { CTX.sel = m; CTX.at = Date.now(); }
+    if (cx.act === "play") {
+      botSay([m.type === "tv" ? "abro" : "pongo"]);
+      afterSpeech(function () { stopHandsFree(); stopAudio(); closeWizard(); closeRecs(); if (m.type === "tv") openDetails(m.id, "tv"); else openPlayer(m.id, "movie", m.title, null, null, m.bg); });
+    } else if (cx.act === "open") {
+      botSay(["abro"]);
+      afterSpeech(function () { stopHandsFree(); stopAudio(); closeWizard(); closeRecs(); openDetails(m.id, m.type); });
+    } else if (cx.act === "save") {
+      var saved = typeof isSaved === "function" && isSaved(m);
+      if (saved) { botSay(["yaguardada"]); renderCtxChips(m); return; }
+      toggleFavoriteMedia({ id: m.id, type: m.type, title: m.title, bg: m.bg, rating: m.rating, year: m.year }, function () { if (document.getElementById("tc-iarec-overlay")) paintRecs(recPicks); });
+      botSay(["guardada"]); renderCtxChips(m);
+    } else if (cx.act === "ask") { askInfo(m, cx.ask); }
+    else if (cx.act === "similar") { similarFlow(m); }
+    else if (cx.act === "more") {
+      if (CTX.src === "recs" && wizardPool.length) { botSay(["more"]); var pk = wizardPickThree(); afterSpeech(function () { stopHandsFree(); closeWizard(); openRecs(pk, ""); }); }
+      else if (hasSearch()) { botSay(["search"]); search(); }
+      else { botSay(["noctx"]); focusFirst(); }
+    } else if (cx.act === "recent" || cx.act === "old" || cx.act === "short") {
+      if (!hasSearch() && !CTX.sel) { botSay(["noctx"]); focusFirst(); return; }
+      if (!hasSearch() && CTX.sel) { similarFlow(CTX.sel); return; }
+      var y = new Date().getFullYear();
+      if (cx.act === "recent") { wizardState.year = null; wizardState.since = y - 3; wizardState.until = null; }
+      else if (cx.act === "old") { wizardState.year = null; wizardState.since = null; wizardState.until = 2005; }
+      else { var tt = typeof wizardState.time === "number" ? wizardState.time : 120; wizardState.time = Math.max(30, tt - 30); }
+      botSay([cx.act === "recent" ? "recientes" : cx.act === "old" ? "antiguas" : "cortas"]); step = "done"; search();
+    }
+  }
+  function hasSearch() { return !!(wizardState && (wizardState.kind || wizardState.mood || wizardState.topic || wizardState.q || wizardState.time || wizardState.who)); }
+
+  /* ── Trato y saludo: «Buenos días / Buenas tardes / Buenas noches, señor o señora Stark». El perfil no guarda género y no se adivina
+   * por el nombre: la primera vez se pregunta (botones Señor / Señora) y queda guardado en ese perfil; «llámame señora» lo cambia. */
+  var TRATO_KEY = "tatoIaTrato";
+  function trato() { try { var v = localStorage.getItem(profileStorageKey(TRATO_KEY)); return v === "sr" || v === "sra" ? v : ""; } catch (e) { return ""; } }
+  function setTrato(v) { try { safeStorageSet(profileStorageKey(TRATO_KEY), v); } catch (e) { } }
+  function partOfDay(h) { return h >= 5 && h < 12 ? "dia" : h >= 12 && h < 19 ? "tarde" : "noche"; }
+  function greetKey() { return "gm_" + (trato() || "sr") + "_" + partOfDay(new Date().getHours()); }
   function showOne(it, clip, note) {
+    remember([it], "one", it);
     if (note) bubble("bot", escapeHTML(note));
     botSay([clip]);
     afterSpeech(function () { stopHandsFree(); stopAudio(); closeWizard(); if (typeof openDetails === "function") openDetails(it.id, it._t); });
@@ -1052,7 +1313,7 @@ var TCIA = (function () {
     var more = o.querySelector('[data-iarec="more"]'); more.style.display = "none";
     var sv = o.querySelector('[data-iarec="save"]'); sagaToSave = subText ? null : { name: name, parts: parts };
     sv.style.display = sagaToSave ? "" : "none"; sv.disabled = false; sv.classList.remove("saved"); sv.innerHTML = SAVE_ICO + "<span>" + L("Guardar", "Save") + "</span>";
-    recPicks = parts;
+    recPicks = parts; remember(parts, "saga");
     o.querySelector("#tc-iarec-body").innerHTML = '<ol class="iar-grid iar-list">' + parts.map(function (m, i) { return iarCard(m, i, true); }).join("") + "</ol>";
     o.classList.add("iasaga");
     openOverlay("tc-iarec-overlay");
@@ -1161,14 +1422,24 @@ var TCIA = (function () {
       "</div></" + tag + ">";
   }
   function paintRecs(picks) {
-    recPicks = picks;
+    recPicks = picks; remember(picks, "recs", CTX.sel);
     var body = document.getElementById("tc-iarec-body"); if (!body) return;
     body.innerHTML = '<div class="iar-grid iar-recs">' + picks.map(function (m, i) { return iarCard(m, i, false); }).join("") + "</div>";
   }
-  function openRecs(picks, note) {
+  /** En lista caben más: 6 opciones en vez de 3 (sin repetir). */
+  function fillSix(picks) {
+    picks = (picks || []).slice();
+    if (picks.length >= 6 || !wizardPool.length) return picks;
+    var have = {}; picks.forEach(function (m) { have[m.type + ":" + m.id] = 1; });
+    for (var n = 0; n < 2 && picks.length < 6; n++) wizardPickThree().forEach(function (m) { var k = m.type + ":" + m.id; if (!have[k] && picks.length < 6) { have[k] = 1; picks.push(m); } });
+    return picks;
+  }
+  function openRecs(picks, note, noSum) {
+    picks = fillSix(picks);
     var o = recOverlay();
     o.querySelector("#tc-iarec-title").textContent = L("Recomendaciones", "Recommendations");
-    o.querySelector("#tc-iarec-sub").textContent = (note ? note + " " : "") + "TatoCine IA · " + summary();
+    var sm = noSum ? "" : summary();
+    o.querySelector("#tc-iarec-sub").textContent = (note ? note + " " : "") + (note && !sm ? "" : "TatoCine IA" + (sm ? " · " + sm : ""));
     o.querySelector('[data-iarec="back"]').textContent = L("Volver a preguntar", "Ask again");
     o.querySelector('[data-iarec="more"]').textContent = L("Ver otras", "See others");
     o.querySelector('[data-iarec="more"]').style.display = ""; o.classList.remove("iasaga");
@@ -1180,7 +1451,7 @@ var TCIA = (function () {
   }
   function moreRecs() {
     if (!wizardPool.some(function (x) { return !wizardShown[x.type + ":" + x.id]; })) wizardShown = {};
-    var picks = wizardPickThree();
+    var picks = fillSix(wizardPickThree());
     if (picks.length) { paintRecs(picks); play(["otra"]); }
   }
   function closeRecs() { stopAudio(); var o = document.getElementById("tc-iarec-overlay"); if (o && o.classList.contains("open")) closeOverlay("tc-iarec-overlay"); }
@@ -1384,13 +1655,13 @@ var TCIA = (function () {
     var ttl = document.getElementById("tc-wizard-title"); if (ttl) ttl.textContent = L("Habla con la IA", "Talk to the AI");
     stopAudio(); busy = false; pendingAmb = null; pendingSaga = false;
     wizardRandom = false;
-    wizardState = { kind: null, mood: null, time: null, who: null, avoid: [], avoidAsked: false, topic: null, q: null, lang: null, year: null, title: false };
+    wizardState = { kindSub: null, since: null, until: null, kind: null, mood: null, time: null, who: null, avoid: [], avoidAsked: false, topic: null, q: null, lang: null, year: null, title: false };
     body.innerHTML = frame();
     log = document.getElementById("ia-log");
     step = "kind"; fails = 0;
     preloadClips(); hookNative();
-    renderChips();
-    botSay(restart ? ["kind"] : ["hello"]);
+    if (!restart && !trato()) { step = "trato"; renderChips(); botSay(["trato"]); }
+    else { renderChips(); botSay(restart ? ["kind"] : [greetKey()]); }
     focusFirst();
     // Conversación por voz desde que se abre: habla la IA (micrófono apagado) → se abre el micrófono → hablas → se cierra
     // y contesta la IA… hasta dar la recomendación. Se puede apagar tocando el micrófono.
@@ -1407,6 +1678,7 @@ var TCIA = (function () {
       if (a === "chip") {
         var v = el.getAttribute("data-value").split(":"), slot = v[0], val = v.slice(1).join(":"), r = {};
         if (slot === "cmd") r.cmd = val;
+        else if (slot === "ctx") r.ctx = { act: val, idx: "sel", strong: true };
         else if (slot === "avoid") r.avoid = val === "none" ? [] : (wizardState.avoidAsked ? wizardState.avoid : []).concat([val]).filter(function (x, i, arr) { return arr.indexOf(x) === i; });
         else if (val === "any") { r = { delegate: true }; }
         else r[slot] = slot === "time" && val !== "120+" ? Number(val) : val;

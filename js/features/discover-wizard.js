@@ -78,7 +78,7 @@ function wizardFindMood() { return WIZARD_OPTIONS.moods.find(function (m) { retu
 
 /** Construye la consulta de `discover` ("movie" o "tv"). `relax` quita condiciones para garantizar siempre 3 resultados. */
 /** 7 dic 2026 · Formato pedido a TatoCine IA: película, serie, documental, anime o animación ("any"/null = todo). */
-function wizardKindOk(kind) { var k = wizardState.kind; return !k || k === "any" || k === "doc" || k === "anime" || k === "animation" || k === kind; }
+function wizardKindOk(kind) { var k = wizardState.kind; if (wizardState.kindSub && (k === "animation" || k === "anime")) return kind === wizardState.kindSub; return !k || k === "any" || k === "doc" || k === "anime" || k === "animation" || k === kind; }
 function wizardTime() { var t = wizardState.time; return t === "any" ? null : t; }
 function wizardQuery(kind, page, relax) {
   relax = relax || {};
@@ -91,6 +91,9 @@ function wizardQuery(kind, page, relax) {
   var q = "&sort_by=popularity.desc&include_adult=false&vote_count.gte=" + (topic ? 8 : kind === "movie" ? 200 : 100) + "&page=" + page;
   if (wizardState.lang) q += "&with_original_language=" + wizardState.lang;
   if (wizardState.year && !relax.noTime) q += kind === "movie" ? "&primary_release_year=" + wizardState.year : "&first_air_date_year=" + wizardState.year;
+  // 8 dic 2026 · TatoCine IA «más reciente» / «más antigua»: rango de fechas sobre la misma búsqueda
+  if (wizardState.since && !wizardState.year) q += (kind === "movie" ? "&primary_release_date.gte=" : "&first_air_date.gte=") + wizardState.since + "-01-01";
+  if (wizardState.until && !wizardState.year) q += (kind === "movie" ? "&primary_release_date.lte=" : "&first_air_date.lte=") + wizardState.until + "-12-31";
   if (wizardState.lang && !topic) q = q.replace(/vote_count\.gte=\d+/, "vote_count.gte=" + (kind === "movie" ? 80 : 40));
   if (topic) {
     q += "&with_keywords=" + encodeURIComponent(topic.kw);
@@ -275,6 +278,8 @@ function wizardCollect(relax, run) {
         var m = res.kind === "tv" ? mapTvResult(raw) : mapMovieResult(raw), key = m.type + ":" + m.id;
         m._pop = raw.popularity; m._lang = raw.original_language;
         if (m.isUpcoming || !m.bg || avoidIds[key] || raw.adult) return;
+        // «animación» = caricatura (Pixar, Disney, DreamWorks…); el anime japonés tiene su propia opción (reporte 8 dic 2026)
+        if (wizardState.kind === "animation" && raw.original_language === "ja") return;
         if ((wizardState.topic || wizardState.q) && !/[a-zA-Z\u00c0-\u024f]/.test(m.title || "")) return;   // sin título legible (solo chino, etc.)
         if (res.search) {                                             // resultados por nombre: mismo formato, lo que evitas y familia
           var g = raw.genre_ids || [], fmt = wizardState.kind;
