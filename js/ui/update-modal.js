@@ -14,6 +14,7 @@ var TC_RELEASE_NOTES = {
       "Nuevo: TatoCine IA te recomienda según lo que te gusta («Porque viste…») y, si aún no hay gustos, al azar entre lo mejor.",
       "Fix: TatoCine IA ahora dice en voz alta cuando no te entiende y ya no repite lo que dijiste.",
       "Nuevo: TatoCine IA pregunta si quieres película, serie, documental o anime, te explica cuando no queda claro y elige por ti si le dices «elige tú», «no sé» o «basado en mis gustos».",
+    "Fix: TatoCine IA ya no se escucha ni se contesta sola, habla a velocidad normal y la ventana se llama «Habla con la IA».",
     "Nuevo: TatoCine IA abre la película o serie que le pidas por su nombre aunque lo digas a medias o mal pronunciado («el soldado Ryan», «straider tings»), entiende países («películas de Japón»), años y «ciérrate»; habla formal y corrido, y en la TV ya contesta dentro de la IA.",
     "Fix: en la TV el menú se lee al enfocarlo y al buscar la barra se queda arriba.",
     "Nuevo: TatoCine IA como una llamada: voz nueva más natural, va al grano, entiende temas («un documental de cocina», «algo de dinosaurios», «Harry Potter») y «sin porno»; en computadora y Android puedes interrumpirla.",
@@ -21,6 +22,7 @@ var TC_RELEASE_NOTES = {
   ],
   en: [
     "New: TatoCine AI in “What to watch?”, just talk to it naturally.",
+    "Fix: TatoCine AI no longer hears and answers itself, speaks at a normal pace, and the window is now called “Talk to the AI”.",
     "New: TatoCine AI opens the movie or show you ask for by name even if half-said or mispronounced, understands countries, years and “close”; on TV it now answers inside the AI.",
     "Fix: on TV the menu is readable when focused, and the search bar stays on top when searching.",
     "New: TatoCine AI works like a phone call: a new, more natural voice, straight to the point, understands topics (“a cooking documentary”, “dinosaurs”, “Harry Potter”) and “no adult content”; on computers and Android you can interrupt it.",

@@ -451,7 +451,7 @@ function closeWizard() { wizardRun++; closeOverlay("tc-wizard-overlay"); }
       toggleFavoriteMedia({ id: m.id, type: m.type, title: m.title, bg: m.bg, rating: m.rating, year: m.year }, function () { renderWizardResults(true, true); });
     }
   });
-  if (typeof i18nAdd === "function") i18nAdd({ "¿Qué ver?": "What to watch?", "Ver en base a tus gustos": "Based on your taste", "Vistas": "Watched" });
+  if (typeof i18nAdd === "function") i18nAdd({ "¿Qué ver?": "What to watch?", "Habla con la IA": "Talk to the AI", "Ver en base a tus gustos": "Based on your taste", "Vistas": "Watched" });
 })();
 
 registerAction("wizard-random", runWizardRandom);

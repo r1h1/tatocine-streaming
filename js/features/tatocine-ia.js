@@ -358,6 +358,8 @@ var TCIA = (function () {
     empty: { es: "No encontré nada con eso. ¿Probamos con otra cosa?", en: "Hmm, I found nothing with that. Shall we try something else?", clip: "nada2" }
   };
   var audio = null, speakTimer = 0, playToken = 0, clipURL = {}, sayWords = [], lastSpoke = 0, innerPause = false;
+  // Sube este número cada vez que se regeneran las voces: los .mp3 se guardan en caché hasta un año (la app de Mac seguía con la voz vieja)
+  var CLIP_V = "4";
   function iaLang() { return typeof UI_LANG !== "undefined" && UI_LANG === "en" ? "en" : "es"; }
   /** 7 dic 2026 · Las frases se descargan al abrir: entre una y otra no hay espera (se sentía «pausada» y robótica). */
   function preloadClips() {
@@ -365,7 +367,7 @@ var TCIA = (function () {
     var lang = iaLang();
     Object.keys(SAY).forEach(function (k) {
       var key = lang + "-" + SAY[k].clip; if (clipURL[key]) return;
-      clipURL[key] = "sounds/ia/" + key + ".mp3";
+      clipURL[key] = "sounds/ia/" + key + ".mp3?v=" + CLIP_V;
       fetch(clipURL[key]).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { if (b) clipURL[key] = URL.createObjectURL(b); }).catch(function () { });
     });
   }
@@ -386,7 +388,7 @@ var TCIA = (function () {
       if (!audio) { audio = new Audio(); try { audio.setAttribute("playsinline", ""); audio.preload = "auto"; } catch (e) { } }
       innerPause = true; try { audio.pause(); } catch (e) { } innerPause = false;
       var key = lang + "-" + clips[i++];
-      audio.src = clipURL[key] || "sounds/ia/" + key + ".mp3";
+      audio.src = clipURL[key] || "sounds/ia/" + key + ".mp3?v=" + CLIP_V;
       // Android: si al abrir el micrófono el sistema pausa la voz, ya no se escucha mientras habla (se vuelve a turnos) y la voz sigue
       audio.onpause = function () {
         if (innerPause || my !== playToken || audio.ended || !(listening && rec)) return;
@@ -765,6 +767,9 @@ var TCIA = (function () {
   function canBarge() {
     // 7 dic 2026: también en iPhone (pedido: «si le hablo mientras habla no me registra»). Si el sistema pausa la voz al abrir
     // el micrófono, audio.onpause lo detecta, la voz sigue y se vuelve a turnos solo en ese aparato.
+    // 7 dic 2026 (prueba real): con el micrófono abierto mientras habla, en el teléfono se escuchaba y se contestaba sola, y en iPhone
+    // la voz salía acelerada (el sistema cambia el audio al grabar). Se vuelve a turnos en todos lados: habla, termina y escucha.
+    return false;
     if (nativeVoice() || muted() || !(window.SpeechRecognition || window.webkitSpeechRecognition)) return false;
     try { if (localStorage.getItem("tatoIaNoBarge") === "1") return false; } catch (e) { }
     return true;
@@ -784,7 +789,8 @@ var TCIA = (function () {
       if (!handsFree || !overlayOpen()) { stopHandsFree(); return; }
       var orb = document.querySelector("#tc-wizard-overlay .ia-orb");
       if (busy || listening || (!canBarge() && orb && orb.classList.contains("speaking"))) { relistenTimer = setTimeout(wait, 80); return; }
-      relistenTimer = setTimeout(function () { if (handsFree && !listening && overlayOpen()) startRec(); }, 60);
+      var since = Date.now() - lastSpoke, gap = Math.max(60, 350 - since);   // 0,35 s tras su voz: no se oye a sí misma
+      relistenTimer = setTimeout(function () { if (handsFree && !listening && overlayOpen() && !speakingNow()) startRec(); }, gap);
     }, 40);
   }
   function heard(text) {
@@ -836,6 +842,7 @@ var TCIA = (function () {
       finalT = dedupe(finalT + interimT) + " "; interimT = "";
       var junk = finalT.replace(/[^a-záéíóúñ]/gi, "").length < 4 || /^\s*(c?n?m+|eme|mm+|hm+|ah+|eh+)(\s+(c?n?m+|eme|mm+))*\s*$/i.test(finalT);
       if (junk && (speakingNow() || Date.now() - lastSpoke < 1500)) { base = ev.results.length; finalT = ""; return; }   // ruidos o su propia voz
+      if (!speakingNow() && Date.now() - lastSpoke < 2500 && isEcho(finalT)) { base = ev.results.length; finalT = ""; return; }   // el final de su propia frase
       if (speakingNow()) {
         if (isEcho(finalT)) { base = ev.results.length; finalT = ""; return; }   // es su propia voz: se ignora
         stopAudio();                                                            // la interrumpieron: se calla y escucha
@@ -912,6 +919,7 @@ var TCIA = (function () {
 
   function start(restart) {
     var body = document.getElementById("tc-wizard-body"); if (!body) return;
+    var ttl = document.getElementById("tc-wizard-title"); if (ttl) ttl.textContent = L("Habla con la IA", "Talk to the AI");
     stopAudio(); busy = false;
     wizardRandom = false;
     wizardState = { kind: null, mood: null, time: null, who: null, avoid: [], avoidAsked: false, topic: null, q: null, lang: null, year: null, title: false };
