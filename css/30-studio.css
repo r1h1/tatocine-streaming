@@ -1065,3 +1065,8 @@ html body #tc-iarec-overlay.tc-profile-create-overlay.ia-swap-prep { opacity: 0 
 html body #tc-profile-create-overlay input[type="time"] { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; line-height: normal; padding-top: 0; padding-bottom: 0; -webkit-appearance: none; appearance: none; }
 html body #tc-profile-create-overlay input[type="time"]::-webkit-date-and-time-value { margin: 0; text-align: left; line-height: normal; }
 html body #tc-profile-create-overlay input[type="time"]::-webkit-datetime-edit { display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; line-height: normal; }
+/* 8 dic 2026 · mismo parallax lento de la portada en los fondos del selector de perfiles. Las dos capas (fundido entre fondos)
+ * se mueven siempre, de ida y vuelta, para que al cambiar de imagen no haya saltos. Sin movimiento con «Reducir movimiento». */
+html:not(.tc-br-old) body:not(.rm):not(.hc):not(.tc-lite):not(.lite) .tc-profile-backdrop-layer { -webkit-animation: tcKen2 12s ease-in-out infinite alternate both; animation: tcKen2 12s ease-in-out infinite alternate both; will-change: transform; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .tc-profile-backdrop-layer { -webkit-animation-duration: 16s; animation-duration: 16s; }
+@media (prefers-reduced-motion: reduce) { .tc-profile-backdrop-layer { -webkit-animation: none !important; animation: none !important; } }
