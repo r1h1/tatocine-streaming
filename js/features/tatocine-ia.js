@@ -1278,7 +1278,8 @@ var TCIA = (function () {
     var img = "https://image.tmdb.org/t/p/w185";
     var meta = [m.type === "tv" ? L("Serie", "Series") : L("Película", "Movie"), m.year, m.rating ? Number(m.rating).toFixed(1) + " / 10" : ""].filter(Boolean).join(" · ");
     var desc = String(m.desc || "").trim(); if (desc.length > 150) desc = desc.slice(0, 147).replace(/\s+\S*$/, "") + "…";
-    return '<div class="ia-guess">' + (m.poster ? '<img loading="lazy" decoding="async" alt="" src="' + escapeHTML(img + m.poster) + '">' : '<span class="ia-guess-noimg"></span>') +
+    // tocar la ficha = «Sí, esa»
+    return '<div class="ia-guess" role="button" tabindex="0" data-ia="chip" data-value="guess:yes" data-say="' + escapeHTML(L("Sí, esa", "Yes, that one")) + '" aria-label="' + escapeHTML(L("Sí, es «", "Yes, it's “") + m.title + L("»", "”")) + '">' + (m.poster ? '<img loading="lazy" decoding="async" alt="" src="' + escapeHTML(img + m.poster) + '">' : '<span class="ia-guess-noimg"></span>') +
       '<div class="ia-guess-txt"><strong>' + escapeHTML(m.title) + "</strong><small>" + escapeHTML(meta) + "</small>" + (desc ? "<p>" + escapeHTML(desc) + "</p>" : "") + "</div></div>";
   }
   function askHint() {
@@ -2405,7 +2406,8 @@ var TCIA = (function () {
         else if (val === "any") { r = { delegate: true }; }
         else r[slot] = slot === "time" && val !== "120+" ? Number(val) : val;
         if (slot === "avoid" && val !== "none") r.avoid = [val];
-        answer(el.textContent, r);
+        if (slot === "guess" && !guess) return;                         // ficha de una pregunta anterior ya respondida
+        answer(el.getAttribute("data-say") || el.textContent, r);
       } else if (a === "mic") listen();
       else if (a === "mute") {
         var m = !muted();

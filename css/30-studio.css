@@ -1070,3 +1070,8 @@ html body #tc-profile-create-overlay input[type="time"]::-webkit-datetime-edit {
 html:not(.tc-br-old) body:not(.rm):not(.hc):not(.tc-lite):not(.lite) .tc-profile-backdrop-layer { -webkit-animation: tcKen2 12s ease-in-out infinite alternate both; animation: tcKen2 12s ease-in-out infinite alternate both; will-change: transform; }
 html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .tc-profile-backdrop-layer { -webkit-animation-duration: 16s; animation-duration: 16s; }
 @media (prefers-reduced-motion: reduce) { .tc-profile-backdrop-layer { -webkit-animation: none !important; animation: none !important; } }
+/* 8 dic 2026 · barra de búsqueda fija entre el encabezado y «Resultados para…» mientras hay una búsqueda */
+html body .hero-content .search-wrap.tc-sb-pinned { position: fixed !important; z-index: 990; margin: 0 !important; -webkit-transform: none !important; transform: none !important; -webkit-animation: none !important; animation: none !important;
+  background: #1c1c1e !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+.ia-guess[data-ia] { cursor: pointer; -webkit-transition: background .15s ease; transition: background .15s ease; }
+.ia-guess[data-ia]:hover, .ia-guess[data-ia]:focus-visible { background: rgba(255,255,255,.11); }

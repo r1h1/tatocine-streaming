@@ -45,10 +45,67 @@
     /** Hotfix 7 dic 2026 («le doy buscar y se queda en el menú principal»): la búsqueda respondía tan rápido que los resultados
      *  aparecían debajo de la portada sin que la pantalla se moviera, y parecía que no pasaba nada. Ahora se baja a la fila de
      *  resultados, en TV se enfoca la primera tarjeta y un aviso corto dice cuántos se encontraron. */
+    /* 8 dic 2026 (pedido del dueño: «la barra no queda en el header, baja a Resultados para…; que quede siempre en medio
+     * del header y de los resultados»). Mientras hay una búsqueda, la barra se FIJA justo bajo el encabezado al bajar
+     * (un espacio reservado evita saltos) y la pantalla se coloca con «Resultados para…» justo debajo de ella.
+     * Al borrar la búsqueda o cambiar de sección vuelve a su lugar. En la TV no se fija (se navega con el control). */
+    var sbPin = { on: false, active: false, spacer: null, raf: 0 };
+    // Solo computadoras (ratón/trackpad y pantalla ancha): en el iPhone y móviles se deja exactamente como estaba (pedido del dueño)
+    function sbDesktop() { try { return window.innerWidth >= 900 && !!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches); } catch (e) { return false; } }
+    function sbWrap() { return $searchInput ? ($searchInput.closest ? $searchInput.closest(".search-wrap") : null) : null; }
+    function sbNavBottom() { var nav = document.querySelector(".top-nav"); if (!nav) return 0; var r = nav.getBoundingClientRect(); return getComputedStyle(nav).position === "fixed" && r.bottom > 0 ? r.bottom : 0; }
+    function sbUnpin() {
+      var w = sbWrap(); if (!sbPin.on || !w) return;
+      sbPin.on = false; w.classList.remove("tc-sb-pinned"); w.style.left = w.style.width = w.style.top = "";
+      if (sbPin.spacer && sbPin.spacer.parentNode) sbPin.spacer.parentNode.removeChild(sbPin.spacer); sbPin.spacer = null;
+    }
+    function sbUpdate() {
+      sbPin.raf = 0;
+      var w = sbWrap(); if (!w) return;
+      if (!sbPin.active || !sbDesktop() || (typeof IS_TV !== "undefined" && IS_TV) || !$searchInput.value.trim()) { sbUnpin(); return; }
+      var navB = sbNavBottom(), gap = 8;
+      var ref = sbPin.on && sbPin.spacer ? sbPin.spacer : w, r = ref.getBoundingClientRect();
+      if (r.top < navB + gap) {
+        if (!sbPin.on) {
+          var sp = document.createElement("div"); sp.className = "tc-sb-spacer"; sp.setAttribute("aria-hidden", "true");
+          var cs = getComputedStyle(w); sp.style.height = w.offsetHeight + "px"; sp.style.marginTop = cs.marginTop; sp.style.marginBottom = cs.marginBottom;
+          w.parentNode.insertBefore(sp, w); sbPin.spacer = sp; sbPin.on = true; w.classList.add("tc-sb-pinned"); r = sp.getBoundingClientRect();
+        }
+        w.style.top = Math.round(navB + gap) + "px"; w.style.left = Math.round(r.left) + "px"; w.style.width = Math.round(r.width) + "px";
+      } else sbUnpin();
+    }
+    function sbSchedule() { if (!sbPin.raf) sbPin.raf = (window.requestAnimationFrame || setTimeout)(sbUpdate); }
+    window.addEventListener("scroll", sbSchedule, { passive: true });
+    window.addEventListener("resize", sbSchedule);
+    if ($searchInput) $searchInput.addEventListener("input", function () { if (!$searchInput.value.trim()) { sbPin.active = false; sbUnpin(); } });
+    // switchView se carga después (views.js): se decora cuando ya están todos los scripts
+    document.addEventListener("DOMContentLoaded", function () {
+      if (typeof decorate === "function" && typeof window.switchView === "function") decorate("switchView", function (original) { return function () { sbPin.active = false; sbUnpin(); return original.apply(this, arguments); }; });
+    });
     function revealSearchResults(q, n) {
       try {
         var row = $rowsContainer.querySelector(".row");
-        if (row) {
+        var tvMode = typeof IS_TV !== "undefined" && IS_TV;
+        if (row && !tvMode && sbDesktop()) {
+          // Barra fija bajo el encabezado y «Resultados para…» justo debajo de ella
+          sbPin.active = true;
+          var w0 = sbWrap(), y1 = window.pageYOffset || document.documentElement.scrollTop || 0;
+          var navB1 = sbNavBottom(), wh = w0 ? w0.offsetHeight : 44;
+          var head = row.querySelector("h2, h3, .row-header, .row-title") || row;
+          var want = Math.max(0, head.getBoundingClientRect().top + y1 - (navB1 + 8 + wh + 14));
+          window.scrollTo(0, want);
+          sbSchedule();
+          // Las filas de abajo aún cargan: la página todavía no es tan alta y el navegador corta el desplazamiento.
+          // Se reintenta mientras crece (solo si la persona no ha movido la pantalla).
+          var last = window.pageYOffset || 0;
+          [120, 300, 600, 1000, 1500].forEach(function (ms) {
+            setTimeout(function () {
+              var y = window.pageYOffset || 0;
+              if (Math.abs(y - last) > 3 || y >= want - 2 || !sbPin.active) return;
+              window.scrollTo(0, want); last = window.pageYOffset || 0; sbSchedule();
+            }, ms);
+          });
+        } else if (row) {
           var y0 = window.pageYOffset || document.documentElement.scrollTop || 0;
           var top = row.getBoundingClientRect().top + y0;
           var nav = document.querySelector(".top-nav");
