@@ -79,6 +79,13 @@ add(["me gustaria ver toda la saga de", "quiero ver todas las peliculas de", "po
 add(["borra mi historial", "elimina mis favoritos", "limpia la cache", "borra todos mis datos", "resetea la app"], "kind", r => r.jarvis && r.jarvis.act === "nodelete", "jarvis no borra");
 add(["que tengo en mi lista", "abre mis favoritos"], "kind", r => r.nav === "list", "jarvis mi cine");
 add(["quiero ver una comedia", "quiero ver stranger things", "toda la saga de harry potter", "abre anime"], "kind", r => !r.jarvis, "no es jarvis");
+// la última / la primera / por descripción (hotfix 7 dic 2026)
+[["quisiera que puedas buscar la ultima pelicula que salio spider man", "spider man"], ["quiero que busques la ultima pelicula de spiderman", "spiderman"], ["ponme la pelicula mas reciente de toy story", "toy story"], ["la ultima temporada de stranger things", "stranger things"]]
+  .forEach(([p, q]) => add([p], "kind", r => r.latest && r.latest.q === q && r.latest.which === "last", "la última"));
+add(["cual es la primera pelicula de harry potter"], "kind", r => r.latest && r.latest.which === "first", "la primera");
+add(["me acuerdo de una pelicula de un hombre de hierro pero cual es no me acuerdo buscala", "no recuerdo como se llama una pelicula de un hombre de hierro"], "kind", r => r.desc && r.desc.q === "hombre de hierro", "por descripción");
+add(["quiero ver una nueva esperanza"], "kind", r => !r.latest, "no es la última");
+add(["me gustaria que te calles", "callate", "ya no hables", "deja de hablar por favor", "guarda silencio"], "kind", r => r.close, "callarse");
 [["me gustaria ver toda la saga de marvel para entenderle a doomsday", "marvel"], ["quiero ver todo marvel antes de ver doomsday", "marvel"], ["quisiera ver todas las peliculas de star wars", "star wars"],
  ["quiero ver la saga del infinito", "infinito"], ["la trilogia de spiderman de sam raimi", "spiderman de sam raimi"], ["quiero ver toda la saga de harry potter desde el principio", "harry potter"]]
   .forEach(([p, want]) => add([p], "kind", r => r.saga === want, "saga con porqué"));

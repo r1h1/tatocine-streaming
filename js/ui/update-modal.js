@@ -9,6 +9,7 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
+    "Nuevo: pídale a la IA «la última película de Spider-Man» o descríbala si no recuerda el nombre («una película de un hombre de hierro»); saluda corto: «¿en qué le puedo ayudar hoy?».",
     "Nuevo: la IA maneja la app por voz como un asistente: «sigue con lo que estaba viendo», «abre los ajustes», «cambia de perfil», «letra más grande»… (nunca borra nada).",
     "Nuevo: sagas completas («toda la saga de Marvel», Harry Potter, Saga del Infinito) y Star Wars en el orden recomendado para verla.",
     "Fix: en el iPhone el micrófono de la IA sigue escuchando después de la primera vez y las recomendaciones se ven completas en pantallas pequeñas.",
@@ -23,6 +24,7 @@ var TC_RELEASE_NOTES = {
     "Fix: servidor seguro primero en la web y búsqueda a los resultados."
   ],
   en: [
+    "New: ask the AI for “the latest Spider-Man movie” or describe one you can't name (“a movie about an iron man”); it now greets briefly.",
     "New: the AI runs the app by voice like an assistant: “keep watching”, “open settings”, “switch profile”, “bigger text”… (it never deletes anything).",
     "New: whole sagas (“all of Marvel”, Harry Potter, Infinity Saga) and Star Wars in recommended watch order.",
     "Fix: on iPhone the AI mic keeps listening after the first time, and recommendations fit on small screens.",

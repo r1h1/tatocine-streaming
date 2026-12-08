@@ -93,7 +93,7 @@ var TCIA = (function () {
     confusedSolo: ["que", "como", "eh", "ah", "mande", "perdon", "repite", "cual", "cuales", "what", "huh", "pardon", "which", "ambiente", "mood", "genero", "formato"],
     insult: ["no sirves", "no sirve", "no sirves para nada", "no sirve para nada", "inutil", "inutiles", "tonta", "tonto", "estupida", "estupido", "idiota", "imbecil", "mensa", "menso", "babosa", "baboso", "pendeja", "pendejo", "boba", "bobo", "mala", "malisima", "pesima", "basura", "porqueria", "horrible", "que mal", "que mala", "no funcionas", "no funciona", "no me entiendes", "nunca entiendes", "me caes mal", "callate", "fastidio", "que fastidio", "aburres", "lenta", "torpe", "bruta",
       "useless", "stupid", "dumb", "idiot", "you suck", "sucks", "trash", "garbage", "terrible", "worthless", "shut up", "bad bot", "you are bad", "annoying"],
-    close: ["cierrate", "cierra", "cierrese", "callate", "callese", "calla", "silencio", "ya no quiero hablar", "no quiero hablar", "ya no quiero", "basta", "ya basta", "adios", "chao", "bye", "hasta luego", "nos vemos", "salir", "sal", "apagate", "detente", "para ya", "stop", "shut up", "close", "goodbye", "be quiet"],
+    close: ["cierrate", "cierra", "cierrese", "callate", "callese", "calla", "calles", "te calles", "callarte", "callara", "callaras", "callarse", "guarda silencio", "guarde silencio", "no hables", "no hable", "deja de hablar", "deje de hablar", "dejes de hablar", "be silent", "silencio", "ya no quiero hablar", "no quiero hablar", "ya no quiero", "basta", "ya basta", "adios", "chao", "bye", "hasta luego", "nos vemos", "salir", "sal", "apagate", "detente", "para ya", "stop", "shut up", "close", "goodbye", "be quiet"],
     thanks: ["gracias", "muchas gracias", "mil gracias", "te agradezco", "genial", "perfecto", "excelente", "chido", "padre", "buenisimo", "me encanta", "thank you", "thanks", "thx", "great", "awesome", "perfect", "cool", "nice"]
   };
   /** Clasifica intenciones de conversación (no las de contenido): todo / paso / saludo / risa / confusión / insulto / gracias. */
@@ -202,7 +202,7 @@ var TCIA = (function () {
   }
   /** Prueba desde lo ÚLTIMO que dijo hacia atrás («…quiero ver el soldado Ryan… no me la puedes poner ahí»: «poner ahí» no es título). */
   function titleQuery(t) {
-    var re = / (se llama|se llamaba|llamada|llamado|titulada|titulado|que dice|ponme|ponga|pongame|poneme|ponete|ponela|ponemela|pon|mostrame|muestrame|abri|abre|abreme|busca|buscame|busque|busqueme|buscate|quiero ver|quisiera ver|me gustaria ver|le gustaria ver|ponerme|poner|play|watch|called|titled|put on) /g, m, pos = [];
+    var re = / (se llama|se llamaba|llamada|llamado|titulada|titulado|que dice|ponme|ponga|pongame|poneme|ponete|ponela|ponemela|pon|mostrame|muestrame|abri|abre|abreme|busca|buscame|busque|busqueme|buscate|buscar|buscarme|busques|buscala|buscalo|encuentra|encuentrame|encontrar|encuentres|quiero ver|quisiera ver|me gustaria ver|le gustaria ver|ponerme|poner|play|watch|called|titled|put on) /g, m, pos = [];
     while ((m = re.exec(t))) { pos.push(m.index + m[0].length); re.lastIndex = m.index + 1; }
     for (var k = pos.length - 1; k >= 0; k--) { var r = titleOne(t.slice(pos[k]).trim()); if (r) return r; }
     return null;
@@ -274,6 +274,33 @@ var TCIA = (function () {
     for (var i = 0; i < C.length; i++) if (C[i][0].test(t)) return { act: "cmd", id: C[i][1] };
     if (/ (que tengo (en|guardado en) (mi lista|mis favoritos|mi cine|favoritos)|mis favoritos|mi lista|mis guardados|lo que guarde) /.test(t)) return { act: "nav", view: "list" };
     return null;
+  }
+  /* 7 dic 2026 (prueba real: «quisiera que puedas buscar la última película que salió Spider-Man» → preguntaba el género).
+   * «la última / la más reciente / la primera película de X» → busca X y abre la más nueva (o la primera) ya estrenada. */
+  function cleanName(rest) {
+    rest = " " + rest + " ";
+    var cut = rest.search(SAGA_END); if (cut >= 0) rest = rest.slice(0, cut + 1);
+    var w = rest.trim().split(" ").filter(Boolean);
+    while (w.length && /^(la|el|los|las|una|un|uno|de|del|que|sobre|algo|pelicula|peli|peliculas|serie|series|the|a|al)$/.test(w[0])) w.shift();
+    while (w.length && /^(jaja\w*|ja|xd+|pls|please|ya|porfa|gracias|ok|okay|oye|mmm|la|el|de|y|o|en|bien|esa|ese|eso|aqui|ahi)$/.test(w[w.length - 1])) w.pop();
+    return w.length && w.length <= 7 && w.some(function (x) { return QSTOP.indexOf(x) < 0; }) ? w.join(" ") : null;
+  }
+  function latestQuery(t) {
+    var m = t.match(/ (?:la |el |lo )?(ultima|ultimo|ultimas|mas reciente|mas nueva|mas nuevo|recien estrenada|recien salida|nueva|nuevo|primera|primer|primero) (pelicula|peli|serie|entrega|parte|temporada|estreno|que (?:salio|saco|sacaron|estrenaron|hicieron|ha salido|acaba de salir))(?: (?:que|q) (?:salio|saco|sacaron|estrenaron|hicieron|ha salido|acaba de salir|salio de))?(?: (?:de|del|sobre|con))? (.+)$/);
+    if (!m) { var m2 = t.match(/ (pelicula|peli|serie|temporada|entrega) (mas reciente|mas nueva|mas nuevo|ultima|ultimo|recien estrenada|primera|primer) (?:(?:que salio|que sacaron) )?(?:de |del |sobre |con )?(.+)$/); if (m2) m = [m2[0], m2[2], m2[1], m2[3]]; }
+    if (!m) return null;
+    if (/^(nueva|nuevo)$/.test(m[1]) && !/ (la|el) (nueva|nuevo) /.test(t)) return null;   // «una nueva esperanza» es un título
+    var q = cleanName(m[3]); if (!q) return null;
+    return { q: q, which: /^prim/.test(m[1]) ? "first" : "last", tv: /serie|temporada/.test(m[2]) };
+  }
+  /* «me acuerdo de una película de un hombre de hierro pero ¿cuál es? no me acuerdo, búscala» → la busca por lo que recuerda */
+  function descQuery(t) {
+    if (!/ (me acuerdo|acuerdo|recuerdo|no me acuerdo|no recuerdo|como se llama|como se llamaba|cual es|cual era|ayudame a (encontrar|buscar)|olvide el nombre|se me olvido|i remember|whats it called) /.test(t)) return null;
+    var m = t.match(/ (?:pelicula|peli|serie|caricatura|anime|documental|movie|show) (?:de|del|sobre|donde|en la que|en el que|que trata de|que se trata de|que era de|que habla de|con|about|where) (?:un |una |unos |unas |el |la |los |las )?(.+)$/);
+    if (!m) return null;
+    var cut = (" " + m[1] + " ").search(/ (pero|no me acuerdo|no recuerdo|cual|como se llama|buscala|buscalo|me la|me lo|puedes|podrias|sabes|y no|que no|creo|tal vez|but) /);
+    var d = cleanName(cut >= 0 ? (" " + m[1] + " ").slice(0, cut + 1) : m[1]);
+    return d ? { q: d, tv: / (serie|show) /.test(t) } : null;
   }
   function navAmbig(t) {
     var m = t.match(/^ (?:(?:y|pues|o|este|oye|a ver|bueno|mmm|hola|ok|okay|eh|ah|la verdad|mira|fijate) )*(?:las |los |unas |unos )?(peliculas|pelis|series|anime|animes) (?:(?:por favor|porfa|pls|ya|jaja|gracias|nada mas|nomas|solo) )*$/);
@@ -388,6 +415,8 @@ var TCIA = (function () {
     if (nv) { out = { nav: nv }; return out; }
     var na = step === "kind" || step === "mood" ? navAmbig(t2) : null;
     if (na) { out = { ambig: na }; return out; }
+    var lq = latestQuery(t2); if (lq) return { latest: lq };
+    var dq = descQuery(t2); if (dq) return { desc: dq };
     // «me gustaría ver toda la saga de…» y una pausa: el micrófono entrega la frase sin el nombre → la IA pregunta cuál
     var tEnd = t2; for (var te = 0; te < 3; te++) tEnd = tEnd.replace(/ (por favor|porfa|pls|please|ya|jaja\w*|ja|gracias|ok|okay|mmm|eh|este|pues|bueno|xd) $/, " ");
     if (/ (saga|sagas|coleccion|trilogia|franquicia|universo|maraton|todas las (peliculas|pelis|partes)|todos los (capitulos|episodios)|toda la serie)( completa| completo| entera)?( de| del)?( la| el| los| las)? $/.test(tEnd) || / (todo|toda|todas|todos) (de |del |lo de )?(la |el |los |las )?$/.test(tEnd) && / (ver|mirar|poner|pon|ponme) /.test(t2)) { if (!sagaQuery(t2)) return { sagaAsk: true }; }
@@ -410,7 +439,7 @@ var TCIA = (function () {
   // ---- Frases (texto) y audio pregrabado ----
   var SAY = {
     // 7 dic 2026: «¿Qué ambiente tienes?» confundía (prueba real): ahora pregunta formato y género con ejemplos
-    hello: { es: "Hola, ¿qué le gustaría ver? Por ejemplo una comedia o un documental de cocina.", en: "Hi! What do you want to watch? Say something like “a comedy” or “a cooking documentary”.", clip: "hola2" },
+    hello: { es: "Hola, ¿en qué le puedo ayudar hoy?", en: "Hi, how can I help you today?", clip: "hola3" },
     kind: { es: "¿Qué le gustaría ver? ¿Película, serie, documental o anime?", en: "What do you want to watch? A movie, a series, a documentary or anime?", clip: "tipo" },
     mood: { es: "¿De qué género o tema? Por ejemplo comedia, acción, cocina o naturaleza.", en: "What kind or what topic? For example comedy, action, cooking or nature.", clip: "genero" },
     time: { es: "¿Cuánto tiempo tiene?", en: "How much time do you have? If you don't mind, just say “you choose”.", clip: "tiempo2" },
@@ -434,12 +463,18 @@ var TCIA = (function () {
     pick: { es: "Perfecto, yo elijo.", en: "Okay, I'll choose.", clip: "elijo" },
     pickall: { es: "Con gusto, le elijo algo bueno.", en: "Okay! I'll pick something good.", clip: "todo" },
     kidsno: { es: "Eso no está disponible en este perfil, pero tengo opciones muy divertidas. Elija una.", en: "That isn't on your profile, but I have lots of fun things. Pick an option.", clip: "ninos" },
+    perdoncallo: { es: "Disculpe, ya me callo. Hasta luego.", en: "Sorry, I'll be quiet. See you later.", clip: "perdoncallo" },
     bye: { es: "Con gusto, hasta luego.", en: "Sure, see you later.", clip: "adios" },
     found: { es: "Aquí la tiene.", en: "Here it is.", clip: "aquitiene" },
     seguimos: { es: "Claro, seguimos donde se quedó.", en: "Sure, let's pick up where you left off.", clip: "seguimos" },
     nadamedias: { es: "Todavía no tiene nada a medias. ¿Qué le gustaría ver?", en: "You don't have anything in progress yet. What would you like to watch?", clip: "nadamedias" },
     noborro: { es: "Por seguridad yo no borro nada. Eso lo puede hacer usted en Ajustes.", en: "For safety I don't delete anything. You can do that in Settings.", clip: "noborro" },
     listo: { es: "Listo.", en: "Done.", clip: "listo" },
+    ultima: { es: "Claro, esta es la más reciente.", en: "Sure, this is the latest one.", clip: "ultima" },
+    primera: { es: "Claro, esta es la primera.", en: "Sure, this is the first one.", clip: "primera" },
+    creoes: { es: "Creo que es esta.", en: "I think it's this one.", clip: "creoes" },
+    nolaencontre: { es: "No la encontré con eso. ¿Recuerda algún actor o parte del nombre?", en: "I couldn't find it with that. Do you remember an actor or part of the name?", clip: "nolaencontre" },
+    esalguna: { es: "¿Es alguna de estas?", en: "Is it one of these?", clip: "esalguna" },
     sagacual: { es: "Claro que sí, ¿de qué saga?", en: "Sure, which saga?", clip: "sagacual" },
     abro: { es: "Claro, ya se la abro.", en: "Sure, opening it now.", clip: "abro" },
     amb_movies: { es: "¿Quiere que abra la sección de películas, que le recomiende una, o busca una en específico?", en: "Do you want me to open the Movies section, recommend one, or are you looking for a specific one?", clip: "amb-peliculas" },
@@ -454,7 +489,7 @@ var TCIA = (function () {
   };
   var audio = null, speakTimer = 0, playToken = 0, clipURL = {}, sayWords = [], lastSpoke = 0, innerPause = false;
   // Sube este número cada vez que se regeneran las voces: los .mp3 se guardan en caché hasta un año (la app de Mac seguía con la voz vieja)
-  var CLIP_V = "8";
+  var CLIP_V = "10";
   function iaLang() { return typeof UI_LANG !== "undefined" && UI_LANG === "en" ? "en" : "es"; }
   /** 7 dic 2026 · Las frases se descargan al abrir: entre una y otra no hay espera (se sentía «pausada» y robótica). */
   function preloadClips() {
@@ -670,7 +705,7 @@ var TCIA = (function () {
     bubble("me", escapeHTML(text));
     var r = fromChip || parse(text, step);
     // «ciérrate», «cállate», «ya no quiero hablar contigo»: se despide corto y se cierra (prueba real 7 dic 2026)
-    if (r.close && !r.q && !r.topic && !r.kind && !r.mood && !(r.avoid && r.avoid.length)) { stopHandsFree(); botSay(["bye"]); setTimeout(function () { stopAudio(); closeWizard(); }, 1300); return; }
+    if (r.close && !r.q && !r.topic && !r.kind && !r.mood && !(r.avoid && r.avoid.length)) { stopHandsFree(); botSay([/ (call\w*|silencio|no hables?|dejes? de hablar|deje de hablar|shut up|be quiet|be silent) /.test(norm(text)) ? "perdoncallo" : "bye"]); setTimeout(function () { stopAudio(); closeWizard(); }, 1300); return; }
     if (r.jarvis) { pendingAmb = null; pendingSaga = false; jarvisDo(r.jarvis); return; }
     if (r.nav) { pendingAmb = null; navTo(r.nav); return; }
     if (pendingAmb) {
@@ -693,6 +728,8 @@ var TCIA = (function () {
     }
     if (r.sagaAsk && !fromChip) { pendingSaga = true; botSay(["sagacual"]); return; }
     if (r.ambig && !fromChip) { pendingAmb = r.ambig; renderChips(); botSay(["amb_" + r.ambig]); focusFirst(); return; }
+    if (r.latest && !fromChip) { latestFlow(r.latest); return; }
+    if (r.desc && !fromChip) { descFlow(r.desc); return; }
     if (r.saga && !fromChip) { sagaFlow(r); return; }
     if (r.cmd === "restart") { start(true); return; }
     if (r.cmd === "random" || r.cmd === "all") { r = { all: true }; }
@@ -934,12 +971,64 @@ var TCIA = (function () {
     });
   }
   function soonDate(d) { try { return new Date(d + "T12:00:00").toLocaleDateString(UI_EN ? "en-US" : "es-MX", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return d; } }
+  function tmdbBoth(q, tvOnly) {
+    var qs = "&query=" + encodeURIComponent(q) + "&include_adult=false", safe = function (p) { return p.catch(function () { return null; }); };
+    return Promise.all([tvOnly ? Promise.resolve(null) : safe(fetchTMDB("/search/movie", qs)), safe(fetchTMDB("/search/tv", qs)), tvOnly ? Promise.resolve(null) : safe(fetchTMDB("/search/movie", qs + "&page=2"))]).then(function (r) {
+      var out = [];
+      [[r[0], "movie"], [r[2], "movie"], [r[1], "tv"]].forEach(function (x) { ((x[0] && x[0].results) || []).forEach(function (it) { if (!it.adult) { it._t = x[1]; out.push(it); } }); });
+      return out;
+    });
+  }
+  function nameHit(q, it) {
+    var key = sagaKey(q), words = key.split(" ").filter(function (w) { return w.length > 2 && QSTOP.indexOf(w) < 0; });
+    var tl = " " + sagaKey(it.title || it.name) + " " + sagaKey(it.original_title || it.original_name) + " ";
+    var all = words.length && words.every(function (w) { return tl.indexOf(w) >= 0 || tl.replace(/ /g, "").indexOf(w) >= 0; });
+    return all || Math.max(sagaSim(q, it.title || it.name), sagaSim(q, it.original_title || it.original_name)) >= 0.75;
+  }
+  function kidsOk(list) { return kidsContext() ? kidsFilterSearch(list.map(function (x) { return x._t === "tv" ? mapTvResult(x) : mapMovieResult(x); }), list.length) : Promise.resolve(null); }
+  function showOne(it, clip, note) {
+    if (note) bubble("bot", escapeHTML(note));
+    botSay([clip]);
+    setTimeout(function () { stopHandsFree(); stopAudio(); closeWizard(); if (typeof openDetails === "function") openDetails(it.id, it._t); }, 1000);
+  }
+  /** «la última película de Spider-Man»: la más nueva YA estrenada con ese nombre (o la primera). */
+  function latestFlow(lq) {
+    busy = true; botSay(["search"]);
+    var today = new Date().toISOString().slice(0, 10), q = lq.q.replace(/^spider ?man$/, "spider-man").replace(/^hombre arana$/, "spider-man");
+    tmdbBoth(q, lq.tv).then(function (list) {
+      var hits = list.filter(function (it) { var d = it.release_date || it.first_air_date || ""; return d && d <= today && (it.vote_count || 0) >= 40 && nameHit(lq.q, it) && (!lq.tv || it._t === "tv"); });
+      if (!lq.tv) { var mv = hits.filter(function (it) { return it._t === "movie"; }); if (mv.length) hits = mv; }
+      hits.sort(function (a, b) { var x = a.release_date || a.first_air_date, y = b.release_date || b.first_air_date; return lq.which === "first" ? (x < y ? -1 : 1) : (x < y ? 1 : -1); });
+      busy = false;
+      if (!hits.length) { var r2 = { q: lq.q, title: true }; apply(r2); step = nextStep(); renderChips(); if (step === "done") search(); else { botSay([step]); focusFirst(); } return; }
+      var best = hits[0];
+      return kidsOk([best]).then(function (ok) {
+        if (ok && !ok.length) { botSay(["kidsno"]); return; }
+        showOne(best, lq.which === "first" ? "primera" : "ultima", (best.title || best.name) + " · " + String(best.release_date || best.first_air_date || "").slice(0, 4));
+      });
+    }).catch(function () { busy = false; botSay(["focus"]); });
+  }
+  /** «me acuerdo de una película de un hombre de hierro»: busca por lo que recuerda; si hay una clara la abre, si no muestra opciones. */
+  function descFlow(dq) {
+    busy = true; botSay(["search"]);
+    tmdbBoth(dq.q, dq.tv).then(function (list) {
+      busy = false;
+      var good = list.filter(function (it) { return (it.vote_count || 0) >= 30; });
+      var hits = good.filter(function (it) { return nameHit(dq.q, it); }).sort(function (a, b) { return (b.vote_count || 0) - (a.vote_count || 0); });
+      if (hits.length && (hits.length === 1 || (hits[0].vote_count || 0) > 3 * (hits[1].vote_count || 0))) return showOne(hits[0], "creoes", (hits[0].title || hits[0].name));
+      var opts = hits.slice(0, 6);
+      if (!opts.length) { botSay(["nolaencontre"]); return; }        // sin resultados que de verdad coincidan: no se muestran cosas al azar
+      botSay(["esalguna"]);
+      var parts = opts.map(function (it) { return { id: it.id, type: it._t, title: it.title || it.name, bg: it.backdrop_path || it.poster_path, poster: it.poster_path, year: String(it.release_date || it.first_air_date || "").slice(0, 4), rating: it.vote_average, desc: it.overview }; });
+      setTimeout(function () { stopHandsFree(); closeWizard(); openSaga(L("¿Es alguna de estas?", "Is it one of these?"), parts, false, L("Lo que recordó: «", "What you remembered: “") + dq.q + L("»", "”")); }, 900);
+    }).catch(function () { busy = false; botSay(["focus"]); });
+  }
   /** Modal con TODA la saga en orden de estreno (Ver / Info en cada una). */
-  function openSaga(name, parts, ordered) {
+  function openSaga(name, parts, ordered, subText) {
     var o = recOverlay();
     o.querySelector("#tc-iarec-title").textContent = name;
     var out = parts.filter(function (m) { return !m.soon; }).length, soonN = parts.length - out;
-    o.querySelector("#tc-iarec-sub").textContent = L("Saga completa · ", "Full saga · ") + out + (out === 1 ? L(" película", " movie") : ordered ? L(" películas en el orden recomendado para verlas", " movies in recommended watch order") : L(" películas en orden de estreno", " movies in release order")) + (soonN ? L(" · " + soonN + " próximamente", " · " + soonN + " coming soon") : "");
+    o.querySelector("#tc-iarec-sub").textContent = subText ? subText : L("Saga completa · ", "Full saga · ") + out + (out === 1 ? L(" película", " movie") : ordered ? L(" películas en el orden recomendado para verlas", " movies in recommended watch order") : L(" películas en orden de estreno", " movies in release order")) + (soonN ? L(" · " + soonN + " próximamente", " · " + soonN + " coming soon") : "");
     o.querySelector('[data-iarec="back"]').textContent = L("Volver a preguntar", "Ask again");
     var more = o.querySelector('[data-iarec="more"]'); more.style.display = "none";
     recPicks = parts;
