@@ -19,8 +19,9 @@ var PLAYER_LOAD_TIMEOUT = 8000, PLAYER_SLOW_TIMEOUT = 20000, FALLBACK_ORDER = ["
 // anuncios emergentes (aarems.org, red de «popunder»). El sandbox ya impide que abra ventanas, pero los antivirus de Windows (Defender, Avast,
 // ESET…) ven la conexión y avisan «amenaza bloqueada» como si fuera de TatoCine. En navegadores se empieza con MovieMaster (OP1, sin ese script)
 // y luego UnLimPlay (OP4); VideoAPI/VideoApp quedan al final como respaldo. En la app de TV (TatoNative) todo sigue igual: la APK bloquea anuncios.
-var TC_WEB_SAFE_FIRST = !(typeof window !== "undefined" && window.TatoNative);
-if (TC_WEB_SAFE_FIRST) FALLBACK_ORDER = ["OP1", "OP1S", "OP4", "VIM", "OP2", "OP3", "OP5"];
+// 8 dic 2026: lo mismo en TODOS los dispositivos (web, PWA, Mac, Windows, Android y TV): MovieMaster primero siempre.
+var TC_WEB_SAFE_FIRST = true;
+FALLBACK_ORDER = ["OP1", "OP1S", "OP4", "VIM", "OP2", "OP3", "OP5"];
 var titleServers = readLocalJSON(profileStorageKey(TITLE_SERVER_KEY), {});
 if (!titleServers || typeof titleServers !== "object" || Array.isArray(titleServers)) titleServers = {};
 var fb = { tried: {}, timer: null, manual: false, auto: false, silent: false, keepGlobal: true, current: null, fellBack: false };
@@ -119,7 +120,7 @@ decorate("openPlayer", function (original) {
     fb.tried = {}; fb.current = null; fb.fellBack = false; fb.manual = false; fb.auto = false; fb.keepGlobal = true;
     // 7 dic 2026 (pedido del dueño): SIEMPRE empieza con VideoAPI (nombre interno OP2), en la web y en la TV. Si no carga, el cambio
     // automático sigue FALLBACK_ORDER (MovieMaster → VIM → VideoApp → UnLimPlay → FacilitoPlay). Elegir otro a mano sigue funcionando.
-    preferredServer = TC_WEB_SAFE_FIRST ? "OP1" : "OP2";
+    preferredServer = "OP1";   // 8 dic 2026: SIEMPRE empieza con MovieMaster (OP1) en todos los dispositivos
     return original.apply(this, arguments);
   };
 });

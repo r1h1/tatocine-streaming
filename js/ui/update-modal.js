@@ -9,6 +9,7 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
+    "MovieMaster es ahora OP1 y el primer servidor en todos los dispositivos (evita los avisos de virus del navegador).",
     "Nuevo: «Guardar» una saga completa como lista en Mi cine, «Borrar todo» en General y filtros con vidrio; la IA entiende «qué veo antes de Doomsday» y no corta su voz.",
     "Nuevo: la IA tiene voz de asistente estilo mayordomo (masculina, serena y formal) y las recomendaciones y sagas se ven bien en Mac, celular y TV; «la saga de Doomsday» abre todo Marvel.",
     "Nuevo: pídale a la IA «la última película de Spider-Man» o descríbala si no recuerda el nombre («una película de un hombre de hierro»); saluda corto: «¿en qué le puedo ayudar hoy?».",
@@ -26,6 +27,7 @@ var TC_RELEASE_NOTES = {
     "Fix: servidor seguro primero en la web y búsqueda a los resultados."
   ],
   en: [
+    "MovieMaster is now OP1 and the first server on every device (avoids browser virus warnings).",
     "New: “Save” a whole saga as a list in My cinema; the AI understands “what to watch before Doomsday” and no longer cuts its voice when showing results.",
     "New: the AI now speaks with a butler-style assistant voice (calm, British), and recommendations and sagas look right on Mac, phone and TV; “the Doomsday saga” opens all of Marvel.",
     "New: ask the AI for “the latest Spider-Man movie” or describe one you can't name (“a movie about an iron man”); it now greets briefly.",
