@@ -491,7 +491,7 @@ var TCIA = (function () {
   };
   var audio = null, speakTimer = 0, playToken = 0, clipURL = {}, sayWords = [], lastSpoke = 0, innerPause = false;
   // Sube este número cada vez que se regeneran las voces: los .mp3 se guardan en caché hasta un año (la app de Mac seguía con la voz vieja)
-  var CLIP_V = "10";
+  var CLIP_V = "11";
   function iaLang() { return typeof UI_LANG !== "undefined" && UI_LANG === "en" ? "en" : "es"; }
   /** 7 dic 2026 · Las frases se descargan al abrir: entre una y otra no hay espera (se sentía «pausada» y robótica). */
   function preloadClips() {
