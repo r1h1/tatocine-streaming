@@ -207,6 +207,50 @@ var TCIA = (function () {
     for (var k = pos.length - 1; k >= 0; k--) { var r = titleOne(t.slice(pos[k]).trim()); if (r) return r; }
     return null;
   }
+  /* 7 dic 2026 · «quiero ver toda la saga de Harry Potter», «todo Marvel», «todo el Señor de los Anillos», «la saga Crepúsculo»:
+   * pide una saga o serie completa. Devuelve el nombre (se resuelve con colecciones de TMDB, universos o la serie). */
+  var SAGA_END = new RegExp(TITLE_END.source.replace("|y|", "|"));
+  function sagaQuery(t) {
+    var a = sagaOne(t, t.match(/ (?:la |las |el |los |una )?(?:saga|sagas|coleccion|franquicia|universo|trilogia|tetralogia|maraton|todas las (?:peliculas|pelis|partes|temporadas|de)|todos los (?:capitulos|episodios|de)|todo lo de|toda la serie|la serie completa|las peliculas completas) (?:completa |completo |entera |entero |completas )?(?:de |del )?(.+)$/));
+    return a || sagaOne(t, t.match(/ (?:todo|toda|todos|todas|toeo|todito|todita|complet[oa]) (?:el |la |los |las |lo )?(?:de |del )?(?:saga |sagas |coleccion |universo |serie )?(?:de |del )?(.+)$/));
+  }
+  function sagaOne(t, m) {
+    if (!m) return null;
+    var rest = " " + m[1] + " ";
+    rest = rest.replace(/ (la |el )?(saga|sagas|coleccion|trilogia|universo|franquicia|serie|series|peliculas|pelis)( completa| completo| entera| entero| completas)? /g, " ").replace(/ (completa|completo|entera|entero|completas|enterita|enterito|de principio a fin|en orden) /g, " ");
+    // Como titleOne, pero sin cortar en «y» («rápidos y furiosos») ni descartar nombres que también son género («Marvel»)
+    var cut = rest.search(SAGA_END); if (cut >= 0) rest = rest.slice(0, cut + 1);
+    var w = rest.trim().split(" ").filter(Boolean);
+    while (w.length && /^(la|el|los|las|una|un|de|del|que|algo|pelicula|peli|peliculas|pelis|serie|series|the)$/.test(w[0])) w.shift();
+    while (w.length && /^(jaja\w*|ja|je\w*|xd+|pls|please|ya|porfa|gracias|ok|okay|oye|mmm|la|el|de|y|o|en|orden|bien)$/.test(w[w.length - 1])) w.pop();
+    if (!w.length || w.length > 7 || !w.some(function (x) { return QSTOP.indexOf(x) < 0; })) return null;
+    var r = w.join(" ");
+    r = r.replace(/^(la|el|los|las|de|del) /, "").replace(/ (completa|completo|entera|entero)$/, "").trim();
+    if (r.length < 2 || /^(dia|tarde|noche|tiempo|el dia|la noche|lo que sea|mundo|eso|esto|lo demas|bien)$/.test(r)) return null;
+    return r;
+  }
+  /* 7 dic 2026 · «abre anime», «anime en TatoCine», «abrir la pestaña de películas», «llévame a series»: abre la sección de la app.
+   * Solo «películas» / «series» / «anime» sin nada más es ambiguo: la IA pregunta si abre la sección, recomienda o busca una. */
+  var NAVW = "(peliculas|pelis|pelicula|movies|series|serie|anime|animes|janime|ninos|infantil|infantiles|kids|inicio|principal|home|portada|mi cine|mi lista|mis favoritos|favoritos|guardados|mis guardados)";
+  function navView(w) {
+    return /^(peliculas|pelis|pelicula|movies)$/.test(w) ? "movies" : /^(series|serie)$/.test(w) ? "series" : /^(anime|animes|janime)$/.test(w) ? "anime" :
+      /^(ninos|infantil|infantiles|kids)$/.test(w) ? "kids" : /^(inicio|principal|home|portada)$/.test(w) ? "home" : "list";
+  }
+  function navQuery(t) {
+    var m = t.match(new RegExp(" (?:abre|abrir|abreme|abri|abrime|abras|abra|abrame|abrirme|ir a|ir al|vamos a|vamos al|llevame a|llevame al|lleveme a|lleveme al|ve a|ve al|vaya a|vaya al|pasame a|cambia a|cambiar a|cambiate a|entra a|entra en|entrar a|mostrar|muestrame|muestreme|ensename|enseneme|open|go to) (?:a |al )?(?:la |el |los |las )?(?:pestana|pestanas|seccion|ventana|pagina|apartado|menu|parte|categoria|tab|section)? ?(?:de |del )?(?:las |los |la |el )?" + NAVW + " ")) ||
+      t.match(new RegExp(" (?:pestana|seccion|apartado|categoria|tab|section) (?:de |del )?(?:las |los |la |el )?" + NAVW + " ")) ||
+      t.match(new RegExp(" " + NAVW + " (?:en|de|del) (?:la app de )?tatocine "));
+    if (!m) return null;
+    // después del nombre de la sección no debe venir un título («abre la película Titanic» no es la pestaña)
+    var after = t.slice(m.index + m[0].length - 1);
+    var left = (" " + after + " ").replace(/ (en|de|del) (la app de )?tatocine /g, " ").replace(/ (de la app|del app|en la app|por favor|porfa|pls|please|ya|gracias|ahora|ahorita|rapido|jaja\w*) /g, " ").replace(/ (de la app|del app|en la app|por favor|porfa|pls|please|ya|gracias|ahora|ahorita|rapido|jaja\w*) /g, " ");
+    if (left.trim()) return null;
+    return navView(m[1]);
+  }
+  function navAmbig(t) {
+    var m = t.match(/^ (?:(?:y|pues|o|este|oye|a ver|bueno|mmm|hola|ok|okay|eh|ah|la verdad|mira|fijate) )*(?:las |los |unas |unos )?(peliculas|pelis|series|anime|animes) (?:(?:por favor|porfa|pls|ya|jaja|gracias|nada mas|nomas|solo) )*$/);
+    return m ? navView(m[1]) : null;
+  }
   function freeQuery(t, words) {
     var m = t.match(/ (de|del|sobre|acerca de|que trate de|que trate sobre|que hable de|relacionad[oa] con|about|on) (.+)$/);
     if (!m) return null;
@@ -310,6 +354,12 @@ var TCIA = (function () {
     if (tq && out.year) tq = tq.replace(/ ?(de|del)? (19|20)\d\d$/, "").trim() || null;
     if (tq && (/ (se llama|se llamaba|llamad[oa]|titulad[oa]|called|titled) /.test(t2) || out.year || (!out.mood && !tp))) { out.q = tq; out.title = true; delete out.topic; delete out.mood; delete out.mood2; }
     else if (!out.mood && !tp && !out.lang && step !== "done") { var fq = freeQuery(t2, words); if (fq) out.q = fq; }
+    var nv = navQuery(t2);
+    if (nv) { out = { nav: nv }; return out; }
+    var na = step === "kind" || step === "mood" ? navAmbig(t2) : null;
+    if (na) { out = { ambig: na }; return out; }
+    var sg = out.lang ? null : sagaQuery(t2);
+    if (sg) { out.saga = sg; out.q = sg; out.title = true; if (/ (serie|series|capitulos|temporadas|episodios) /.test(t2)) out.sagaTv = true; delete out.topic; delete out.mood; delete out.mood2; }
     var it = intents(t);
     Object.keys(it).forEach(function (k) { out[k] = it[k]; });
     // Solo un nombre («Stranger Things»): si no se entendió nada más, se busca como título (prueba real 7 dic 2026)
@@ -353,13 +403,20 @@ var TCIA = (function () {
     kidsno: { es: "Eso no está disponible en este perfil, pero tengo opciones muy divertidas. Elija una.", en: "That isn't on your profile, but I have lots of fun things. Pick an option.", clip: "ninos" },
     bye: { es: "Con gusto, hasta luego.", en: "Sure, see you later.", clip: "adios" },
     found: { es: "Aquí la tiene.", en: "Here it is.", clip: "aquitiene" },
+    abro: { es: "Claro, ya se la abro.", en: "Sure, opening it now.", clip: "abro" },
+    amb_movies: { es: "¿Quiere que abra la sección de películas, que le recomiende una, o busca una en específico?", en: "Do you want me to open the Movies section, recommend one, or are you looking for a specific one?", clip: "amb-peliculas" },
+    amb_series: { es: "¿Quiere que abra la sección de series, que le recomiende una, o busca una en específico?", en: "Do you want me to open the Series section, recommend one, or are you looking for a specific one?", clip: "amb-series" },
+    amb_anime: { es: "¿Quiere que abra la sección de anime, que le recomiende uno, o busca uno en específico?", en: "Do you want me to open the Anime section, recommend one, or are you looking for a specific one?", clip: "amb-anime" },
+    askname: { es: "Claro, dígame el nombre.", en: "Sure, tell me the name.", clip: "nombre" },
+    saga: { es: "Claro que sí, aquí tiene la saga completa en orden.", en: "Sure, here's the whole saga in order.", clip: "saga" },
+    serie: { es: "Claro que sí, aquí tiene la serie completa.", en: "Sure, here's the whole series.", clip: "seriecompleta" },
     noadult: { es: "Claro, nada de contenido para adultos.", en: "Sure, no adult content.", clip: "noadulto" },
     thanks: { es: "Con mucho gusto, que lo disfrute.", en: "You're welcome! Enjoy.", clip: "denada" },
     empty: { es: "No encontré nada con eso. ¿Probamos con otra cosa?", en: "Hmm, I found nothing with that. Shall we try something else?", clip: "nada2" }
   };
   var audio = null, speakTimer = 0, playToken = 0, clipURL = {}, sayWords = [], lastSpoke = 0, innerPause = false;
   // Sube este número cada vez que se regeneran las voces: los .mp3 se guardan en caché hasta un año (la app de Mac seguía con la voz vieja)
-  var CLIP_V = "4";
+  var CLIP_V = "6";
   function iaLang() { return typeof UI_LANG !== "undefined" && UI_LANG === "en" ? "en" : "es"; }
   /** 7 dic 2026 · Las frases se descargan al abrir: entre una y otra no hay espera (se sentía «pausada» y robótica). */
   function preloadClips() {
@@ -396,8 +453,9 @@ var TCIA = (function () {
         rec.__discard = true; try { rec.abort(); } catch (e) { }
         var pp = audio.play(); if (pp && pp.catch) pp.catch(done);
       };      // 7 dic 2026: mismo elemento siempre (antes uno nuevo por frase y el iPhone callaba los errores)
-      audio.onended = next;
-      audio.onerror = done;
+      var guard = setTimeout(function () { if (my === playToken && !audio.ended) { try { audio.pause(); } catch (e) { } next(); } }, 9000);   // iPhone: si el audio no termina nunca, no se queda «hablando» para siempre
+      audio.onended = function () { clearTimeout(guard); next(); };
+      audio.onerror = function () { clearTimeout(guard); done(); };
       setSpeaking(true);
       var p = audio.play();
       if (p && p.catch) p.catch(done);     // sin permiso de audio (autoplay) o reemplazado por otro: queda solo el texto
@@ -470,7 +528,9 @@ var TCIA = (function () {
     var box = document.getElementById("ia-chips"); if (!box) return;
     var kids = kidsContext(), h = "";
     var pickMe = chip(L("Elija usted", "You choose"), step + ":any");
-    if (step === "kind") {
+    if (pendingAmb) {
+      h += chip(L("Abrir la sección", "Open the section"), "amb:open") + chip(pendingAmb === "anime" ? L("Recomiéndeme uno", "Recommend one") : L("Recomiéndeme una", "Recommend one"), "amb:rec") + chip(L("Una en específico", "A specific one"), "amb:name");
+    } else if (step === "kind") {
       [["movie", "Película", "Movie"], ["tv", "Serie", "Series"], ["doc", "Documental", "Documentary"], ["anime", "Anime", "Anime"]].concat(kids ? [] : [["animation", "Animación", "Animation"]]).forEach(function (k) { h += chip(L(k[1], k[2]), "kind:" + k[0]); });
       h += pickMe;
       h += '<span class="ia-quick-break"></span>';
@@ -573,6 +633,22 @@ var TCIA = (function () {
     var r = fromChip || parse(text, step);
     // «ciérrate», «cállate», «ya no quiero hablar contigo»: se despide corto y se cierra (prueba real 7 dic 2026)
     if (r.close && !r.q && !r.topic && !r.kind && !r.mood && !(r.avoid && r.avoid.length)) { stopHandsFree(); botSay(["bye"]); setTimeout(function () { stopAudio(); closeWizard(); }, 1300); return; }
+    if (r.nav) { pendingAmb = null; navTo(r.nav); return; }
+    if (pendingAmb) {
+      var pa = pendingAmb, tn = norm(text), ch = r.amb;
+      if (!ch) ch = / (abr\w*|pestana|seccion|ir|llevame|lleveme|la seccion|esa|eso|lo primero|la primera|si|claro|dale|open) /.test(tn) && !/ (recomi\w*|especific\w*) /.test(tn) ? "open"
+        : / (recomi\w*|elij\w*|elige|elija|sugier\w*|sugie\w*|lo segundo|la segunda|sorprend\w*|cualquiera|una buena|uno bueno|recommend) /.test(tn) ? "rec"
+        : / (especific\w*|especial|busco|tengo una|tengo uno|se cual|lo tercero|la tercera|nombre|specific) /.test(tn) ? "name" : null;
+      pendingAmb = null;
+      if (ch === "open") { navTo(pa); return; }
+      var kd = pa === "movies" ? "movie" : pa === "series" ? "tv" : "anime";
+      if (ch === "rec") { apply({ kind: kd }); advance([]); return; }
+      if (ch === "name" && (!r.q || / (especific\w*|especial|nombre|busco|tengo un[oa]?|se cual) /.test(norm(r.q)))) { wizardState.kind = kd; renderChips(); botSay(["askname"]); return; }
+      // dijo otra cosa (p. ej. directamente el nombre o un género): se sigue normal con ese formato
+      if (!r.kind) r.kind = kd;
+    }
+    if (r.ambig && !fromChip) { pendingAmb = r.ambig; renderChips(); botSay(["amb_" + r.ambig]); focusFirst(); return; }
+    if (r.saga && !fromChip) { sagaFlow(r); return; }
     if (r.cmd === "restart") { start(true); return; }
     if (r.cmd === "random" || r.cmd === "all") { r = { all: true }; }
     if (r.cmd === "more" && step === "done") { search(); return; }
@@ -646,6 +722,153 @@ var TCIA = (function () {
       }
       setTimeout(wait, 150);
     })();
+  }
+
+  var pendingAmb = null;
+  function navTo(v) {
+    botSay(["abro"]);
+    setTimeout(function () {
+      stopHandsFree(); stopAudio(); closeWizard();
+      var b = [].slice.call(document.querySelectorAll('.nav-item[data-view="' + v + '"]')).filter(function (e) { return e.offsetParent; })[0];
+      if (b) b.click(); else if (typeof switchView === "function") switchView(v);
+    }, 900);
+  }
+  /** Saga o serie completa: universo (Marvel, DC), colección de TMDB (directa o la de la película que se nombró) o la serie entera.
+   *  Si no es nada de eso, sigue como búsqueda normal por título. */
+  function sagaKey(x) { return norm(String(x || "").replace(/\s*[-:–]\s*(colecci[oó]n|collection|saga|trilog[ií]a)\s*$/i, "").replace(/^(colecci[oó]n|saga|trilog[ií]a)\s+(de\s+)?/i, "")).trim().replace(/^(el|la|los|las|the) /, ""); }
+  function sagaSim(a, b) {
+    a = sagaKey(a); b = sagaKey(b);
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    if ((" " + b + " ").indexOf(" " + a + " ") >= 0 || (" " + a + " ").indexOf(" " + b + " ") >= 0) return 0.9;
+    return typeof SMART_SEARCH !== "undefined" && SMART_SEARCH.similar ? SMART_SEARCH.similar(SMART_SEARCH.soundKey(a), SMART_SEARCH.soundKey(b)) : 0;
+  }
+  /* 7 dic 2026 · Sagas y sub-sagas como las dice la gente (colecciones de TMDB revisadas a mano). Lo más específico va primero. */
+  var SAGA_ALIAS = [
+    [/(saga del? (las )?gemas|saga del? infinito|infinity saga|infinito|thanos)/, { mcu: "infinity", name: "Marvel: Saga del Infinito" }],
+    [/(multiverso|multiverse|doomsday|secret wars|kang)/, { mcu: "multiverse", name: "Marvel: Saga del Multiverso" }],
+    [/(sam raimi|raimi|tobey|toby|maguire)/, { cols: [556], name: "Spider-Man de Sam Raimi" }],
+    [/(andrew garfield|garfield|sorprendente hombre arana|amazing)/, { cols: [125574], name: "El sorprendente Hombre Araña" }],
+    [/(miles morales|miles|spider ?verse|aranaverso|un nuevo universo|spider ?man animad[oa])/, { cols: [573436], name: "Spider-Man: Un nuevo universo" }],
+    [/(tom holland|holland|spider ?man del? (mcu|marvel|los vengadores|avengers))/, { cols: [531241], name: "Spider-Man de Tom Holland" }],
+    [/^(el |la )?(saga |coleccion )?(de )?(spider ?man|spiderman|espaider ?man|el hombre arana|hombre arana|spider man todas|todos los spider ?man)$/, { cols: [556, 125574, 531241, 573436], name: "Spider-Man (todas)" }],
+    [/^(los )?(avengers|vengadores)$/, { cols: [86311], name: "Avengers" }],
+    [/^(el |la )?(universo |saga )?(de )?(marvel|marbel|marvels|marvel studios|mcu)( completo| completa)?$/, { mcu: "all", name: "Universo Marvel" }],
+    [/(mundo magico|wizarding|harry potter y animales|animales fantasticos y harry)/, { cols: [1241, 435259], name: "El mundo mágico de Harry Potter" }],
+    [/(tierra media|anillos y (el )?hobbit|hobbit y (el )?senor)/, { cols: [119, 121938], name: "La Tierra Media" }],
+    [/(rocky y creed|creed y rocky)/, { cols: [1575, 553717], name: "Rocky y Creed" }],
+    [/(planeta de los simios|simios)/, { cols: [1709, 173710], name: "El planeta de los simios" }],
+    [/(nolan|caballero de la noche|caballero oscuro)/, { cols: [263], name: "Batman de Christopher Nolan" }],
+    [/(universo del conjuro|el conjuro y annabelle|warren)/, { cols: [313086, 402074], name: "El universo de El Conjuro" }]
+  ];
+  /** Películas del universo Marvel (MCU) sin cortos, documentales ni «making of»; las próximas con fecha van al final. */
+  function mcuParts(mode) {
+    var q = "&with_keywords=180547&sort_by=primary_release_date.asc&include_adult=false", today = new Date().toISOString().slice(0, 10);
+    return Promise.all([1, 2, 3, 4, 5].map(function (pg) { return fetchTMDB("/discover/movie", q + "&page=" + pg).catch(function () { return null; }); })).then(function (res) {
+      var seen = {}, list = [];
+      res.forEach(function (d) { ((d && d.results) || []).forEach(function (p) { if (!seen[p.id]) { seen[p.id] = 1; list.push(p); } }); });
+      return list.filter(function (p) {
+        var d = p.release_date || "", soon = d > today;
+        if (!d || (p.genre_ids || []).indexOf(99) >= 0 || /one.?shot|assembled|unidos|creando|podcast|gu[ií]a|to.?do|untitled|making of/i.test(p.title + " " + (p.original_title || ""))) return false;
+        if (soon) return mode !== "infinity" && d <= String(+today.slice(0, 4) + 1) + "-12-31";
+        if ((p.vote_count || 0) < 1000) return false;
+        return mode === "infinity" ? d <= "2019-07-31" : mode === "multiverse" ? d >= "2021-01-01" : true;
+      }).sort(function (a, b) { return a.release_date < b.release_date ? -1 : 1; }).map(function (p) {
+        return { id: p.id, type: "movie", title: p.title, bg: p.backdrop_path || p.poster_path, poster: p.poster_path, year: (p.release_date || "").slice(0, 4), rating: p.vote_count ? p.vote_average : 0, desc: p.overview, soon: p.release_date > today ? p.release_date : "" };
+      });
+    });
+  }
+  function colsParts(ids) {
+    return Promise.all(ids.map(function (id) { return sagaParts({ key: "c" + id, id: id, name: "" }).catch(function () { return null; }); })).then(function (all) {
+      var seen = {}, out = [];
+      all.forEach(function (s) { ((s && s.parts) || []).forEach(function (p) { if (!seen[p.id]) { seen[p.id] = 1; out.push(p); } }); });
+      return out.sort(function (a, b) { return a.release_date < b.release_date ? -1 : 1; }).map(function (p) { return { id: p.id, type: "movie", title: p.title, bg: p.bg, poster: p.poster, year: p.year, rating: p.rating, desc: p.desc }; });
+    });
+  }
+  function resolveSaga(name, wantsTv) {
+    var n = norm(name).trim();
+    var uni = typeof SAGA_UNIVERSES !== "undefined" ? SAGA_UNIVERSES : [];
+    for (var ai = 0; ai < SAGA_ALIAS.length; ai++) if (SAGA_ALIAS[ai][0].test(n)) return Promise.resolve({ kind: "alias", a: SAGA_ALIAS[ai][1] });
+    if (/^((el )?(universo )?(de )?(dc|d c|dc comics|de ce))$/.test(n) && uni[1]) return Promise.resolve({ kind: "uni", entry: uni[1] });
+    if (/^(monsterverse|monster verse|godzilla y kong|godzilla vs kong|king kong y godzilla)$/.test(n) && uni[2]) return Promise.resolve({ kind: "uni", entry: uni[2] });
+    var qs = "&query=" + encodeURIComponent(name) + "&include_adult=false";
+    var safe = function (p) { return p.catch(function () { return null; }); };
+    return Promise.all([safe(fetchTMDB("/search/collection", qs)), safe(fetchTMDB("/search/tv", qs)), safe(fetchTMDB("/search/movie", qs))]).then(function (res) {
+      var cols = ((res[0] && res[0].results) || []).map(function (c) { return { c: c, s: sagaSim(name, c.name) }; }).sort(function (a, b) { return b.s - a.s; });
+      var tvs = ((res[1] && res[1].results) || []).filter(function (x) { return !x.adult; }).map(function (x) { return { x: x, s: Math.max(sagaSim(name, x.name), sagaSim(name, x.original_name)) }; }).sort(function (a, b) { return b.s - a.s || (b.x.popularity || 0) - (a.x.popularity || 0); });
+      var mvs = ((res[2] && res[2].results) || []).filter(function (x) { return !x.adult; }).slice(0, 5);
+      var col = cols[0] && cols[0].s >= 0.6 ? cols[0].c : null, tv = tvs[0] && tvs[0].s >= 0.75 ? tvs[0].x : null;
+      // Primero la saga de películas (El Señor de los Anillos gana a «Los Anillos de Poder»); la serie si se pidió serie/capítulos
+      // o si no hay saga («todo Stranger Things», «todo Friends» → la serie con todas sus temporadas)
+      if (tv && (wantsTv || (!col && tvs[0].s >= 1 && !mvs.some(function (x) { return sagaSim(name, x.title) >= 1; })))) return { kind: "tv", id: tv.id };
+      if (col) return { kind: "col", entry: { key: "c" + col.id, id: col.id, name: sagaKey(col.name) ? col.name.replace(/\s*[-:–]\s*(Colecci[oó]n|Collection)\s*$/i, "") : col.name } };
+      // La colección de la película más parecida («rápidos y furiosos», «crepusculo»)
+      var looks = mvs.filter(function (x) { return sagaSim(name, x.title) >= 0.6 || sagaSim(name, x.original_title) >= 0.6; });
+      var tryCol = function (list, i) {
+        if (i >= Math.min(3, list.length)) return null;
+        return fetchTMDB("/movie/" + list[i].id).then(function (d) {
+          var bc = d && d.belongs_to_collection;
+          return bc ? { kind: "col", entry: { key: "c" + bc.id, id: bc.id, name: String(bc.name || "").replace(/\s*[-:–]\s*(Colecci[oó]n|Collection)\s*$/i, "") } } : tryCol(list, i + 1);
+        }).catch(function () { return tryCol(list, i + 1); });
+      };
+      return Promise.resolve(tryCol(looks, 0)).then(function (hit) {
+        if (hit) return hit;
+        if (tv) return { kind: "tv", id: tv.id };
+        // Mal pronunciado («stranger thigns», «jari poter»): por cómo suena entre lo más visto
+        return soundMatch(name).then(function (sm) {
+          if (!sm) return null;
+          if (sm.type === "tv") return { kind: "tv", id: sm.id };
+          return fetchTMDB("/movie/" + sm.id).then(function (d) {
+            var bc = d && d.belongs_to_collection;
+            return bc ? { kind: "col", entry: { key: "c" + bc.id, id: bc.id, name: String(bc.name || "").replace(/\s*[-:–]\s*(Colecci[oó]n|Collection)\s*$/i, "") } } : { kind: "movie", id: sm.id };
+          });
+        });
+      });
+    }).catch(function () { return null; });
+  }
+  function sagaFlow(r) {
+    busy = true;
+    botSay(["search"]);
+    resolveSaga(r.saga, r.sagaTv).then(function (hit) {
+      if (!hit) return null;
+      if (hit.kind === "tv" || hit.kind === "movie") return hit;
+      if (hit.kind === "alias") hit = { kind: "uni", entry: { name: hit.a.name }, job: hit.a.mcu ? mcuParts(hit.a.mcu) : colsParts(hit.a.cols) };
+      return (hit.job ? hit.job.then(function (parts) { return { name: hit.entry.name, parts: parts }; }) : sagaParts(hit.entry)).then(function (s) {
+        var parts = ((s && s.parts) || []).map(function (p) { return { id: p.id, type: "movie", title: p.title, bg: p.bg, poster: p.poster, year: p.year, rating: p.rating, desc: p.desc, soon: p.soon || "" }; });
+        if (!parts.length) return null;
+        if (!kidsContext()) return { kind: "list", name: s.name || hit.entry.name, parts: parts };
+        return kidsFilterSearch(parts, parts.length).then(function (ok) { return ok && ok.length ? { kind: "list", name: s.name || hit.entry.name, parts: ok } : { kind: "kids" }; });
+      });
+    }).catch(function () { return null; }).then(function (hit) {
+      busy = false;
+      if (hit && hit.kind === "kids") { botSay(["kidsno"]); focusFirst(); return; }
+      if (hit && hit.kind === "list") { botSay(["saga"]); setTimeout(function () { closeWizard(); openSaga(hit.name, hit.parts); }, 900); return; }
+      if (hit && (hit.kind === "tv" || hit.kind === "movie")) { botSay([hit.kind === "tv" ? "serie" : "found"]); setTimeout(function () { closeWizard(); if (typeof openDetails === "function") openDetails(hit.id, hit.kind); }, 900); return; }
+      // No es una saga: se busca como título normal
+      var r2 = {}; Object.keys(r).forEach(function (k) { if (k !== "saga") r2[k] = r[k]; });
+      apply(r2); fails = 0; step = nextStep(); renderChips();
+      if (step === "done") search(); else { botSay([step]); focusFirst(); }
+    });
+  }
+  function soonDate(d) { try { return new Date(d + "T12:00:00").toLocaleDateString(UI_EN ? "en-US" : "es-MX", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return d; } }
+  /** Modal con TODA la saga en orden de estreno (Ver / Info en cada una). */
+  function openSaga(name, parts) {
+    var o = recOverlay();
+    o.querySelector("#tc-iarec-title").textContent = name;
+    var out = parts.filter(function (m) { return !m.soon; }).length, soonN = parts.length - out;
+    o.querySelector("#tc-iarec-sub").textContent = L("Saga completa · ", "Full saga · ") + out + (out === 1 ? L(" película", " movie") : L(" películas en orden de estreno", " movies in release order")) + (soonN ? L(" · " + soonN + " próximamente", " · " + soonN + " coming soon") : "");
+    o.querySelector('[data-iarec="back"]').textContent = L("Volver a preguntar", "Ask again");
+    var more = o.querySelector('[data-iarec="more"]'); more.style.display = "none";
+    recPicks = parts;
+    var img = typeof IMG_CARD !== "undefined" ? IMG_CARD : "https://image.tmdb.org/t/p/w300";
+    o.querySelector("#tc-iarec-body").innerHTML = '<ol class="iasaga-list">' + parts.map(function (m, i) {
+      return '<li class="iasaga-row"><span class="iasaga-n">' + (i + 1) + '</span>' + (m.bg ? '<img loading="lazy" decoding="async" alt="" src="' + escapeHTML(img + m.bg) + '">' : '<span class="iasaga-ph"></span>') +
+        '<div class="iasaga-info"><h4 data-i18n="skip">' + escapeHTML(m.title) + '</h4><div class="wiz-meta">' + (m.soon ? escapeHTML(L("Próximamente · estreno ", "Coming soon · ") + soonDate(m.soon)) : (m.year || "") + (m.rating ? " · " + Number(m.rating).toFixed(1) : "")) + '</div></div>' +
+        '<div class="iasaga-btns">' + (m.soon ? "" : '<button type="button" class="wiz-btn primary" data-wiz="play" data-i="' + i + '">' + L("Ver", "Watch") + '</button>') + '<button type="button" class="wiz-btn" data-wiz="info" data-i="' + i + '">Info</button></div></li>';
+    }).join("") + "</ol>";
+    o.classList.add("iasaga");
+    openOverlay("tc-iarec-overlay");
+    setTimeout(function () { var f = o.querySelector('.iasaga-list [data-wiz="play"]'); if (f && typeof IS_TV !== "undefined" && IS_TV) f.focus({ preventScroll: true }); }, 80);
   }
 
   /** Lo más popular y mejor valorado (se pide una vez por sesión) y el título que SUENA casi igual a lo dicho (≥ 0,75). */
@@ -735,6 +958,7 @@ var TCIA = (function () {
     o.querySelector("#tc-iarec-sub").textContent = (note ? note + " " : "") + summary();
     o.querySelector('[data-iarec="back"]').textContent = L("Volver a preguntar", "Ask again");
     o.querySelector('[data-iarec="more"]').textContent = L("Otras recomendaciones", "Other recommendations");
+    o.querySelector('[data-iarec="more"]').style.display = ""; o.classList.remove("iasaga");
     paintRecs(picks);
     openOverlay("tc-iarec-overlay");
     play(["resultados"]);
@@ -809,6 +1033,12 @@ var TCIA = (function () {
     nextIsTap = true; startRec();
   }
   var nextIsTap = false;
+  // 7 dic 2026 · iPhone (PWA y Safari): la primera vez escuchaba y después ya no, o tras una falla quedaba «escuchando» sin
+  // oír nada. Safari falla al crear un reconocimiento nuevo en cada turno y con «continuous»: en iPhone se usa UNO solo
+  // (se reutiliza), una frase por turno, se suelta el audio de la voz antes de escuchar y, si en 3 s no arranca de verdad,
+  // se rehace desde cero una vez; si tampoco, el micrófono se apaga limpio para que un toque lo vuelva a encender.
+  var IOS_SR = /iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1);
+  var srShared = null, srRetry = 0, srEver = false;
   function startRec() {
     var userTap = nextIsTap; nextIsTap = false;
     if (userTap || !canBarge()) stopAudio();                            // tocar el micrófono la interrumpe; en llamada sigue hablando
@@ -823,13 +1053,16 @@ var TCIA = (function () {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { stopHandsFree(); return; }
     var finalT = "", interimT = "", silence = 0, failed = false, box = document.getElementById("ia-text");
-    var me = rec = new SR(); rec.lang = UI_LANG === "en" ? "en-US" : "es-MX";   // español latino (con es-ES «anime» salía «dime»)
+    if (IOS_SR && audio && !speakingNow()) { try { audio.onerror = audio.onended = audio.onpause = null; audio.pause(); audio.removeAttribute("src"); audio.load(); } catch (e) { } }   // suelta la sesión de audio
+    var me = rec = IOS_SR ? (srShared || (srShared = new SR())) : new SR(); rec.lang = UI_LANG === "en" ? "en-US" : "es-MX";   // español latino (con es-ES «anime» salía «dime»)
     // 7 dic 2026 · En el iPhone el reconocimiento a veces queda «escuchando» para siempre sin entregar nada ni terminar:
     // si en 9 s no llega nada se aborta, y si tras parar no termina en 1,8 s se cierra a mano (se usa lo que se alcanzó a oír).
-    var ended = false, stuckDog = 0, base = 0, quietDog = 0;
+    var ended = false, stuckDog = 0, base = 0, quietDog = 0, skipTxt = "";
     (function armQuiet() { quietDog = setTimeout(function () { if (ended) return; if (speakingNow()) { armQuiet(); return; } try { me.abort(); } catch (e) { } stuckDog = setTimeout(function () { if (!ended) me.onend(); }, 1200); }, 9000); })();
     // Escucha frases largas con pausas («bueno… hoy no sé qué ver…»): termina tras 1,6 s de silencio
-    rec.continuous = true; rec.interimResults = true;
+    rec.continuous = !IOS_SR; rec.interimResults = true;
+    var started = false, startDog = 0;
+    rec.onstart = rec.onaudiostart = function () { started = true; srEver = true; srRetry = 0; clearTimeout(startDog); };
     rec.onresult = function (ev) {
       finalT = ""; interimT = "";
       for (var i = base; i < ev.results.length; i++) {
@@ -840,23 +1073,28 @@ var TCIA = (function () {
         if (ev.results[i].isFinal) finalT += piece + " "; else interimT += piece + " ";
       }
       finalT = dedupe(finalT + interimT) + " "; interimT = "";
-      var junk = finalT.replace(/[^a-záéíóúñ]/gi, "").length < 4 || /^\s*(c?n?m+|eme|mm+|hm+|ah+|eh+)(\s+(c?n?m+|eme|mm+))*\s*$/i.test(finalT);
-      if (junk && (speakingNow() || Date.now() - lastSpoke < 1500)) { base = ev.results.length; finalT = ""; return; }   // ruidos o su propia voz
-      if (!speakingNow() && Date.now() - lastSpoke < 2500 && isEcho(finalT)) { base = ev.results.length; finalT = ""; return; }   // el final de su propia frase
-      if (speakingNow()) {
-        if (isEcho(finalT)) { base = ev.results.length; finalT = ""; return; }   // es su propia voz: se ignora
-        stopAudio();                                                            // la interrumpieron: se calla y escucha
+      // 7 dic 2026 (prueba real en la app de Mac: decía «me gustaría ver Stranger Things», se quedaba en «me» y se cerraba):
+      // la app de Mac entrega TODO lo dicho como un solo texto que va creciendo. Antes, si el inicio («me») parecía ruido, se
+      // descartaba el resultado entero y todo lo que venía después. Ahora solo se descarta una frase YA TERMINADA que sea ruido
+      // o su propia voz, y se recorta por texto (lo nuevo que se diga después sí se escucha).
+      if (skipTxt && finalT.toLowerCase().indexOf(skipTxt) === 0) finalT = finalT.slice(skipTxt.length) + " ";
+      var isFin = false; for (var fi = base; fi < ev.results.length; fi++) if (ev.results[fi].isFinal) isFin = true;
+      var junk = /^\s*(c?n?m+|eme|mm+|hm+|ah+|eh+)(\s+(c?n?m+|eme|mm+))*\s*$/i.test(finalT) || !finalT.trim();
+      var recent = Date.now() - lastSpoke < 2500;
+      if (isFin && recent && (junk || isEcho(finalT))) {                // ruido o el final de su propia frase, ya cerrado: se ignora
+        skipTxt = (skipTxt + finalT).toLowerCase().replace(/\s+$/, "");
+        base = ev.results.length; finalT = ""; if (box) box.value = ""; return;
       }
       if (box) box.value = finalT.trim();                // se ve lo que va entendiendo
       try { localStorage.setItem("tatoVoiceOk", "1"); } catch (e) { }
       clearTimeout(silence);
       clearTimeout(quietDog);
-      silence = setTimeout(function () { try { me.stop(); } catch (e) { } stuckDog = setTimeout(function () { if (!ended) me.onend(); }, 1500); }, 1100);   // al grano: 1,1 s de silencio y contesta
+      silence = setTimeout(function () { try { me.stop(); } catch (e) { } stuckDog = setTimeout(function () { if (!ended) me.onend(); }, 1500); }, 1700);   // 1,7 s de silencio: deja hacer pausas normales al hablar
     };
     rec.onerror = function (ev) {
       var err = ev && ev.error;
       if (err === "aborted" || err === "no-speech") return;            // el silencio se maneja en onend
-      failed = true; micState(false); stopHandsFree();
+      failed = true; micState(false); stopHandsFree(); srShared = null;
       if (err === "not-allowed" && !userTap) { botSay(["here"]); return; }   // iPhone: abrir el micrófono solo pide un toque
       if (err === "not-allowed") { bubble("bot", escapeHTML(L("Permita el micrófono en su navegador para hablar conmigo, o escriba su respuesta.", "Allow the microphone in your browser to talk to me, or type your answer."))); return; }
       var ok = false; try { ok = localStorage.getItem("tatoVoiceOk") === "1"; } catch (e) { }
@@ -870,7 +1108,7 @@ var TCIA = (function () {
       botSay(["here"]);                                                 // falla pasajera (red, servicio): con calma, se puede volver a intentar
     };
     rec.onend = function () {
-      if (ended) return; ended = true; clearTimeout(quietDog); clearTimeout(stuckDog);
+      if (ended) return; ended = true; clearTimeout(quietDog); clearTimeout(stuckDog); clearTimeout(startDog);
       if (rec !== me && rec) return;                                    // ya hay otro reconocimiento en marcha
       var discard = !!me.__discard;
       clearTimeout(silence); micState(false, handsFree && !failed && overlayOpen()); rec = null;   // en conversación el micrófono no «parpadea» entre frases
@@ -886,8 +1124,18 @@ var TCIA = (function () {
       stopHandsFree();
       botSay(["here"]);
     };
-    try { rec.start(); micState(true); }
-    catch (e) { micState(false); stopHandsFree(); if (!userTap) botSay(["here"]); }
+    function giveUp() {
+      ended = true; clearTimeout(quietDog); clearTimeout(stuckDog); clearTimeout(silence);
+      try { me.onend = me.onresult = me.onerror = me.onstart = me.onaudiostart = null; me.abort(); } catch (e) { }
+      srShared = null; if (rec === me) rec = null;
+      if (srRetry++ < 1 && overlayOpen()) { setTimeout(function () { nextIsTap = userTap; startRec(); }, 350); return; }   // otro intento desde cero
+      srRetry = 0; micState(false); stopHandsFree(); botSay(["here"]);                    // apagado limpio: un toque lo vuelve a encender
+    }
+    try { rec.start(); micState(true); if (IOS_SR && srEver) startDog = setTimeout(function () { if (!started && !ended) giveUp(); }, 3500); }   // la 1.ª vez no: puede estar el permiso en pantalla
+    catch (e) {
+      if (IOS_SR && srShared && !srRetry) { giveUp(); return; }                          // seguía ocupado: se rehace
+      micState(false); stopHandsFree(); if (!userTap) botSay(["here"]);
+    }
   }
   // App de TV: con TatoCine IA abierta, la voz (micrófono de la pantalla o botón del mando) contesta aquí y no en el buscador.
   // 7 dic 2026: antes se enganchaba al cargar este archivo, ANTES que voice-search.js (que define tcNativeVoice después):
@@ -920,7 +1168,7 @@ var TCIA = (function () {
   function start(restart) {
     var body = document.getElementById("tc-wizard-body"); if (!body) return;
     var ttl = document.getElementById("tc-wizard-title"); if (ttl) ttl.textContent = L("Habla con la IA", "Talk to the AI");
-    stopAudio(); busy = false;
+    stopAudio(); busy = false; pendingAmb = null;
     wizardRandom = false;
     wizardState = { kind: null, mood: null, time: null, who: null, avoid: [], avoidAsked: false, topic: null, q: null, lang: null, year: null, title: false };
     body.innerHTML = frame();

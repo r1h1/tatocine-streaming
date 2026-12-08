@@ -762,7 +762,10 @@ html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero .hero-bg { -webkit-ani
    de la IA alineada con la X. */
 @media (max-width: 820px) {
   html body #tc-wizard-overlay .tc-profile-create-close { top: calc(var(--sat, env(safe-area-inset-top, 0px)) + var(--modal-gap, 12px) + 16px) !important; }
-  html body #tc-wizard-overlay .ia-wrap { padding-top: calc(var(--sat, env(safe-area-inset-top, 0px)) + var(--modal-gap, 12px) + 14px); }
+  html body #tc-wizard-overlay .ia-wrap { padding-top: 18px; }
+  /* 7 dic 2026 · todo baja con la X: el título «Habla con la IA» queda a la misma altura que la X (antes solo bajaba la X) */
+  html body #tc-wizard-overlay .tc-profile-create-dialog > h3 { padding-top: calc(var(--sat, env(safe-area-inset-top, 0px)) + var(--modal-gap, 12px) + 16px) !important; padding-bottom: 14px !important;
+    min-height: calc(var(--sat, env(safe-area-inset-top, 0px)) + var(--modal-gap, 12px) + 16px + var(--btn-h, 44px) + 18px) !important; align-items: center; }
   html body #tc-wizard-overlay .ia-head { padding-right: calc(var(--btn-h, 44px) + 12px); }
 }
 
@@ -774,3 +777,52 @@ body.tv-mode .top-nav .nav-links .nav-item:focus-visible { background: #fff !imp
 body.tv-mode .top-nav .nav-links .nav-item:focus *,
 body.tv-mode .top-nav .nav-links .nav-item:focus svg { color: #000 !important; }
 body.tv-mode .top-nav .nav-links .nav-item:not(:focus):hover { background: rgba(255,255,255,.16) !important; color: #fff !important; }
+
+/* TatoCine IA · saga completa en orden (7 dic 2026) */
+#tc-iarec-overlay.iasaga .iasaga-list { list-style: none; margin: 4px 0 0; padding: 0 4px 0 0; max-height: min(60vh, 560px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+#tc-iarec-overlay.iasaga .iasaga-row { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
+#tc-iarec-overlay.iasaga .iasaga-n { flex: 0 0 26px; text-align: center; font-weight: 700; opacity: .6; font-variant-numeric: tabular-nums; }
+#tc-iarec-overlay.iasaga .iasaga-row img, #tc-iarec-overlay.iasaga .iasaga-ph { flex: 0 0 auto; width: 112px; height: 63px; object-fit: cover; border-radius: 9px; background: rgba(255, 255, 255, .08); }
+#tc-iarec-overlay.iasaga .iasaga-info { flex: 1 1 auto; min-width: 0; }
+#tc-iarec-overlay.iasaga .iasaga-info h4 { margin: 0 0 3px; font-size: 15px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+#tc-iarec-overlay.iasaga .iasaga-btns { flex: 0 0 auto; display: flex; gap: 6px; }
+@media (max-width: 560px) {
+  #tc-iarec-overlay.iasaga .iasaga-row { display: grid; grid-template-columns: 20px 96px minmax(0, 1fr); grid-template-areas: "n img info" ". btn btn"; column-gap: 10px; row-gap: 10px; align-items: center; padding: 10px; }
+  #tc-iarec-overlay.iasaga .iasaga-n { grid-area: n; flex: none; }
+  #tc-iarec-overlay.iasaga .iasaga-row img, #tc-iarec-overlay.iasaga .iasaga-ph { grid-area: img; width: 96px; height: 54px; }
+  #tc-iarec-overlay.iasaga .iasaga-info { grid-area: info; }
+  #tc-iarec-overlay.iasaga .iasaga-info h4 { font-size: 14px; }
+  #tc-iarec-overlay.iasaga .iasaga-btns { grid-area: btn; width: auto; padding: 0; }
+  #tc-iarec-overlay.iasaga .iasaga-btns .wiz-btn { flex: 1; justify-content: center; min-height: 38px; }
+  #tc-iarec-overlay.iasaga .iasaga-list { max-height: 62vh; }
+}
+
+/* 7 dic 2026 · Bug «errorenpantalla» (iPhone 15, PWA): «Recomendaciones de TatoCine IA» era más alta que la pantalla y la
+   cabecera con la X quedaba debajo de la barra de estado/isla. En pantallas chicas es una hoja de pantalla completa como la
+   conversación: cabecera a la altura de la X, lista con su propio scroll y los dos botones fijos abajo (nada se tapa). */
+@media (max-width: 560px), (max-height: 700px) and (max-width: 820px) {
+  html body #tc-iarec-overlay { padding: 0 !important; -webkit-box-align: stretch !important; -webkit-align-items: stretch !important; align-items: stretch !important; }
+  html body #tc-iarec-overlay .tc-profile-create-dialog.tc-iarec {
+    position: fixed !important; top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important;
+    width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important; margin: 0 !important; border-radius: 0 !important;
+    display: -webkit-box !important; display: -webkit-flex !important; display: flex !important; -webkit-box-orient: vertical !important; -webkit-flex-direction: column !important; flex-direction: column !important;
+    padding: calc(var(--sat, env(safe-area-inset-top, 0px)) + var(--modal-gap, 12px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+    box-sizing: border-box !important; overflow: hidden !important; }
+  html body #tc-iarec-overlay .tc-profile-create-close { position: absolute !important; top: calc(var(--sat, env(safe-area-inset-top, 0px)) + var(--modal-gap, 12px) + 16px) !important; right: calc(16px + env(safe-area-inset-right, 0px)) !important; width: var(--btn-h, 44px) !important; height: var(--btn-h, 44px) !important; margin: 0 !important; }
+  html body #tc-iarec-overlay .iarec-head { -webkit-flex: 0 0 auto; flex: 0 0 auto; min-height: var(--btn-h, 44px); margin: 0 calc(var(--btn-h, 44px) + 10px) 14px 0 !important; }
+  html body #tc-iarec-overlay .iarec-head .ia-orb { width: 38px !important; height: 38px !important; margin-right: 12px !important; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+  html body #tc-iarec-overlay .iarec-head > div:last-child { min-width: 0; }
+  html body #tc-iarec-overlay .iarec-head h3 { font-size: calc(19px * var(--ts, 1)) !important; line-height: 1.2 !important; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  html body #tc-iarec-overlay .iarec-sub { font-size: calc(12.5px * var(--ts, 1)) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html body #tc-iarec-overlay #tc-iarec-body { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px 8px; }
+  html body #tc-iarec-overlay.iasaga .iasaga-list { max-height: none !important; overflow: visible !important; }
+  html body #tc-iarec-overlay .wiz-results { margin: 0 !important; }
+  html body #tc-iarec-overlay .wiz-result { -webkit-box-orient: horizontal !important; -webkit-flex-direction: row !important; flex-direction: row !important; padding: 10px !important; margin: 0 0 10px !important; }
+  html body #tc-iarec-overlay .wiz-result > img { width: 96px !important; height: 144px !important; -webkit-flex: 0 0 96px !important; flex: 0 0 96px !important; min-height: 0 !important; object-fit: cover; border-radius: 10px !important; margin-right: 12px !important; }
+  html body #tc-iarec-overlay .wiz-title { font-size: calc(15px * var(--ts, 1)) !important; line-height: 1.25 !important; }
+  html body #tc-iarec-overlay .wiz-reason { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font-size: calc(12.5px * var(--ts, 1)) !important; }
+  html body #tc-iarec-overlay .wiz-btn { height: 34px !important; min-height: 34px !important; padding: 0 10px !important; }
+  html body #tc-iarec-overlay .iarec-actions { -webkit-flex: 0 0 auto; flex: 0 0 auto; -webkit-flex-direction: row !important; flex-direction: row !important; margin: 10px 0 0 !important; padding-top: 10px; border-top: .5px solid rgba(255,255,255,.08); }
+  html body #tc-iarec-overlay .iarec-actions > button { -webkit-flex: 1 1 0 !important; flex: 1 1 0 !important; width: auto !important; height: 46px !important; min-height: 46px !important; font-size: calc(13.5px * var(--ts, 1)) !important; white-space: nowrap !important; padding: 0 8px !important; overflow: hidden; text-overflow: ellipsis; }
+  html body #tc-iarec-overlay .iarec-actions > button + button { margin: 0 0 0 10px !important; }
+}

@@ -60,6 +60,22 @@ add(["yo quiero ver una pelicula como te decia del soldado ryan yo quiero ver el
 add(["por favor ya no quiero hablar contigo cierrate", "callate", "callate por favor", "adios"], "mood", r => r.close, "cerrar");
 add(["peliculas de japon", "una pelicula inspirada en japon", "algo coreano"], "kind", r => !!r.lang, "país");
 add(["stranger things", "es una serie y se llama stranger things", "breaking bad"], "kind", r => /stranger things|breaking bad/.test(r.q || ""), "solo título");
+// sagas completas (pedido 7 dic 2026: «toda la saga de Harry Potter», «todo Marvel», «todo Stranger Things»)
+[["me gustaria ver toda la saga de marvel", "marvel"], ["quiero ver todo marvel", "marvel"], ["todo el universo marvel", "marvel"], ["quiero ver todo dc", "dc"],
+ ["me gustaria ver toda la saga de harry potter", "harry potter"], ["ponme todas las peliculas de harry potter", "harry potter"], ["quiero ver todo stranger thigns", "stranger thigns"],
+ ["quiero ver toda la saga de crepusculo", "crepusculo"], ["la saga crepusculo completa", "crepusculo"], ["quiero ver toeo señor de los anillos saga", "senor de los anillos"],
+ ["toda la trilogia de el señor de los anillos", "senor de los anillos"], ["quiero hacer maraton de star wars", "star wars"], ["la saga completa de rapidos y furiosos", "rapidos y furiosos"],
+ ["quiero ver todas las de toy story", "toy story"], ["quiero ver todo lo de piratas del caribe", "piratas del caribe"], ["ponme toda la serie de breaking bad", "breaking bad"],
+ ["quiero ver todos los capitulos de friends", "friends"], ["pon la coleccion de shrek", "shrek"], ["quiero ver todo avengers en orden", "avengers"], ["todas las peliculas de mision imposible", "mision imposible"]]
+  .forEach(([p, want]) => add([p], "kind", r => r.saga === want, "saga"));
+add(["toda la noche", "me gusta todo", "quiero ver stranger things"], "kind", r => !r.saga, "no es saga");
+// abrir secciones de la app y «películas» suelto = preguntar (pedido 7 dic 2026)
+[["quiero que abras anime en tatocine", "anime"], ["anime en tatocine", "anime"], ["abrir anime", "anime"], ["abre anime", "anime"], ["abrir peliculas", "movies"],
+ ["abrir pestaña peliculas", "movies"], ["abre la pestaña de series", "series"], ["llevame a series", "series"], ["vamos a la seccion de niños", "kids"], ["abre mi cine", "list"],
+ ["ir al inicio", "home"], ["muestrame las peliculas", "movies"], ["abre la seccion anime", "anime"], ["peliculas en tatocine", "movies"]]
+  .forEach(([p, v]) => add([p], "kind", r => r.nav === v, "abrir sección"));
+[["peliculas", "movies"], ["series", "series"], ["anime", "anime"], ["pelis", "movies"], ["las peliculas", "movies"]].forEach(([p, v]) => add([p], "kind", r => r.ambig === v, "ambiguo"));
+add(["abre stranger things", "quiero ver una pelicula", "quiero anime", "abre la pelicula titanic"], "kind", r => !r.nav && !r.ambig, "no es sección");
 add(["ponete robots de 2005"], "done", r => r.q === "robots" && r.year === 2005, "año");
 let fail = [], byLabel = {};
 for (const [t, step, check, label] of CASES) {
