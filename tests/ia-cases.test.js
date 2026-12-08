@@ -261,3 +261,12 @@ console.log("It: 6 casos · ok");
 ["dame mi perfil de como soy", "como soy segun mis peliculas", "dame mi perfil como cinefilo", "dime como soy cinefilo", "soy cinefilo", "dame el resumen de lo que he visto", "cuantos minutos he visto", "que es lo que mas veo"].forEach(t => { const r = parse(t, "kind"); assert.ok(r.jarvis && r.jarvis.id === "cinefilo", t + " → " + JSON.stringify(r)); });
 ["recomiendame algo segun mis gustos", "algo diferente a lo que he visto", "quiero ver it"].forEach(t => { const r = parse(t, "kind"); assert.ok(!(r.jarvis && r.jarvis.id === "cinefilo"), t + " → " + JSON.stringify(r)); });
 console.log("Cinéfilo: 11 casos · ok");
+// 8 dic 2026 · listas armadas por la IA
+[["si gracias me podrias armar una lista para ver mas tarde llamada navidad y añadir los 5 clásicos de navidad más vistos en la historia", { n: 5, name: "Navidad", holi: 0 }],
+ ["me puedes crear una playlist de navidad?", { holi: 0 }], ["puedes hacerme un maraton de peliculas navideñas?", { holi: 0 }],
+ ["puedes ayudarme a crear una playlist para ver en año nuevo con toda mi familia?", { holi: 1, family: true, kids: null }],
+ ["me armas una lista de terror de los 80", { gen: 1 }], ["puedes hacer una playlist de comedias", { gen: 0 }], ["hazme una lista de navidad para ver con mis hijos", { kids: true }],
+ ["agrega 5 comedias a ver más tarde, arma la lista", { later: true, n: 5, gen: 0 }], ["me armas una lista", { holi: null }]
+].forEach(([t, w]) => { const r = parse(t, "kind"); assert.ok(r.playlist, t + " → " + JSON.stringify(r)); Object.keys(w).forEach(k => assert.deepStrictEqual(r.playlist[k] === undefined ? null : r.playlist[k], w[k], t + " · " + k + " → " + JSON.stringify(r.playlist))); });
+["agrega a la lista general", "abre mis listas", "quiero ver navidad", "recomiendame una pelicula de terror"].forEach(t => { const r = parse(t, "kind"); assert.ok(!r.playlist, t + " → " + JSON.stringify(r)); });
+console.log("Listas IA: 13 casos · ok");

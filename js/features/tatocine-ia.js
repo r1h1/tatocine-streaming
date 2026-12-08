@@ -602,6 +602,150 @@ var TCIA = (function () {
    *   «algo parecido a Interstellar» → similares · «de terror de los 90» → década · «antiguas que valgan la pena» → clásicos
    *   «algo que casi nadie conozca» → joyas · «algo corto para antes de dormir» · «que me haga pensar» · «giros inesperados»
    *   «nostalgia» · «una saga para el fin de semana» · «el mood de hoy». */
+  /* 8 dic 2026 · LISTAS ARMADAS POR LA IA («me armas una lista de Navidad», «hazme un maratón de películas navideñas»,
+   * «créame una lista para ver más tarde llamada Navidad con los 5 clásicos de Navidad más vistos de la historia»,
+   * «ayúdame a crear una playlist para ver en Año Nuevo con toda mi familia»). Entiende tema (fiestas, género, década, tema,
+   * idioma, joyas/clásicos), cantidad, nombre, «Ver más tarde» y familia (si no dice si hay niños, lo pregunta). */
+  var PL_HOLI = [
+    [/ (navidad\w*|navideñ\w*|navide\w*|christmas|noche ?buena|santa claus) /, 207317, ["Navidad", "Christmas"], "fun"],
+    [/ (ano nuevo|fin de ano|new year\w*|31 de diciembre) /, 613, ["Año Nuevo", "New Year"], "fun"],
+    [/ (halloween|noche de brujas|dia de muertos|dia de los muertos) /, 3335, ["Halloween", "Halloween"], "horror"],
+    [/ (san valentin|dia del amor|14 de febrero|valentine\w*) /, 160404, ["San Valentín", "Valentine's"], "romance"],
+    [/ (accion de gracias|thanksgiving) /, 4543, ["Acción de Gracias", "Thanksgiving"], "fun"],
+    [/ (verano|vacaciones de verano|summer) /, 13088, ["Verano", "Summer"], null]
+  ];
+  var PL_GEN = [
+    [/ (comedia\w*|chistos\w*|de risa|para reir|graciosa\w*) /, 35, ["Comedias", "Comedies"]],
+    [/ (terror|horror|miedo|de sustos|espantos\w*) /, 27, ["Terror", "Horror"]],
+    [/ (accion|balazos|peleas) /, 28, ["Acción", "Action"]],
+    [/ (romantic\w*|romance\w*|de amor|amorosas) /, 10749, ["Románticas", "Romance"]],
+    [/ (ciencia ficcion|sci ?fi|espaciales|del espacio) /, 878, ["Ciencia ficción", "Sci-fi"]],
+    [/ (animad\w*|animacion|caricaturas|dibujos animados|de pixar|de disney) /, 16, ["Animadas", "Animated"]],
+    [/ (suspenso|suspense|thriller\w*) /, 53, ["Suspenso", "Thrillers"]],
+    [/ (drama\w*) /, 18, ["Dramas", "Dramas"]],
+    [/ (aventura\w*) /, 12, ["Aventuras", "Adventure"]],
+    [/ (fantasia|fantastic\w*|de magia) /, 14, ["Fantasía", "Fantasy"]],
+    [/ (crimen\w*|criminal\w*|policiac\w*|de mafia\w*|de gangster\w*) /, 80, ["Crimen", "Crime"]],
+    [/ (misterio\w*|detective\w*) /, 9648, ["Misterio", "Mystery"]],
+    [/ (guerra|belic\w*) /, 10752, ["Bélicas", "War"]],
+    [/ (western\w*|vaquer\w*|del oeste) /, 37, ["Western", "Western"]],
+    [/ (musical\w*) /, 10402, ["Musicales", "Musicals"]],
+    [/ (documental\w*) /, 99, ["Documentales", "Documentaries"]]
+  ];
+  var NUMS = { dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20 };
+  function playlistQuery(t) {
+    if (!/ (lista|listas|playlist|play list|maraton|coleccion|seleccion) /.test(t)) return null;
+    var verb = / (arm\w*|hazme|haz|hacer|haces|hagas|crea\w*|crear|prepar\w*|ayud\w*|genera\w*|dame|quiero|quisiera|necesito|me gustaria|podrias|puedes|pudieras|organiza\w*|junta\w*|recopila\w*|make|create|build) /.test(t);
+    if (!verb) return null;
+    if (/ (borra|elimina|quita|abre|abreme|muestrame|ver mi|ir a|abrir) (la |mi |mis )?(lista|listas) /.test(t) && !/ (arm|crea|haz|hazme)/.test(t)) return null;
+    if (/ (agreg|anad|guard|mete|meter|pon|poner|quit|sac)\w* (esta |esto |este |la |el |eso )?(pelicula |serie )?(a|en|de) (la |mi )?(lista|playlist) /.test(t) && !/ (arm|crea|haz |hazme|prepar)/.test(t)) return null;
+    var sp = { n: null, name: null, later: false, family: false, kids: null, holi: null, theme: "" };
+    var nm = t.match(/ (?:los |las |unos |unas |top |con )?(\d{1,2}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte) (?:peliculas|pelis|series|titulos|clasicos|mejores|mas|grandes|buenas|navidenas|de terror|comedias|cintas|films) /);
+    if (nm) sp.n = Math.max(3, Math.min(20, /^\d+$/.test(nm[1]) ? +nm[1] : NUMS[nm[1]]));
+    var nmm = t.match(/ (?:llamada|llamado|que se llame|con el nombre(?: de)?|de nombre|titulada|titulado|nombre) (?:de )?(.+?)(?= y (?:a|que|con|le|me|ponle|agrega|anade|mete)| con | que | para | donde | ponle | agrega\w* | anade | mete | por favor |$| $)/);
+    if (nmm) { var nn = nmm[1].trim().split(" ").slice(0, 4).join(" "); if (nn.length >= 2) sp.name = nn.charAt(0).toUpperCase() + nn.slice(1); }
+    if (/ (ver mas tarde|para despues|para luego|watch later) /.test(t) && !sp.name) sp.later = true;
+    if (/ (familia|familiar|familiares|en familia|toda la familia|con mis (hijos|papas|padres|sobrinos|primos|abuelos)|con la familia) /.test(t)) sp.family = true;
+    if (/ (con (los |mis |unos )?(ninos|ninas|hijos|hijas|peques|nenes|sobrinitos|chiquitos|pequenos)|para (ninos|los ninos|los peques|mis hijos)|infantil\w*|apta para todo publico|para todo publico) /.test(t)) { sp.family = true; sp.kids = true; }
+    if (/ (solo adultos|sin ninos|no hay ninos|para adultos|de adultos|no importa el contenido) /.test(t)) sp.kids = false;
+    for (var i = 0; i < PL_HOLI.length; i++) if (PL_HOLI[i][0].test(t)) { sp.holi = i; break; }
+    // el tema: lo que viene después de «lista / playlist / maratón (de | con | para) …» sin el nombre ni la cantidad
+    var th = t.replace(/ (?:llamada|llamado|que se llame|con el nombre(?: de)?|de nombre|titulada|titulado) .+?(?= y | con | que | para |$| $)/, " ");
+    var tm = th.match(/ (?:lista|listas|playlist|play list|maraton|coleccion|seleccion) (.*)$/);
+    sp.theme = tm ? (" " + tm[1] + " ").replace(/ (para ver mas tarde|ver mas tarde|para despues|por favor|porfa|gracias|y anadir|y agregar|y meter|y poner|anade|agrega|mete|pon|jaja\w*|jeje\w*|pls|plis|ya|ok|okay|oye|mmm|pues|bueno|porfis) /g, " ").replace(/ +/g, " ").trim() : "";
+    if (!sp.theme) sp.theme = (" " + th + " ").replace(/ (si|gracias|me|podrias|puedes|pudieras|arma\w*|haz|hazme|hacer|crea\w*|una|un|la|el|lista|playlist|maraton|agrega\w*|anade|por favor|porfa|ver mas tarde|a|de|con|y) /g, " ").replace(/ (si|gracias|me|podrias|puedes|arma\w*|haz|hazme|crea\w*|una|un|la|el|lista|playlist|maraton|agrega\w*|a|de|con|y) /g, " ").replace(/ +/g, " ").trim();
+    for (var gi = 0; gi < PL_GEN.length; gi++) if (PL_GEN[gi][0].test(t)) { sp.gen = gi; break; }
+    // «quiero hacer un maratón de películas», «maratón de mi cine»: el Maratón de la app, como antes
+    if (!/ (lista|listas|playlist|play list|coleccion|seleccion) /.test(t) && sp.holi == null && sp.gen == null && !sp.family && !sp.n && /^(de )?(las |mis |unas )?(peliculas|pelis|series|mi cine|de mi cine)?( de mi cine)?$/.test(sp.theme)) return null;
+    if (sp.holi == null && sp.gen == null && !sp.family && sp.theme) {     // «maratón de Star Wars», «lista con las de Harry Potter»: es la saga de siempre
+      var sb = parse(" quiero ver " + sp.theme + " ", "kind"); if (sb.saga || sb.universe || sb.sagaAsk || sb.pick) return null;
+    }
+    sp.top = / (mas vist\w*|mas popular\w*|de la historia|de todos los tiempos|clasic\w*|mejores|imperdibles|famos\w*|tipic\w*|tradicional\w*) /.test(t);
+    return sp;
+  }
+  var pendingPl = null;
+  function playlistFlow(sp) {
+    var kidP = typeof isKidProfile === "function" && isKidProfile();
+    if (kidP || wizardState.kids) sp.kids = true;
+    // ¿de qué? (sin fiesta ni tema reconocible)
+    var sub = sp.holi == null && sp.theme ? parse(" quiero ver " + sp.theme + " ", "kind") : {};
+    if (sp.holi == null && sp.gen == null && !sub.mood && !sub.topic && !sub.since && !sub.until && !sub.disc && !sub.lang && !sub.saga && !sub.kind && !sub.similar && !sub.universe && !sp.family) {
+      pendingPl = sp; renderChips(); botSay(["pl_cual"]); focusFirst(); return;
+    }
+    if (sub.saga || sub.universe) {                                     // «una lista con las de Harry Potter»: la saga en orden, con «Guardar»
+      pendingPl = null; if (sub.universe) universeFlow(sub.universe); else sagaFlow({ saga: sub.saga, q: sub.saga, title: true }); return;
+    }
+    if (sp.family && sp.kids == null) { pendingPl = sp; renderChips(); botSay(["pl_kids"]); focusFirst(); return; }
+    pendingPl = null; renderChips();
+    busy = true; botSay(["pl_arma"]);
+    var n = sp.n || 10, h = sp.holi != null ? PL_HOLI[sp.holi] : null, gn = sp.gen != null ? PL_GEN[sp.gen] : null;
+    var kind = sub.kind === "tv" ? "tv" : "movie";
+    if (gn && gn[1] === 10752 && kind === "tv") gn = null;
+    var mood = sub.mood && sub.mood !== "any" ? WIZARD_OPTIONS.moods.filter(function (m) { return m.k === sub.mood; })[0] : null;
+    if (sp.kids && mood && WIZARD_OPTIONS.kidMoods.indexOf(mood.k) < 0) mood = null;
+    if (gn) mood = null;                                                // «comedias» = SOLO comedias (el ánimo «diversión» mezclaba otros géneros)
+    if (sp.kids && gn && [27, 53, 80, 10752, 9648].indexOf(gn[1]) >= 0) gn = null;
+    var base = "&include_adult=false&sort_by=" + (sub.disc === "gems" ? "vote_average.desc" : "vote_count.desc") + "&vote_count.gte=" + (h ? 60 : sub.disc === "gems" ? 300 : 250);
+    if (sub.disc === "gems") base += "&vote_count.lte=2500&vote_average.gte=7.1";
+    else if (sub.disc === "classic" || sub.disc === "top") base += "&vote_average.gte=7.3";
+    else if (!h) base += "&vote_average.gte=6.4";
+    var df = kind === "movie" ? "primary_release_date" : "first_air_date";
+    if (sub.since) base += "&" + df + ".gte=" + sub.since + "-01-01";
+    if (sub.until) base += "&" + df + ".lte=" + sub.until + "-12-31";
+    if (!sub.until) base += "&" + df + ".lte=" + new Date().toISOString().slice(0, 10);
+    if (sub.lang) base += "&with_original_language=" + sub.lang;
+    if (sub.topic && WIZARD_TOPICS[sub.topic]) base += "&with_keywords=" + encodeURIComponent(WIZARD_TOPICS[sub.topic].kw);
+    var without = [];
+    if (sp.kids) { base += kind === "movie" ? "&certification_country=US&certification.lte=PG" : ""; without = [27, 53, 80, 10752, 9648]; }
+    else if (sp.family) { if (kind === "movie") base += "&certification_country=US&certification.lte=PG-13"; without = [27]; }
+    if (without.length) base += "&without_genres=" + without.join(",");
+    var q1 = base + (h ? "&with_keywords=" + h[1] : "") + (gn ? "&with_genres=" + gn[1] : "") + (mood && mood[kind] ? "&with_genres=" + encodeURIComponent(mood[kind]) : "");
+    var q2 = base + (sp.family || sp.kids ? "&with_genres=" + (sp.kids ? "10751|16" : "10751|35|12") : (mood && mood[kind] ? "&with_genres=" + encodeURIComponent(mood[kind]) : h && h[3] ? "&with_genres=" + encodeURIComponent((WIZARD_OPTIONS.moods.filter(function (m) { return m.k === h[3]; })[0] || {})[kind] || "") : ""));
+    var get = function (q, pg) { return fetchTMDB("/discover/" + kind, q + "&page=" + pg).then(function (d) { return (d && d.results) || []; }).catch(function () { return []; }); };
+    Promise.all([get(q1, 1), get(q1, 2), get(q1, 3)]).then(function (r) {
+      var list = [].concat.apply([], r);
+      // pocas de la fiesta (Año Nuevo tiene muy pocas): se completa con las más vistas para ver en familia / del ánimo
+      return list.length >= n + 4 || !h ? list : Promise.all([get(q2, 1), get(q2, 2)]).then(function (r2) { return list.concat([].concat.apply([], r2)); });
+    }).then(function (list) {
+      var seen = {}, fresh = [];
+      list.forEach(function (x) { if (seen[x.id] || !(x.poster_path || x.backdrop_path) || x.adult || !/[a-zA-Z\u00c0-\u024f]/.test(x.title || x.name || "")) return; seen[x.id] = 1; x._t = kind; fresh.push(x); });
+      return (sp.kids ? kidsFilterSearch(fresh.map(function (x) { return kind === "tv" ? mapTvResult(x) : mapMovieResult(x); }), fresh.length).then(function (ok) { var keep = {}; (ok || []).forEach(function (x) { keep[x.id] = 1; }); return fresh.filter(function (x) { return keep[x.id]; }); }) : Promise.resolve(fresh));
+    }).then(function (fresh) {
+      if (fresh.length >= n || !h || fresh._more) return fresh;          // pocas de la fiesta para niños/familia: se completa con las más vistas en familia
+      return Promise.all([get(q2, 1), get(q2, 2), get(q2, 3)]).then(function (r3) {
+        var have = {}; fresh.forEach(function (x) { have[x.id] = 1; });
+        var extra = [].concat.apply([], r3).filter(function (x) { if (have[x.id] || !(x.poster_path || x.backdrop_path)) return false; have[x.id] = 1; x._t = kind; return true; });
+        return (sp.kids ? kidsFilterSearch(extra.map(function (x) { return kind === "tv" ? mapTvResult(x) : mapMovieResult(x); }), extra.length).then(function (ok) { var keep = {}; (ok || []).forEach(function (x) { keep[x.id] = 1; }); return extra.filter(function (x) { return keep[x.id]; }); }) : Promise.resolve(extra))
+          .then(function (ex) { return fresh.concat(ex); });
+      });
+    }).then(function (fresh) {
+      busy = false;
+      if (fresh.length < 3) { botSay(["pl_none"]); return; }
+      // lo más visto primero; a igualdad, lo que va con sus gustos
+      fresh.forEach(function (x, i) { x._o = i - (sp.top ? 0 : tasteBonus(x) * 4) + (gn && (x.genre_ids || [])[0] !== gn[1] ? 60 : 0); });   // «comedias»: primero donde la comedia es el género PRINCIPAL
+      fresh.sort(function (a, b) { return a._o - b._o; });
+      var parts = fresh.slice(0, n).map(function (x) { return { id: x.id, type: kind, title: x.title || x.name, bg: x.backdrop_path || x.poster_path, poster: x.poster_path, year: yearOf(x), rating: x.vote_average, desc: x.overview, genre_ids: x.genre_ids }; });
+      var label = h ? L(h[2][0], h[2][1]) + (gn ? " · " + L(gn[2][0], gn[2][1]) : "") : gn ? L(gn[2][0], gn[2][1]) + (sub.since ? L(" de los ", " from the ") + (sub.since >= 2000 ? sub.since : String(sub.since).slice(2)) : "") : mood ? wizardOptionLabel(mood) : sub.topic && WIZARD_TOPICS[sub.topic] ? L(WIZARD_TOPICS[sub.topic].es, WIZARD_TOPICS[sub.topic].en) : sub.since ? L("De los ", "From the ") + (sub.since >= 2000 ? sub.since : String(sub.since).slice(2)) : sub.disc === "gems" ? L("Joyas", "Gems") : sub.disc === "classic" ? L("Clásicos", "Classics") : L("Para ver", "To watch");
+      if (sp.family && !h && !gn) label = L("En familia", "Family");
+      else if (sp.family) label += L(" en familia", " family");
+      var listName = (sp.name || label).slice(0, 24), sub2;
+      if (sp.later && typeof toggleLater === "function") {
+        var have = {}; (typeof laterList !== "undefined" ? laterList : []).forEach(function (x) { have[x.type + ":" + x.id] = 1; });
+        var added = 0; parts.slice().reverse().forEach(function (m) { if (!have[m.type + ":" + m.id]) { toggleLater(m); added++; } });
+        botSay(["pl_later"]); sub2 = L("Agregadas a Ver más tarde · " + added + " nuevas", "Added to Watch later · " + added + " new");
+        listName = L("Ver más tarde", "Watch later");
+      } else if (typeof saveSagaAsList === "function") {
+        var res = saveSagaAsList(listName, parts);
+        if (!res.ok) { botSay(["pl_none"]); return; }
+        listName = res.list.name;
+        botSay(["pl_ok"]);
+        sub2 = L("Lista «" + listName + "» guardada en Mi cine · " + res.inList + " títulos", "List “" + listName + "” saved in My cinema · " + res.inList + " titles");
+        if (typeof showToastAction === "function") showToastAction(sub2, L("Deshacer", "Undo"), function () { res.undo(); }, 9000);
+      }
+      remember(parts, "saga");
+      afterSpeech(function () { stopHandsFree(); swapping = true; openSaga(listName, parts, false, sub2); });
+    }).catch(function () { busy = false; botSay(["focus"]); });
+  }
   function cineQuery(t) {
     var r = {}, any = false;
     var sm = t.match(/ (?:algo|una|uno|alguna|alguno|peliculas?|pelis?|series?|cosas?|otras?|otra)? ?(?:parecid[oa]s?|similar(?:es)?|del estilo|al estilo|estilo|tipo|como|que se parezcan?) (?:a |de )?(?:la |el |las |los )?(?:pelicula |peli |serie )?(?:de )?(.+)$/);
@@ -723,6 +867,7 @@ var TCIA = (function () {
     moods = moods.filter(function (k) { return av.indexOf(k) < 0; });
     if (moods[0]) out.mood = moods[0];
     if (moods[1]) out.mood2 = moods[1];
+    var plq = playlistQuery(t2); if (plq) return { playlist: plq };
     // «quiero ver It», «las de It», «It capítulo dos», «la más reciente de It» (It (Eso) 2017, Capítulo dos, Bienvenidos a Derry, la de 1990)
     var itm = t2.match(/ (ver|pon|ponme|poneme|abre|abreme|busca|buscame|muestrame|de|del|las|la|peli|pelis|pelicula|peliculas|saga|serie|series|quiero|toda|todas) it( eso)?( (capitulo|parte|chapter) (1|2|uno|dos|one|two)| (2|dos|1|uno))? /);
     if (itm && !/ (it|eso) (es|was|is|que) /.test(t2.slice(t2.indexOf(itm[0]) + itm[0].length - 4))) {
@@ -964,6 +1109,12 @@ var TCIA = (function () {
     pista: { es: "No estoy seguro de cuál es. ¿Me dice el año o quién actúa?", en: "I'm not sure which one it is. Can you tell me the year or who's in it?", clip: "pista" },
     abrobuscador: { es: "No la encontré. Le muestro el buscador con lo que dijo.", en: "I couldn't find it. I'll show you the search with what you said.", clip: "abrobuscador" },
     olvidado: { es: "Listo, olvidé lo que aprendí de sus respuestas.", en: "Done, I forgot what I learned from your answers.", clip: "olvidado" },
+    pl_kids: { es: "Claro. ¿Hay niños en su familia, o no importa el contenido de la lista?", en: "Sure. Are there kids in your family, or does the content not matter?", clip: "pl-kids" },
+    pl_cual: { es: "Claro. ¿De qué quiere la lista? Por ejemplo: Navidad, terror de los ochenta o comedias para ver en familia.", en: "Sure. What should the list be about? For example: Christmas, eighties horror or family comedies.", clip: "pl-cual" },
+    pl_arma: { es: "Con gusto, Stark. Le armo la lista.", en: "With pleasure, Stark. Building your list.", clip: "pl-arma" },
+    pl_ok: { es: "Listo. La guardé en Mi cine.", en: "Done. I saved it in My cinema.", clip: "pl-ok" },
+    pl_later: { es: "Listo. Las agregué a Ver más tarde.", en: "Done. I added them to Watch later.", clip: "pl-later" },
+    pl_none: { es: "No encontré suficientes títulos para esa lista. Pruebe con otro tema.", en: "I couldn't find enough titles for that list. Try another theme.", clip: "pl-none" },
     cineperfil: { es: "Este es su perfil de cinéfilo, Stark.", en: "Here's your movie-fan profile, Stark.", clip: "cineperfil" },
     cinevacio: { es: "Todavía no ha visto nada en este perfil. Cuando vea películas y series, le diré qué tipo de cinéfilo es.", en: "You haven't watched anything on this profile yet. Once you watch movies and series, I'll tell you what kind of movie fan you are.", clip: "cinevacio" },
     conozco: { es: "Claro que sí, Stark. Recuerdo lo que le gusta ver en este perfil y aprendo con cada película. ¿Qué le apetece hoy?", en: "Of course, Stark. I remember what you like to watch on this profile and I learn with every movie. What are you in the mood for?", clip: "conozco" },
@@ -1118,6 +1269,10 @@ var TCIA = (function () {
     var pickMe = chip(L("Elija usted", "You choose"), step + ":any");
     if (step === "trato") {
       h += chip(L("Señor", "Sir"), "trato:sr") + chip(L("Señora", "Madam"), "trato:sra");
+    } else if (pendingPl && pendingPl.family && pendingPl.kids == null) {
+      h += chip(L("Sí, hay niños", "Yes, there are kids"), "plk:yes") + chip(L("No importa el contenido", "Content doesn't matter"), "plk:no");
+    } else if (pendingPl) {
+      h += chip(L("Navidad", "Christmas"), "cmdpl:navidad") + chip(L("Año Nuevo", "New Year"), "cmdpl:ano nuevo") + chip(L("Terror", "Horror"), "cmdpl:terror") + chip(L("Comedias", "Comedies"), "cmdpl:comedias") + chip(L("En familia", "Family"), "cmdpl:en familia");
     } else if (pendingAmb) {
       h += chip(L("Abrir la sección", "Open the section"), "amb:open") + chip(pendingAmb === "anime" ? L("Recomiéndeme uno", "Recommend one") : L("Recomiéndeme una", "Recommend one"), "amb:rec") + chip(L("Una en específico", "A specific one"), "amb:name");
     } else if (step === "kind") {
@@ -1291,6 +1446,20 @@ var TCIA = (function () {
     if (r.ambig && !fromChip) { pendingAmb = r.ambig; renderChips(); botSay(["amb_" + r.ambig]); focusFirst(); return; }
     if (r.latest && !fromChip) { latestFlow(r.latest); return; }
     if (r.desc && !fromChip) { descFlow(r.desc); return; }
+    if (pendingPl && !r.app && !r.jarvis && !r.nav && !r.close && !r.playlist) {          // respuesta a «¿hay niños?» o «¿de qué la quiere?»
+      var ps = pendingPl, tnp = " " + norm(text) + " ";
+      if (ps.family && ps.kids == null) {
+        if (r.plKids === "yes" || / (si|sip|claro|hay ninos|con ninos|tambien|algunos|unos|mis hijos|chiquitos|peques|ninos) /.test(tnp) && !/ (no hay|ningun|sin ninos|no importa) /.test(tnp)) ps.kids = true;
+        else if (r.plKids === "no" || / (no|nop|ninguno|no hay|sin ninos|solo adultos|no importa|da igual|cualquiera|todo) /.test(tnp)) ps.kids = false;
+        if (ps.kids != null) { playlistFlow(ps); return; }
+      } else if (!r.cmd) {
+        var again = playlistQuery(" haz una lista de " + norm(text) + " ");
+        if (again) { again.n = again.n || ps.n; again.name = again.name || ps.name; again.later = again.later || ps.later; again.family = again.family || ps.family; if (again.kids == null) again.kids = ps.kids; playlistFlow(again); return; }
+      }
+      pendingPl = null;
+    }
+    if (r.playlist) { playlistFlow(r.playlist); return; }
+    if (r.plKids && pendingPl) { pendingPl.kids = r.plKids === "yes"; playlistFlow(pendingPl); return; }
     if (r.universe && !fromChip) { universeFlow(r.universe, r.which); return; }
     if (r.pick && !fromChip) { busy = true; fetchTMDB("/" + r.pick.type + "/" + Number(r.pick.id), "").then(function (d) { busy = false; openFound({ id: r.pick.id, type: r.pick.type, title: d && (d.title || d.name) || "" }, ""); }).catch(function () { busy = false; openFound({ id: r.pick.id, type: r.pick.type, title: "" }, ""); }); return; }
     if (r.similar && !fromChip) { likeTitleFlow({ q: r.similar }); return; }
@@ -2729,6 +2898,8 @@ var TCIA = (function () {
         else if (slot === "confirm") r.confirm = val;
         else if (slot === "guess") r.guess = val;
         else if (slot === "jv") r.jarvis = { act: "cmd", id: val };
+        else if (slot === "plk") r.plKids = val;
+        else if (slot === "cmdpl") { var pq = playlistQuery(" haz una lista de " + val + " "); if (pq && pendingPl) { pq.n = pendingPl.n; pq.name = pendingPl.name; pq.later = pendingPl.later; } r.playlist = pq; }
         else if (slot === "resume") r.resumeIdx = Number(val);
         else if (slot === "app") r.app = /^about-/.test(val) ? { a: "about", k: val.slice(6) } : { a: val };
         else if (slot === "avoid") r.avoid = val === "none" ? [] : (wizardState.avoidAsked ? wizardState.avoid : []).concat([val]).filter(function (x, i, arr) { return arr.indexOf(x) === i; });
