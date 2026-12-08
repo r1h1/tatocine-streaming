@@ -92,6 +92,29 @@
         pickFavList(b.getAttribute("data-list") || null);
       });
     })();
+    /* 8 dic 2026 · «Guardar» de las sagas de la IA: crea (o reutiliza) la lista «<saga>» en Mi cine con TODAS las películas en orden.
+     * No borra ni mueve nada de otras listas: lo que ya estaba en otra lista se queda ahí; lo que estaba en Favoritos generales pasa a la lista nueva. */
+    function saveSagaAsList(name, parts) {
+      name = bkText(String(name || "").replace(/^Marvel: /, ""), 24) || "Saga";
+      var l = favLists.find(function (x) { return x.name.toLowerCase() === name.toLowerCase(); }) || null;
+      if (!l) { l = { id: "l" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: name }; favLists.push(l); saveFavLists(); }
+      var added = 0, kept = 0;
+      (parts || []).forEach(function (m) {
+        if (!m || !m.id) return;
+        var type = m.type || "movie", i = myList.findIndex(function (x) { return x.id === m.id && x.type === type; });
+        if (i >= 0) {
+          var cur = myList[i];
+          if (cur.list === l.id) return;
+          if (cur.list && favListById(cur.list)) { kept++; return; }       // ya está en otra lista suya: no se toca
+          myList.splice(i, 1);
+        }
+        myList.push({ id: m.id, type: type, title: m.title || "Sin título", bg: m.bg || "", rating: Number(m.rating) || 0, year: m.year || "", list: l.id });
+        added++;
+      });
+      saveMyList();
+      if (typeof currentView !== "undefined" && currentView === "list") renderFavoritesView();
+      return { list: l, added: added, kept: kept };
+    }
     function submitFavNew() {
       var l = createFavListNamed($("tc-fav-new-name").value);
       if (l) pickFavList(l.id);

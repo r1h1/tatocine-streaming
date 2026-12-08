@@ -288,7 +288,7 @@
       }
 
       #player-modal .modal-title {
-        font-size: calc(16px * var(--ts, 1));
+        font-size: calc(16px * var(--ts, 1) - var(--fd, 0px));
       }
 
       #player-modal .modal-body {
@@ -317,7 +317,7 @@
       #player-modal .server-btn {
         min-width: 0;
         padding: 9px 5px;
-        font-size: calc(10px * var(--ts, 1));
+        font-size: calc(10px * var(--ts, 1) - var(--fd, 0px));
         letter-spacing: 0.2px;
       }
 

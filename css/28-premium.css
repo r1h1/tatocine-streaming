@@ -27,7 +27,7 @@
 .hero-actions, .details-actions { display: flex !important; flex-wrap: wrap !important; align-items: center; gap: 10px !important; }
 .hero-actions .hero-btn, .details-actions .hero-btn {
   flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; max-width: none !important; height: 44px !important; padding: 0 20px 0 16px !important;
-  border-radius: 22px !important; font-size: 15px !important; font-weight: 700 !important; letter-spacing: -.005em; grid-column: auto !important;
+  border-radius: 22px !important; font-size: calc(15px - var(--fd, 0px)) !important; font-weight: 700 !important; letter-spacing: -.005em; grid-column: auto !important;
   background: rgba(255,255,255,.16) !important; color: #fff !important; border: 0 !important; box-shadow: none !important;
   transition: transform .25s cubic-bezier(.34, 1.36, .64, 1) !important, background-color .2s ease !important, opacity .2s ease !important; }
 .hero-actions .hero-btn:not(.secondary), .details-actions .hero-btn:not(.secondary) { background: #fff !important; color: #000 !important; }
@@ -43,7 +43,7 @@
 }
 .hero-actions .hero-btn:active, .details-actions .hero-btn:active { transform: scale(.95) !important; }
 @media (max-width: 760px) {
-  .hero-actions .hero-btn, .details-actions .hero-btn { height: 40px !important; padding: 0 16px 0 13px !important; font-size: 14px !important; border-radius: 20px !important; }
+  .hero-actions .hero-btn, .details-actions .hero-btn { height: 40px !important; padding: 0 16px 0 13px !important; font-size: calc(14px - var(--fd, 0px)) !important; border-radius: 20px !important; }
   .hero-actions .hero-btn.hero-save-btn { width: 40px !important; }
   .hero-actions, .details-actions { gap: 8px !important; }
 }
@@ -82,13 +82,13 @@ body:not(.lite) .row-scroll .card:focus-visible, body:not(.lite) .grid-container
 /* ficha: segunda fila (Marcar como vista, me gusta, Ver más tarde) con el mismo lenguaje de píldoras */
 .details-user-actions { gap: 10px !important; margin: -2px 0 22px !important; }
 .details-user-actions .ua-btn { height: 40px; min-height: 40px !important; padding: 0 16px 0 14px !important; border: 0 !important; border-radius: 20px !important;
-  background: rgba(255,255,255,.12) !important; font-weight: 700 !important; font-size: 14px !important;
+  background: rgba(255,255,255,.12) !important; font-weight: 700 !important; font-size: calc(14px - var(--fd, 0px)) !important;
   transition: transform .25s cubic-bezier(.34, 1.36, .64, 1) !important, background-color .2s ease !important; }
 .details-user-actions .ua-btn.ua-icon { width: 40px !important; padding: 0 !important; }
 .details-user-actions .ua-btn.active { background: #fff !important; color: #000 !important; }
 .details-user-actions .ua-btn:active { transform: scale(.94) !important; }
 @media (hover: hover) and (pointer: fine) { .details-user-actions .ua-btn:not(.active):hover { background: rgba(255,255,255,.22) !important; } }
-@media (max-width: 760px) { .details-user-actions .ua-btn { height: 38px; min-height: 38px !important; font-size: 13px !important; } .details-user-actions .ua-btn.ua-icon { width: 38px !important; } }
+@media (max-width: 760px) { .details-user-actions .ua-btn { height: 38px; min-height: 38px !important; font-size: calc(13px - var(--fd, 0px)) !important; } .details-user-actions .ua-btn.ua-icon { width: 38px !important; } }
 
 /* ═══ Movimiento profesional (5.42): las transiciones SOLO animan opacidad, transform y colores — nunca medidas, márgenes ni
        rellenos (eso hacía que «Mi cine» bajara deslizándose 110 px: #rows-container tenía transition en padding-top, y muchos
@@ -116,7 +116,7 @@ html, body, .rows-container, .row-scroll { scroll-behavior: auto !important; }
 
 /* ═══ Tipografía más fina y portada más protagonista en pantallas anchas ═══ */
 body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
-@media (min-width: 1100px) { .hero-title { font-size: clamp(48px, 5.2vw, 84px) !important; } .hero-desc { font-size: 17px !important; line-height: 1.5 !important; max-width: 620px; } }
+@media (min-width: 1100px) { .hero-title { font-size: calc(clamp(48px, 5.2vw, 84px) - var(--fd, 0px)) !important; } .hero-desc { font-size: calc(17px - var(--fd, 0px)) !important; line-height: 1.5 !important; max-width: 620px; } }
 .hero.hero-loading .hero-desc, .hero.hero-loading .hero-title { color: transparent !important; text-shadow: none !important; }
 
 /* pantalla de carga y selector: el fondo aparece al instante (sin transición), así nunca hay destello negro entre los dos */
@@ -161,10 +161,10 @@ body.tv-mode .tc-profile-select-btn:focus .tc-profile-card-avatar, body.tv-mode 
    5.42 · Mi cine, Legal, ¿Qué ver? y Decidir en pareja con la misma vibra premium
    ═══════════════════════════════════════════════════════════════════════════════════════════════ */
 /* Mi cine */
-.fav-head .fav-title { font-size: clamp(30px, 3.4vw, 46px) !important; font-weight: 800 !important; letter-spacing: -.025em !important; margin-bottom: 4px !important; }
+.fav-head .fav-title { font-size: calc(clamp(30px, 3.4vw, 46px) - var(--fd, 0px)) !important; font-weight: 800 !important; letter-spacing: -.025em !important; margin-bottom: 4px !important; }
 .fav-toolbar { gap: 8px !important; align-items: center; }
 .fav-toolbar .genre-chip { height: 36px; padding: 0 16px !important; border-radius: 18px !important; border: 0 !important; background: rgba(255,255,255,.10) !important; color: #fff !important;
-  font-weight: 650 !important; font-size: 14px !important; display: inline-flex; align-items: center; gap: 6px; }
+  font-weight: 650 !important; font-size: calc(14px - var(--fd, 0px)) !important; display: inline-flex; align-items: center; gap: 6px; }
 .fav-toolbar .genre-chip.active { background: #fff !important; color: #000 !important; }
 .fav-toolbar .genre-chip svg { width: 16px; height: 16px; }
 @media (hover: hover) and (pointer: fine) { .fav-toolbar .genre-chip:not(.active):hover { background: rgba(255,255,255,.18) !important; } }
@@ -172,13 +172,13 @@ body.tv-mode .tc-profile-select-btn:focus .tc-profile-card-avatar, body.tv-mode 
 .empty-state .empty-art { width: 92px; height: 92px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 18px;
   background: radial-gradient(circle at 50% 35%, rgba(255,255,255,.16), rgba(255,255,255,.05)); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14); }
 .empty-state .empty-art svg { width: 40px; height: 40px; }
-.empty-state h2 { font-size: 24px !important; font-weight: 800 !important; letter-spacing: -.02em; }
+.empty-state h2 { font-size: calc(24px - var(--fd, 0px)) !important; font-weight: 800 !important; letter-spacing: -.02em; }
 .empty-state p { color: rgba(255,255,255,.62) !important; line-height: 1.5; }
 .empty-state .genre-chip { height: 44px; padding: 0 22px !important; border-radius: 22px !important; background: #fff !important; color: #000 !important; border: 0 !important; font-weight: 700 !important; }
 
 /* Legal: lista agrupada como Ajustes de Apple (tarjetas redondeadas, botones de vidrio compactos) */
 #legal-modal .settings-content { border-radius: 24px !important; background: rgba(18,18,20,.97) !important; box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 0 0 .5px rgba(255,255,255,.08) !important; }
-#legal-modal .modal-title { font-size: 26px !important; font-weight: 800 !important; letter-spacing: -.02em; }
+#legal-modal .modal-title { font-size: calc(26px - var(--fd, 0px)) !important; font-weight: 800 !important; letter-spacing: -.02em; }
 #legal-modal .settings-option { background: rgba(255,255,255,.06) !important; border: 0 !important; border-radius: 16px !important; margin: 0 0 10px !important; padding: 16px 18px !important; }
 #legal-modal .danger-btn { height: 38px; padding: 0 18px !important; border-radius: 19px !important; border: 0 !important; background: rgba(255,255,255,.14) !important; color: #fff !important; font-weight: 700 !important; }
 @media (hover: hover) and (pointer: fine) { #legal-modal .danger-btn:hover { background: rgba(255,255,255,.24) !important; } }
@@ -191,10 +191,10 @@ body.tv-mode .tc-profile-select-btn:focus .tc-profile-card-avatar, body.tv-mode 
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   .tc-profile-create-dialog.tc-wizard, .tc-profile-create-dialog.tc-qr { background: rgba(24,24,28,.84) !important; -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); }
 }
-#tc-wizard-title, .tc-wizard h3, .tc-qr h3 { font-size: 26px !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
-.wiz-q { font-size: 13px !important; font-weight: 700 !important; color: rgba(255,255,255,.55) !important; margin: 16px 0 8px !important; }
+#tc-wizard-title, .tc-wizard h3, .tc-qr h3 { font-size: calc(26px - var(--fd, 0px)) !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
+.wiz-q { font-size: calc(13px - var(--fd, 0px)) !important; font-weight: 700 !important; color: rgba(255,255,255,.55) !important; margin: 16px 0 8px !important; }
 .wiz-chip, .cp-chip { height: 38px; padding: 0 16px !important; border-radius: 19px !important; border: 0 !important; background: rgba(255,255,255,.10) !important; color: #fff !important;
-  font-weight: 650 !important; font-size: 14px !important; }
+  font-weight: 650 !important; font-size: calc(14px - var(--fd, 0px)) !important; }
 .wiz-chip.on, .wiz-chip.active, .wiz-chip.sel, .wiz-chip[aria-pressed="true"], .cp-chip.on, .cp-chip.active, .cp-chip[aria-pressed="true"] { background: #fff !important; color: #000 !important; }
 .wiz-btn, .cp-btn, .tc-wizard .tc-profile-create-btn, .tc-qr .tc-profile-create-btn { height: 44px; border-radius: 22px !important; border: 0 !important; font-weight: 700 !important;
   background: rgba(255,255,255,.14) !important; color: #fff !important; }

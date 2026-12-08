@@ -9,6 +9,7 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
+    "Nuevo: «Guardar» la saga completa como lista en Mi cine; la IA entiende «qué veo antes de Doomsday», «las de Marvel en orden» y ya no corta su voz al abrir resultados.",
     "Nuevo: la IA tiene voz de asistente estilo mayordomo (masculina, serena y formal) y las recomendaciones y sagas se ven bien en Mac, celular y TV; «la saga de Doomsday» abre todo Marvel.",
     "Nuevo: pídale a la IA «la última película de Spider-Man» o descríbala si no recuerda el nombre («una película de un hombre de hierro»); saluda corto: «¿en qué le puedo ayudar hoy?».",
     "Nuevo: la IA maneja la app por voz como un asistente: «sigue con lo que estaba viendo», «abre los ajustes», «cambia de perfil», «letra más grande»… (nunca borra nada).",
@@ -25,6 +26,7 @@ var TC_RELEASE_NOTES = {
     "Fix: servidor seguro primero en la web y búsqueda a los resultados."
   ],
   en: [
+    "New: “Save” a whole saga as a list in My cinema; the AI understands “what to watch before Doomsday” and no longer cuts its voice when showing results.",
     "New: the AI now speaks with a butler-style assistant voice (calm, British), and recommendations and sagas look right on Mac, phone and TV; “the Doomsday saga” opens all of Marvel.",
     "New: ask the AI for “the latest Spider-Man movie” or describe one you can't name (“a movie about an iron man”); it now greets briefly.",
     "New: the AI runs the app by voice like an assistant: “keep watching”, “open settings”, “switch profile”, “bigger text”… (it never deletes anything).",

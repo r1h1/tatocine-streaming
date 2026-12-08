@@ -1,23 +1,23 @@
 /* TatoCine · css/27-avisos.css (2 dic 2026): saludo de fiestas, medidor de red y aviso de JavaScript desactivado. Sin animaciones. */
 .tc-noscript { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px; text-align: center; background: #0b0b0d; color: #f3f3f5; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
-.tc-noscript strong { font-size: 24px; }
+.tc-noscript strong { font-size: calc(24px - var(--fd, 0px)); }
 .tc-noscript span { max-width: 560px; color: #c9c9cf; }
-.tc-noscript span[lang="en"] { font-size: 14px; color: #8d8d95; }
+.tc-noscript span[lang="en"] { font-size: calc(14px - var(--fd, 0px)); color: #8d8d95; }
 
 #tc-holiday-overlay { z-index: 100250; }
 .tc-holiday { text-align: center; max-width: 460px; }
 .tc-holiday-ico { display: inline-flex; width: 64px; height: 64px; border-radius: 50%; align-items: center; justify-content: center; background: rgba(255, 255, 255, .08); color: #ffd36b; margin: 0 auto 10px; }
 #tc-holiday-overlay[data-kind="xmas"] .tc-holiday-ico { color: #ff6b6b; }
-.tc-holiday h3 { font-size: 26px; margin: 4px 0 10px; }
-.tc-holiday-text { font-size: 16px; line-height: 1.55; color: rgba(255, 255, 255, .86); margin: 0 0 10px; }
-.tc-holiday-sign { font-size: 14px; color: rgba(255, 255, 255, .6); margin: 0 0 18px; font-style: italic; }
+.tc-holiday h3 { font-size: calc(26px - var(--fd, 0px)); margin: 4px 0 10px; }
+.tc-holiday-text { font-size: calc(16px - var(--fd, 0px)); line-height: 1.55; color: rgba(255, 255, 255, .86); margin: 0 0 10px; }
+.tc-holiday-sign { font-size: calc(14px - var(--fd, 0px)); color: rgba(255, 255, 255, .6); margin: 0 0 18px; font-style: italic; }
 
 .tc-net-banner { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 12px); z-index: 100400; display: none; align-items: center; gap: 10px; max-width: min(92vw, 620px);
   padding: 10px 10px 10px 14px; border-radius: 999px; background: #1d1d21; color: #f3f3f5; border: 1px solid rgba(255, 196, 0, .45); box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
-  font-size: 14px; line-height: 1.35; -webkit-transform: translateX(-50%); transform: translateX(-50%); }
+  font-size: calc(14px - var(--fd, 0px)); line-height: 1.35; -webkit-transform: translateX(-50%); transform: translateX(-50%); }
 .tc-net-banner.open { display: -webkit-box; display: -webkit-flex; display: flex; }
 .tc-net-dot { width: 10px; height: 10px; border-radius: 50%; background: #ffc400; flex: none; }
-.tc-net-banner button { flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); color: inherit; font-size: 14px; cursor: pointer; }
+.tc-net-banner button { flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); color: inherit; font-size: calc(14px - var(--fd, 0px)); cursor: pointer; }
 
 /* Navegadores viejos (Chromium < 80, Safari < 14, Firefox < 78; js/core/env.js): sin desenfoques ni sombras grandes, que en esas TVs/WebView traban */
 html.tc-br-old *, html.tc-br-old *::before, html.tc-br-old *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
@@ -29,13 +29,13 @@ html.tc-br-old .tc-net-banner { box-shadow: none; }
 html.tcw-open body { overflow: hidden; }
 #tcw .tcw-top { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; align-items: center; padding: 0 16px 14px; }
 #tcw .tcw-back { width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .1); color: inherit; display: -webkit-flex; display: flex; align-items: center; justify-content: center; margin-right: 12px; cursor: pointer; }
-#tcw .tcw-title { -webkit-flex: 1; flex: 1; min-width: 0; font-size: 24px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tcw .tcw-title { -webkit-flex: 1; flex: 1; min-width: 0; font-size: calc(24px - var(--fd, 0px)); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #tcw .tcw-sels { width: 100%; display: -webkit-flex; display: flex; margin-top: 12px; }
 #tcw .tcw-sels select { height: 38px; padding: 0 14px; margin-right: 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: #1a1a1e; color: inherit; font: inherit; font-weight: 600; }
 #tcw .tcw-pager { -webkit-flex: 1; flex: 1; min-height: 0; display: -webkit-flex; display: flex; overflow-x: auto; overflow-y: hidden; -webkit-scroll-snap-type: x mandatory; scroll-snap-type: x mandatory; scrollbar-width: none; }
 #tcw .tcw-pager::-webkit-scrollbar { display: none; }
 #tcw .tcw-slide { -webkit-flex: 0 0 100%; flex: 0 0 100%; height: 100%; scroll-snap-align: center; display: -webkit-flex; display: flex; align-items: center; justify-content: center; padding: 0 16px; box-sizing: border-box; }
-#tcw .tcw-frame { height: 100%; max-height: calc((100vw - 32px) * 16 / 9); width: auto; max-width: 100%; border-radius: 14px; overflow: hidden; background: #111; border: 1px solid rgba(255, 255, 255, .08); display: -webkit-flex; display: flex; align-items: center; justify-content: center; color: #9a9aa2; font-size: 14px; }
+#tcw .tcw-frame { height: 100%; max-height: calc((100vw - 32px) * 16 / 9); width: auto; max-width: 100%; border-radius: 14px; overflow: hidden; background: #111; border: 1px solid rgba(255, 255, 255, .08); display: -webkit-flex; display: flex; align-items: center; justify-content: center; color: #9a9aa2; font-size: calc(14px - var(--fd, 0px)); }
 #tcw .tcw-frame { position: relative; aspect-ratio: 9 / 16; }
 #tcw .tcw-frame img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 #tcw .tcw-dots { display: -webkit-flex; display: flex; justify-content: center; padding: 12px 0 10px; }
@@ -44,7 +44,7 @@ html.tcw-open body { overflow: hidden; }
 #tcw .tcw-acts { display: -webkit-flex; display: flex; padding: 0 16px; }
 #tcw .tcw-acts button { -webkit-flex: 1; flex: 1; margin: 0 6px; }
 #tcw .tcw-empty { -webkit-flex: 0 0 100%; flex: 0 0 100%; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 32px; color: #a1a1a8; }
-#tcw .tcw-empty b { color: #f3f3f5; font-size: 22px; margin-bottom: 8px; }
+#tcw .tcw-empty b { color: #f3f3f5; font-size: calc(22px - var(--fd, 0px)); margin-bottom: 8px; }
 @media (min-width: 900px) { #tcw .tcw-top { max-width: 760px; margin: 0 auto; width: 100%; box-sizing: border-box; } #tcw .tcw-acts { max-width: 560px; margin: 0 auto; width: 100%; box-sizing: border-box; } }
 /* 5.39 · «Tu mes en TatoCine» en la TV (APK y navegadores de TV): solo ver, con el control. Barra arriba en una sola fila, la tarjeta ocupa el alto,
    sin botones de compartir y con una ayuda corta abajo. El foco se ve en los selectores y en la tarjeta. */
@@ -57,4 +57,4 @@ html.tcw-open body { overflow: hidden; }
 #tcw.tcw-tv .tcw-pager:focus .tcw-frame { box-shadow: 0 0 0 3px rgba(255, 255, 255, .9); }
 #tcw.tcw-tv .tcw-frame { max-height: none; }
 #tcw.tcw-tv .tcw-dots { padding: 1.2vh 0 .4vh; }
-#tcw .tcw-hint { text-align: center; color: #a1a1a8; font-size: 14px; padding-bottom: .6vh; }
+#tcw .tcw-hint { text-align: center; color: #a1a1a8; font-size: calc(14px - var(--fd, 0px)); padding-bottom: .6vh; }

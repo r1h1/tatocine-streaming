@@ -53,11 +53,11 @@
     }
 
     .hero.empty-search .hero-title {
-      font-size: calc(clamp(29px, calc(4.8vw - 5px), 59px) * var(--ts, 1));
+      font-size: calc(clamp(29px, calc(4.8vw - 5px), 59px) * var(--ts, 1) - var(--fd, 0px));
     }
 
     .hero.empty-search .hero-year {
-      font-size: calc(15px * var(--ts, 1));
+      font-size: calc(15px * var(--ts, 1) - var(--fd, 0px));
       color: rgba(255, 255, 255, 0.65);
     }
 
@@ -80,7 +80,7 @@
 
       .hero-content .search-input-large {
         padding: 12px 18px 12px 44px;
-        font-size: calc(14px * var(--ts, 1));
+        font-size: calc(14px * var(--ts, 1) - var(--fd, 0px));
         min-height: 44px;
       }
 
@@ -100,7 +100,7 @@
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
-        font-size: calc(13px * var(--ts, 1));
+        font-size: calc(13px * var(--ts, 1) - var(--fd, 0px));
         line-height: 1.45;
         max-width: 95%;
         margin-bottom: 18px;
@@ -112,7 +112,7 @@
       }
 
       .hero-meta-item {
-        font-size: calc(11px * var(--ts, 1));
+        font-size: calc(11px * var(--ts, 1) - var(--fd, 0px));
         padding: 4px 8px;
       }
 
@@ -196,20 +196,20 @@
       }
 
       .hero-title {
-        font-size: calc(37px * var(--ts, 1));
+        font-size: calc(37px * var(--ts, 1) - var(--fd, 0px));
       }
 
       .hero-year {
-        font-size: calc(16px * var(--ts, 1));
+        font-size: calc(16px * var(--ts, 1) - var(--fd, 0px));
       }
 
       .hero-desc {
-        font-size: calc(15px * var(--ts, 1));
+        font-size: calc(15px * var(--ts, 1) - var(--fd, 0px));
       }
 
       .hero-content .search-input-large {
         padding: 12px 20px 12px 44px;
-        font-size: calc(14px * var(--ts, 1));
+        font-size: calc(14px * var(--ts, 1) - var(--fd, 0px));
       }
 
       .hero-content .search-wrap svg {
@@ -262,7 +262,7 @@
 
       .hero-btn.secondary {
         padding: 12px 18px;
-        font-size: calc(14px * var(--ts, 1));
+        font-size: calc(14px * var(--ts, 1) - var(--fd, 0px));
       }
 
       .toast-container {
@@ -287,7 +287,7 @@
       }
 
       .actor-name {
-        font-size: calc(24px * var(--ts, 1));
+        font-size: calc(24px * var(--ts, 1) - var(--fd, 0px));
       }
 
       .actor-bio {
@@ -308,7 +308,7 @@
       }
 
       #player-modal .modal-title {
-        font-size: calc(16px * var(--ts, 1));
+        font-size: calc(16px * var(--ts, 1) - var(--fd, 0px));
       }
 
       #player-modal .modal-body {
@@ -340,19 +340,19 @@
       }
 
       .hero-desc {
-        font-size: calc(13px * var(--ts, 1));
+        font-size: calc(13px * var(--ts, 1) - var(--fd, 0px));
         line-height: 1.45;
         -webkit-line-clamp: 2;
         max-width: 95%;
       }
 
       .hero-title {
-        font-size: calc(27px * var(--ts, 1));
+        font-size: calc(27px * var(--ts, 1) - var(--fd, 0px));
       }
 
       .hero-btn {
         padding: 12px 24px;
-        font-size: calc(14px * var(--ts, 1));
+        font-size: calc(14px * var(--ts, 1) - var(--fd, 0px));
       }
 
       .card {
@@ -380,26 +380,26 @@
       }
 
       .details-title {
-        font-size: calc(24px * var(--ts, 1));
+        font-size: calc(24px * var(--ts, 1) - var(--fd, 0px));
       }
 
       .details-meta {
         gap: 8px;
-        font-size: calc(12px * var(--ts, 1));
+        font-size: calc(12px * var(--ts, 1) - var(--fd, 0px));
       }
 
       .details-meta span {
         padding: 3px 8px;
-        font-size: calc(12px * var(--ts, 1));
+        font-size: calc(12px * var(--ts, 1) - var(--fd, 0px));
       }
 
       .details-genre {
-        font-size: calc(11px * var(--ts, 1));
+        font-size: calc(11px * var(--ts, 1) - var(--fd, 0px));
         padding: 4px 10px;
       }
 
       .details-overview {
-        font-size: calc(14px * var(--ts, 1));
+        font-size: calc(14px * var(--ts, 1) - var(--fd, 0px));
         line-height: 1.6;
       }
 
@@ -409,7 +409,7 @@
 
       .details-actions .hero-btn {
         padding: 12px 20px;
-        font-size: calc(14px * var(--ts, 1));
+        font-size: calc(14px * var(--ts, 1) - var(--fd, 0px));
         flex: 1;
         justify-content: center;
         min-width: 130px;
@@ -420,7 +420,7 @@
       }
 
       .details-cast-title {
-        font-size: calc(14px * var(--ts, 1));
+        font-size: calc(14px * var(--ts, 1) - var(--fd, 0px));
       }
 
       .cast-item {
@@ -433,7 +433,7 @@
       }
 
       .cast-name {
-        font-size: calc(11px * var(--ts, 1));
+        font-size: calc(11px * var(--ts, 1) - var(--fd, 0px));
       }
 
       .similar-card {
@@ -445,7 +445,7 @@
       }
 
       .hero.empty-search .hero-title {
-        font-size: calc(25px * var(--ts, 1));
+        font-size: calc(25px * var(--ts, 1) - var(--fd, 0px));
       }
 
       #player-modal .modal-body {
@@ -466,7 +466,7 @@
 
       #player-modal .server-btn {
         padding: 9px 5px;
-        font-size: calc(10px * var(--ts, 1));
+        font-size: calc(10px * var(--ts, 1) - var(--fd, 0px));
         letter-spacing: 0.2px;
       }
 
@@ -480,7 +480,7 @@
         flex: 1;
         width: calc(50% - 4px);
         padding: 10px 8px;
-        font-size: calc(12px * var(--ts, 1));
+        font-size: calc(12px * var(--ts, 1) - var(--fd, 0px));
       }
     }
 

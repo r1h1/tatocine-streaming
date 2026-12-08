@@ -26,7 +26,7 @@ body { font-feature-settings: "kern" 1, "liga" 1; letter-spacing: -.003em; }
     -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); }
 }
 .nav-brand { letter-spacing: -.02em !important; font-weight: 700 !important; }
-.nav-item { font-size: calc(14.5px * var(--ts, 1)) !important; font-weight: 500 !important; letter-spacing: -.01em; color: var(--ap-label2) !important; padding: 7px 15px !important; }
+.nav-item { font-size: calc(14.5px * var(--ts, 1) - var(--fd, 0px)) !important; font-weight: 500 !important; letter-spacing: -.01em; color: var(--ap-label2) !important; padding: 7px 15px !important; }
 .nav-item.active { color: #fff !important; background: var(--ap-fill-hover) !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.14); }
 @media (hover: hover) and (pointer: fine) { .nav-item:not(.active):hover { color: #fff !important; background: var(--ap-fill) !important; } }
 /* botones redondos de la derecha (instalar, pantalla completa, ajustes, perfil): vidrio sin borde */
@@ -51,8 +51,8 @@ body { font-feature-settings: "kern" 1, "liga" 1; letter-spacing: -.003em; }
 .hero-actions .hero-btn.secondary, .details-actions .hero-btn.secondary { box-shadow: inset 0 .5px 0 rgba(255,255,255,.2), 0 0 0 .5px var(--ap-hair) !important; }
 
 /* ═══ Filas y tarjetas ═══ */
-.row-title { font-size: calc(21px * var(--ts, 1)) !important; font-weight: 700 !important; letter-spacing: -.022em !important; }
-@media (min-width: 1100px) { .row-title { font-size: calc(23px * var(--ts, 1)) !important; } }
+.row-title { font-size: calc(21px * var(--ts, 1) - var(--fd, 0px)) !important; font-weight: 700 !important; letter-spacing: -.022em !important; }
+@media (min-width: 1100px) { .row-title { font-size: calc(23px * var(--ts, 1) - var(--fd, 0px)) !important; } }
 .row-scroll .card, .grid-container .card { border: 0 !important; border-radius: 14px !important; background: #141416 !important;
   box-shadow: 0 0 0 .5px var(--ap-hair), 0 6px 18px rgba(0,0,0,.32) !important; }
 .card-title { font-weight: 650 !important; letter-spacing: -.01em; text-shadow: 0 1px 8px rgba(0,0,0,.55); }
@@ -157,13 +157,13 @@ html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .card img.loaded { transitio
 /* etiquetas sobre el título de la portada: «🔥 En tendencia» y géneros en píldoras de vidrio */
 .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 12px; }
 .hero-tags[hidden] { display: none !important; }
-.hero-tag { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; letter-spacing: -.005em;
+.hero-tag { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; font-size: calc(13px - var(--fd, 0px)); font-weight: 600; letter-spacing: -.005em;
   color: #fff; background: rgba(255,255,255,.14); box-shadow: inset 0 .5px 0 rgba(255,255,255,.2), 0 0 0 .5px var(--ap-hair); }
 .hero-tag-hot { background: rgba(0,0,0,.32); }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   body:not(.lite):not(.tv-mode) .hero-tag { -webkit-backdrop-filter: saturate(170%) blur(16px); backdrop-filter: saturate(170%) blur(16px); }
 }
-@media (max-width: 480px) { .hero-tags { gap: 6px; margin-bottom: 10px; } .hero-tag { height: 26px; padding: 0 10px; font-size: 12px; } }
+@media (max-width: 480px) { .hero-tags { gap: 6px; margin-bottom: 10px; } .hero-tag { height: 26px; padding: 0 10px; font-size: calc(12px - var(--fd, 0px)); } }
 
 /* flechas de vidrio de la portada (solo con ratón; en TV y táctil se usan el mando y el gesto) */
 .hero-arrows { display: none; }
@@ -198,7 +198,7 @@ html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .card img.loaded { transitio
 /* etiqueta de género de vidrio sobre el título de la tarjeta (al pasar el ratón) */
 .card-genre { display: none; }
 @media (hover: hover) and (pointer: fine) {
-  body:not(.tv-mode) .card-genre { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; margin-bottom: 6px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  body:not(.tv-mode) .card-genre { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; margin-bottom: 6px; border-radius: 999px; font-size: calc(11px - var(--fd, 0px)); font-weight: 600;
     color: #fff; background: rgba(255,255,255,.18); box-shadow: inset 0 .5px 0 rgba(255,255,255,.2); opacity: 0; transform: translate3d(0, 6px, 0);
     transition: opacity .25s ease, transform .3s cubic-bezier(.22, 1, .36, 1); }
   body:not(.tv-mode) .card:hover .card-genre { opacity: 1; transform: none; }
@@ -208,14 +208,14 @@ html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .card img.loaded { transitio
 
 /* «Ver todo» junto al título de la fila: píldora de vidrio; la fila se despliega en cuadrícula */
 .row-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.row-see-all { flex: none; height: 30px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600; color: #fff;
+.row-see-all { flex: none; height: 30px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer; font-size: calc(13px - var(--fd, 0px)); font-weight: 600; color: #fff;
   background: rgba(255,255,255,.1); box-shadow: inset 0 .5px 0 rgba(255,255,255,.14), 0 0 0 .5px var(--ap-hair); transition: background-color .2s ease, transform .2s ease; }
 @media (hover: hover) and (pointer: fine) { .row-see-all:hover { background: rgba(255,255,255,.2); } }
 .row-see-all:active { transform: scale(.95); }
 .row.row-expanded .row-nav { display: none !important; }
 .row.row-expanded .row-scroll { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; overflow: visible !important; scroll-snap-type: none !important; }
 .row.row-expanded .row-scroll .card { width: 100% !important; min-width: 0 !important; height: auto !important; aspect-ratio: 16 / 9; flex: none !important; margin: 0 !important; }
-@media (max-width: 760px) { .row.row-expanded .row-scroll { grid-template-columns: repeat(2, 1fr); gap: 10px; } .row-see-all { height: 28px; padding: 0 12px; font-size: 12px; } }
+@media (max-width: 760px) { .row.row-expanded .row-scroll { grid-template-columns: repeat(2, 1fr); gap: 10px; } .row-see-all { height: 28px; padding: 0 12px; font-size: calc(12px - var(--fd, 0px)); } }
 
 /* TV: nada de esto agrega paradas al control (sin ▶ ni «Ver todo» ni flechas); las etiquetas de la portada sí se ven */
 body.tv-mode .card-play-btn, body.tv-mode .row-see-all, body.tv-mode .hero-arrows, html.tc-tv .card-play-btn, html.tc-tv .row-see-all, html.tc-tv .hero-arrows { display: none !important; }

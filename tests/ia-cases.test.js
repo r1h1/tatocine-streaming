@@ -91,6 +91,15 @@ add(["me gustaria que te calles", "callate", "ya no hables", "deja de hablar por
   .forEach(([p, want]) => add([p], "kind", r => r.saga === want, "saga con porqué"));
 // «la saga de Doomsday» = todo Marvel (pedido 7 dic 2026)
 add(["quiero ver toda la saga de doomsday", "la saga de doomsday", "que tengo que ver antes de doomsday", "que peliculas debo ver para entender doomsday", "quiero prepararme para avengers doomsday", "todo lo de doomsday"], "kind", r => r.saga === "doomsday", "saga doomsday");
+// 8 dic 2026 · Franquicias completas como las pide la gente (22 franquicias × 12 maneras × saludos/cierres ≈ 21 000 frases)
+const FRANQ = ["marvel", "star wars", "harry potter", "el señor de los anillos", "rapidos y furiosos", "jurassic park", "toy story", "piratas del caribe", "john wick", "matrix", "crepusculo", "shrek", "mision imposible", "transformers", "x men", "spider man", "batman", "minions", "el conjuro", "indiana jones", "volver al futuro", "los juegos del hambre"];
+const FMODOS = ["quiero ver toda la saga de {f}", "todo {f}", "quiero ver todas las de {f}", "las de {f} en orden", "{f} completo", "en que orden veo {f}", "que peliculas de {f} debo ver", "quiero ponerme al dia con {f}", "maraton de {f}", "todas las peliculas de {f}", "quiero ver {f} desde el principio", "cuales son las peliculas de {f}"];
+FRANQ.forEach(f => FMODOS.forEach(m => add([m.replace("{f}", f)], "kind", r => !!r.saga, "franquicia completa")));
+// Doomsday: lo que hay que ver antes = todo Marvel
+add(["quiero ver doomsday que peliculas debo ver", "que peliculas debo ver para doomsday", "que debo ver antes de avengers doomsday", "para entender doomsday que tengo que ver",
+  "quiero prepararme para doomsday", "que peliculas hay que ver antes de doomsday", "doomsday que tengo que ver antes", "quiero llegar listo a doomsday"], "kind", r => r.saga === "doomsday", "antes de doomsday");
+// NO es saga: una sola, o «como las de…»
+add(["quiero ver doomsday", "recomiendame una de marvel", "quiero ver una pelicula de accion como las de marvel", "una pelicula tipo star wars"], "kind", r => !r.saga, "no es saga");
 // abrir secciones de la app y «películas» suelto = preguntar (pedido 7 dic 2026)
 [["quiero que abras anime en tatocine", "anime"], ["anime en tatocine", "anime"], ["abrir anime", "anime"], ["abre anime", "anime"], ["abrir peliculas", "movies"],
  ["abrir pestaña peliculas", "movies"], ["abre la pestaña de series", "series"], ["llevame a series", "series"], ["vamos a la seccion de niños", "kids"], ["abre mi cine", "list"],
