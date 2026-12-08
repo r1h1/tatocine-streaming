@@ -30,6 +30,49 @@ var SEARCH_INTENT = (function () {
     { label: ["Musicales", "Music"], movie: 10402, tv: null, words: ["musicales", "musical", "musica", "music"] },
     { label: ["Historia", "History"], movie: 36, tv: null, words: ["historia", "historicas", "historicos", "epicas", "history"] }
   ];
+  /* 8 dic 2026 (pedido del dueño: «películas de boxeo» buscaba títulos que se llamaran «boxeo»). TEMAS concretos: palabras en español
+   * → nombres de palabras clave de TMDB (en inglés, se resuelven a su id una vez y quedan en caché). Se busca por tema con /discover. */
+  var SUBJECTS = [
+    { label: ["Boxeo", "Boxing"], kw: ["boxing", "boxer"], words: ["boxeo", "boxeador", "boxeadores", "boxing", "boxer"] },
+    { label: ["Fútbol", "Soccer"], kw: ["football (soccer)", "soccer"], words: ["futbol", "futbolistas", "futbolista", "soccer"] },
+    { label: ["Béisbol", "Baseball"], kw: ["baseball"], words: ["beisbol", "baseball"] },
+    { label: ["Básquetbol", "Basketball"], kw: ["basketball"], words: ["basquetbol", "basquet", "baloncesto", "basketball"] },
+    { label: ["Fútbol americano", "American football"], kw: ["american football"], words: ["futbol americano", "american football"] },
+    { label: ["Lucha libre", "Wrestling"], kw: ["wrestling", "lucha libre"], words: ["lucha libre", "luchadores", "wrestling"] },
+    { label: ["Artes marciales mixtas", "MMA"], kw: ["mixed martial arts"], words: ["mma", "ufc", "artes marciales mixtas"] },
+    { label: ["Carreras de autos", "Car racing"], kw: ["car race", "racing", "formula 1"], words: ["carreras de autos", "carreras", "formula 1", "formula uno", "pilotos", "racing"] },
+    { label: ["Surf", "Surfing"], kw: ["surfing"], words: ["surf", "surfistas", "surfing"] },
+    { label: ["Ajedrez", "Chess"], kw: ["chess"], words: ["ajedrez", "chess"] },
+    { label: ["Dinosaurios", "Dinosaurs"], kw: ["dinosaur"], words: ["dinosaurios", "dinosaurio", "dinosaurs", "dinosaur"] },
+    { label: ["Tiburones", "Sharks"], kw: ["shark", "shark attack"], words: ["tiburones", "tiburon", "sharks", "shark"] },
+    { label: ["Perros", "Dogs"], kw: ["dog"], words: ["perros", "perritos", "perro", "dogs"] },
+    { label: ["Gatos", "Cats"], kw: ["cat"], words: ["gatos", "gatitos", "cats"] },
+    { label: ["Caballos", "Horses"], kw: ["horse"], words: ["caballos", "caballo", "horses"] },
+    { label: ["Vampiros", "Vampires"], kw: ["vampire"], words: ["vampiros", "vampiro", "vampires", "vampire"] },
+    { label: ["Hombres lobo", "Werewolves"], kw: ["werewolf"], words: ["hombres lobo", "hombre lobo", "werewolves", "werewolf"] },
+    { label: ["Piratas", "Pirates"], kw: ["pirate"], words: ["piratas", "pirata", "pirates"] },
+    { label: ["Superhéroes", "Superheroes"], kw: ["superhero"], words: ["superheroes", "superheroe", "super heroes", "superhero", "superheroes"] },
+    { label: ["Espías", "Spies"], kw: ["spy", "espionage"], words: ["espias", "espia", "espionaje", "spies", "spy"] },
+    { label: ["Samuráis", "Samurai"], kw: ["samurai"], words: ["samurais", "samurai"] },
+    { label: ["Ninjas", "Ninjas"], kw: ["ninja"], words: ["ninjas", "ninja"] },
+    { label: ["Dragones", "Dragons"], kw: ["dragon"], words: ["dragones", "dragon", "dragons"] },
+    { label: ["Viajes en el tiempo", "Time travel"], kw: ["time travel"], words: ["viajes en el tiempo", "viaje en el tiempo", "time travel"] },
+    { label: ["Cárceles", "Prison"], kw: ["prison", "prison escape"], words: ["carcel", "carceles", "prision", "prisiones", "presos", "fuga de prision", "prison"] },
+    { label: ["Abogados y juicios", "Courtroom"], kw: ["lawyer", "courtroom"], words: ["abogados", "abogado", "juicios", "juicio", "tribunales", "lawyers", "courtroom"] },
+    { label: ["Atracos", "Heists"], kw: ["heist"], words: ["atracos", "asaltos", "golpes maestros", "heist", "heists"] },
+    { label: ["Desastres", "Disasters"], kw: ["natural disaster", "disaster"], words: ["desastres", "catastrofes", "terremotos", "tsunamis", "huracanes", "disasters"] },
+    { label: ["Aviones", "Airplanes"], kw: ["airplane", "pilot"], words: ["aviones", "avion", "aviacion", "airplanes"] },
+    { label: ["Submarinos", "Submarines"], kw: ["submarine"], words: ["submarinos", "submarino", "submarines"] },
+    { label: ["Navidad", "Christmas"], kw: ["christmas"], words: ["navidad", "navidenas", "navidenos", "christmas"] },
+    { label: ["Cocina", "Cooking"], kw: ["cooking", "chef"], words: ["cocina", "cocineros", "chefs", "chef", "cooking"] },
+    { label: ["Baile", "Dance"], kw: ["dance", "dancing"], words: ["baile", "bailes", "bailarines", "danza", "dance"] },
+    { label: ["Escuela", "High school"], kw: ["high school"], words: ["colegio", "preparatoria", "secundaria", "high school"] },
+    { label: ["Inteligencia artificial", "Artificial intelligence"], kw: ["artificial intelligence (a.i.)", "artificial intelligence"], words: ["inteligencia artificial", "ia", "ai"] },
+    { label: ["Hackers", "Hackers"], kw: ["hacker"], words: ["hackers", "hacker"] },
+    { label: ["Apocalipsis", "Apocalypse"], kw: ["post-apocalyptic future", "apocalypse"], words: ["apocalipsis", "apocalipticas", "postapocalipticas", "fin del mundo", "apocalypse"] },
+    { label: ["Supervivencia", "Survival"], kw: ["survival"], words: ["supervivencia", "sobrevivir", "survival"] },
+    { label: ["Nazis y Segunda Guerra Mundial", "World War II"], kw: ["world war ii"], words: ["segunda guerra mundial", "nazis", "hitler", "world war ii"] }
+  ];
   var MOVIE = ["pelicula", "peliculas", "peli", "pelis", "film", "films", "movie", "movies", "filme", "filmes", "cine"];
   var TV = ["serie", "series", "show", "shows", "tv", "novela", "novelas", "temporadas"];
   var ANIME = ["anime", "animes"];
@@ -69,7 +112,9 @@ var SEARCH_INTENT = (function () {
   function parse(q) {
     var s = " " + norm(q) + " ";
     if (s.length < 4) return null;
-    var genre = null, type = null, best = false, recent = false, anime = false, year = null;
+    var genre = null, type = null, best = false, recent = false, anime = false, year = null, subject = null;
+    // temas de varias palabras primero («lucha libre», «viajes en el tiempo»), luego de una
+    SUBJECTS.forEach(function (g) { g.words.forEach(function (w) { if (!subject && s.indexOf(" " + w + " ") >= 0 && (w.indexOf(" ") > 0 || w.length > 3 || /^(mma|ufc|ia|ai)$/.test(w))) { subject = g; s = s.replace(" " + w + " ", " "); } }); });
     // frases de varias palabras primero («ciencia ficcion», «dibujos animados», «artes marciales»)
     GENRES.forEach(function (g) { g.words.forEach(function (w) { if (w.indexOf(" ") > 0 && s.indexOf(" " + w + " ") >= 0) { if (!genre) genre = g; s = s.replace(" " + w + " ", " "); } }); });
     var toks = s.trim().split(" ").filter(Boolean), unknown = 0;
@@ -85,7 +130,7 @@ var SEARCH_INTENT = (function () {
       unknown++;
     });
     if (unknown > 0) return null;                                                 // queda algo que no es género ni tipo: es (parte de) un título
-    if (!genre && !anime) return null;                                            // «películas» o «mejores» solos no bastan
+    if (!genre && !anime && !subject) return null;                                // «películas» o «mejores» solos no bastan
     // Hotfix 7 dic 2026: una palabra de género SOLA («robots», «terror») también puede ser parte de un título; la página busca
     // primero los títulos y deja el género después (antes salía «Películas de ciencia ficción» con la misma portada del inicio
     // y parecía que la búsqueda no hacía nada).
@@ -94,6 +139,7 @@ var SEARCH_INTENT = (function () {
     type = type || "movie";
     var gid = genre ? (type === "tv" ? genre.tv : genre.movie) : null;
     if (genre && gid == null) { type = "movie"; gid = genre.movie; }              // ese género no existe en series: se muestran películas
+    if (subject) return { type: type, genre: gid, best: best, recent: recent, year: year, anime: anime, bare: bare, subject: subject.kw, label: subject.label, isSubject: true };
     return { type: type, genre: gid, best: best, recent: recent, year: year, anime: anime, bare: bare, label: genre ? genre.label : ["Anime", "Anime"] };
   }
 
@@ -108,7 +154,11 @@ var SEARCH_INTENT = (function () {
     var today = new Date().toISOString().slice(0, 10);
     var dateKey = it.type === "tv" ? "first_air_date" : "primary_release_date";
     if (it.year) p += it.type === "tv" ? "&first_air_date_year=" + it.year : "&primary_release_year=" + it.year;
-    if (it.best) p += "&sort_by=vote_average.desc&vote_count.gte=" + (it.anime ? 300 : 1500);
+    if (it.kw) p += "&with_keywords=" + it.kw;
+    // Temas en perfiles adultos: sin caricaturas ni infantiles («tiburones» = Tiburón, no Buscando a Nemo); en Niños, al revés, el filtro de Niños
+    if (it.kw && !it.anime && !it.kidsCtx) p += "&without_genres=" + (it.type === "tv" ? "16,10762" : "16,10751");
+    if (it.kw && !it.best && !it.recent) p += "&sort_by=popularity.desc&vote_count.gte=" + (it.year ? 5 : 20);
+    else if (it.best) p += "&sort_by=vote_average.desc&vote_count.gte=" + (it.kw ? 200 : it.anime ? 300 : 1500);
     else if (it.recent) p += "&sort_by=" + dateKey + ".desc&" + dateKey + ".lte=" + today + "&vote_count.gte=40";
     else p += "&sort_by=popularity.desc&vote_count.gte=" + (it.year ? 50 : 300);
     return p;
@@ -134,16 +184,22 @@ if (typeof decorate === "function" && typeof document !== "undefined") {
       $genreContainer.innerHTML = "";
       $loadMoreContainer.innerHTML = "";
       $rowsContainer.innerHTML = skeletonRows(2);
-      var base = "/discover/" + it.type, params = SEARCH_INTENT.discoverParams(it);
+      var self = this, args = arguments;
+      var kwP = it.subject ? subjectKeywords(it.subject) : Promise.resolve("");
       var map = function (r) { return it.type === "tv" ? mapTvResult(r) : mapMovieResult(r); };
-      Promise.all([fetchTMDB(base, params), fetchTMDB(base, params.replace("&page=1", "&page=2"))]).then(function (pages) {
+      kwP.then(function (kw) {
+        if (it.subject && !kw) { if (myId === searchRequestId) original.apply(self, args); return Promise.reject("kw"); }
+        it.kw = kw; it.kidsCtx = typeof kidsContext === "function" && kidsContext();
+        var base = "/discover/" + it.type, params = SEARCH_INTENT.discoverParams(it);
+        return Promise.all([fetchTMDB(base, params), fetchTMDB(base, params.replace("&page=1", "&page=2"))]);
+      }).then(function (pages) {
         if (myId !== searchRequestId) return;
         var seen = {}, list = [];
         pages.forEach(function (d) { (d && d.results || []).forEach(function (r) { if (!seen[r.id] && (r.backdrop_path || r.poster_path)) { seen[r.id] = 1; list.push(map(r)); } }); });
         list = list.filter(function (m) { return !m.isUpcoming; });
         var kind = it.anime ? L("Anime", "Anime") : (it.type === "tv" ? L("Series", "Series") : L("Películas", "Movies"));
         var g = it.label[UI_LANG === "en" ? 1 : 0];
-        var title = (it.best ? L("Las mejores · ", "Best · ") : it.recent ? L("Lo más nuevo · ", "Newest · ") : "") + kind + (it.genre ? (it.anime ? " · " + g : L(" de ", ": ") + g.toLowerCase()) : "") + (it.year ? " · " + it.year : "");
+        var title = (it.best ? L("Las mejores · ", "Best · ") : it.recent ? L("Lo más nuevo · ", "Newest · ") : "") + kind + (it.isSubject ? L(" de ", ": ") + g.toLowerCase() : it.genre ? (it.anime ? " · " + g : L(" de ", ": ") + g.toLowerCase()) : "") + (it.year ? " · " + it.year : "");
         var show = function (items, titles) {
           if (myId !== searchRequestId) return;
           titles = titles || [];
@@ -174,9 +230,22 @@ if (typeof decorate === "function" && typeof document !== "undefined") {
         };
         if (kidsContext()) kidsFilterSearch(list).then(withTitles).catch(function () { withTitles([]); });
         else withTitles(list);
-      }).catch(function () { if (myId === searchRequestId) setSearchErrorState(); });
+      }).catch(function (e) { if (e !== "kw" && myId === searchRequestId) setSearchErrorState(); });
     };
   });
+  /** Nombres de palabras clave de TMDB → «id|id» (búsqueda exacta por nombre; caché en la sesión). */
+  var KW_CACHE = {};
+  var subjectKeywords = function (names) {
+    var key = names.join(",");
+    if (KW_CACHE[key]) return KW_CACHE[key];
+    KW_CACHE[key] = Promise.all(names.map(function (n) {
+      return fetchTMDB("/search/keyword", "&query=" + encodeURIComponent(n)).then(function (d) {
+        var k = ((d && d.results) || []).filter(function (x) { return String(x.name || "").toLowerCase() === n; })[0];
+        return k ? k.id : null;
+      }).catch(function () { return null; });
+    })).then(function (ids) { var out = ids.filter(Boolean).join("|"); if (!out) delete KW_CACHE[key]; return out; });
+    return KW_CACHE[key];
+  };
 }
 
 // ---- Sugerencias: si lo que se escribe es un género («pelis de miedo»), la sugerencia es esa búsqueda («Buscar: Películas de terror»), no títulos sueltos ----

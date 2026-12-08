@@ -1032,12 +1032,13 @@ html body #tc-iarec-overlay.tc-profile-create-overlay .iar-n { left: 5px; top: 5
 }
 html.tc-tv body #tc-iarec-overlay.tc-profile-create-overlay .iar-card:focus-within, body.tv-mode #tc-iarec-overlay.tc-profile-create-overlay .iar-card:focus-within { background: rgba(58,58,60,.95); }
 
-/* 8 dic 2026 (pedido del dueño): movimiento de cámara (parallax) más rápido y un poco más amplio: portada 10→7 s, TV 14→10 s, ficha 16→9 s */
-@-webkit-keyframes tcKen2 { 0% { -webkit-transform: scale(1.02); transform: scale(1.02); } 100% { -webkit-transform: scale(1.08) translate3d(-1.2%, -.9%, 0); transform: scale(1.08) translate3d(-1.2%, -.9%, 0); } }
-@keyframes tcKen2 { 0% { -webkit-transform: scale(1.02); transform: scale(1.02); } 100% { -webkit-transform: scale(1.08) translate3d(-1.2%, -.9%, 0); transform: scale(1.08) translate3d(-1.2%, -.9%, 0); } }
-html:not(.tc-br-old) body:not(.rm):not(.hc) .hero .hero-bg { -webkit-animation-name: tcKen2 !important; animation-name: tcKen2 !important; -webkit-animation-duration: 7s !important; animation-duration: 7s !important; }
-html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero .hero-bg { -webkit-animation-duration: 10s !important; animation-duration: 10s !important; }
-html:not(.tc-br-old) body:not(.rm):not(.hc) .details-backdrop { -webkit-animation-name: tcKen2 !important; animation-name: tcKen2 !important; -webkit-animation-duration: 9s !important; animation-duration: 9s !important; }
+/* 8 dic 2026 (pedido del dueño): movimiento de cámara (parallax) a velocidad MEDIA. 7 s quedó «demasiado rápido» y 10 s lento:
+   portada 9 s, TV 12 s, ficha 12 s, con un recorrido moderado (zoom 1,02 → 1,065). */
+@-webkit-keyframes tcKen2 { 0% { -webkit-transform: scale(1.02); transform: scale(1.02); } 100% { -webkit-transform: scale(1.065) translate3d(-1%, -.7%, 0); transform: scale(1.065) translate3d(-1%, -.7%, 0); } }
+@keyframes tcKen2 { 0% { -webkit-transform: scale(1.02); transform: scale(1.02); } 100% { -webkit-transform: scale(1.065) translate3d(-1%, -.7%, 0); transform: scale(1.065) translate3d(-1%, -.7%, 0); } }
+html:not(.tc-br-old) body:not(.rm):not(.hc) .hero .hero-bg { -webkit-animation-name: tcKen2 !important; animation-name: tcKen2 !important; -webkit-animation-duration: 9s !important; animation-duration: 9s !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero .hero-bg { -webkit-animation-duration: 12s !important; animation-duration: 12s !important; }
+html:not(.tc-br-old) body:not(.rm):not(.hc) .details-backdrop { -webkit-animation-name: tcKen2 !important; animation-name: tcKen2 !important; -webkit-animation-duration: 12s !important; animation-duration: 12s !important; }
 /* 8 dic 2026 · tráiler en «Info»: la ✕ de la ficha (que también cierra el tráiler) queda SIEMPRE encima del video */
 #details-modal .details-close { z-index: 9100 !important; }
 /* 8 dic 2026 · IA en el iPhone: la X de «Habla con la IA» con área de toque grande (48 px) y sin retraso de toque */

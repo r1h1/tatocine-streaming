@@ -67,6 +67,16 @@
       showToast(L("La búsqueda por voz no respondió. Inténtalo de nuevo.", "Voice search didn't respond. Try again.") + (text ? " (" + text + ")" : ""));
     }
   };
+  /* 8 dic 2026 (pedido del dueño: «integrar la IA en la barra de búsqueda»): tras buscar por VOZ, cuando ya están los resultados,
+   * TatoCine IA dice «Aquí está el resultado» con su misma voz (respeta el silencio de la IA; máximo 8 s de espera). */
+  function sayResult() {
+    var box = typeof $rowsContainer !== "undefined" ? $rowsContainer : null, t0 = Date.now();
+    (function w() {
+      var ready = box && box.children.length && !box.querySelector(".skel");
+      if (!ready && Date.now() - t0 < 8000) { setTimeout(w, 200); return; }
+      if (ready && typeof window.tcIaSpeak === "function") window.tcIaSpeak("resultado");
+    })();
+  }
   window.tcNativeVoice = function (text) {
     stop(); restorePh();
     if (text === null) { showToast(L("La búsqueda por voz no está disponible en este televisor.", "Voice search isn't available on this TV.")); return; }
@@ -74,7 +84,7 @@
     if (!text) { showToast(L("No se entendió. Inténtalo de nuevo.", "Didn't catch that. Try again.")); return; }
     $searchInput.value = text;
     announce(L("Buscando: " + text, "Searching: " + text));
-    performSearch(text);
+    performSearch(text); sayResult();
   };
   btn.addEventListener("click", function () {
     if (NATIVE) {
@@ -117,7 +127,7 @@
       var t = finalText || lastInterim;
       var had = listening;
       stop(); restorePh();
-      if (had && t) { $searchInput.value = t; announce(L("Buscando: " + t, "Searching: " + t)); performSearch(t); }
+      if (had && t) { $searchInput.value = t; announce(L("Buscando: " + t, "Searching: " + t)); performSearch(t); sayResult(); }
       else {
         if (!String($searchInput.value || "").trim()) $searchInput.value = prevValue;    // no se oyó nada: vuelve lo que había
         if (had && gotAudio) showToast(L("No se entendió. Inténtalo de nuevo.", "Didn't catch that. Try again."));

@@ -32,3 +32,11 @@ const p = I.discoverParams(I.parse("las mejores de terror"));
 assert.ok(/with_genres=27/.test(p) && /sort_by=vote_average\.desc/.test(p) && /vote_count\.gte=1500/.test(p), p);
 assert.ok(/with_original_language=ja/.test(I.discoverParams(I.parse("anime de accion"))));
 console.log("✓ buscador por intención: " + cases.length + " frases entendidas y 13 títulos sin secuestrar");
+// 8 dic 2026 · temas («películas de boxeo» antes buscaba títulos llamados «boxeo»)
+{
+  const SI = require("../js/features/search-intent.js"), assert = require("node:assert");
+  const T = [["peliculas de boxeo", "boxing"], ["series de vampiros", "vampire"], ["pelis de tiburones", "shark"], ["peliculas de viajes en el tiempo", "time travel"], ["las mejores de lucha libre", "wrestling"], ["peliculas de futbol", "soccer"]];
+  T.forEach(([q, kw]) => { const r = SI.parse(q); assert.ok(r && r.subject && r.subject.join(",").indexOf(kw) >= 0, q + " → " + JSON.stringify(r)); });
+  ["rocky", "la isla siniestra", "el gato con botas", "creed"].forEach((q) => assert.strictEqual(SI.parse(q), null, q + " no debe ser tema"));
+  console.log("✓ buscador por tema: " + T.length + " temas y 4 títulos sin secuestrar");
+}

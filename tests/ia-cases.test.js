@@ -186,7 +186,8 @@ const APPC = [
   [["continuemos con lo que estamos viendo", "sigamos con lo que estabamos viendo", "quiero seguir con lo que tengo a medias", "continua con lo que deje"], r => r.jarvis && r.jarvis.act === "resume", "seguir viendo"],
   [["guardame la saga completa de marvel por favor", "guardame la saga completa de marvel en mi cine por favor vos", "guarda toda la saga de harry potter", "agrega la saga de star wars a mi cine"], r => r.saga && r.sagaSave && !/mi cine/.test(r.saga), "guardar saga"],
   [["quiero ver algo de niños", "algo para niños", "una pelicula infantil", "recomiendame algo para mis hijos"], r => r.kids, "solo niños"],
-  [["hola vos eemmm", "hola vos emm", "eemm hola"], r => !r.q && !r.title, "muletillas ≠ título"]
+  [["hola vos eemmm", "hola vos emm", "eemm hola"], r => !r.q && !r.title, "muletillas ≠ título"],
+  [["quiero ver volver al futuro", "volver al futuro", "ponme las de volver al futuro", "quiero ver el padrino", "quiero ver peliculas de creed", "quiero ver rocky"], r => r.saga && !r.mood, "franquicia sola = saga"]
 ];
 APPC.forEach(([ph, chk, label]) => add(ph, "kind", chk, label));
 const fail3 = [];

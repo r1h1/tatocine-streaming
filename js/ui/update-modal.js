@@ -9,6 +9,8 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
+    "Nuevo: el buscador entiende temas («películas de boxeo», «series de vampiros», «tiburones») y la IA ya no recomienda caricaturas a adultos si no las piden.",
+    "Nuevo: «quiero ver Volver al futuro» o «películas de Creed» muestran toda la saga, «Avengers Doomsday» abre la correcta y al buscar por voz la IA dice «Aquí está el resultado».",
     "Fix: en el iPhone (app instalada) la IA ya no deja de escuchar ni deja el micrófono encendido, entiende «prefiero que me digas señor», arranca al instante y la X cierra al primer toque.",
     "Nuevo: la IA habla más fluido y espera si duda («eemm…»); guarda sagas y lo visto, sigue lo que tiene a medias, borra Continuar viendo, cambia el servidor y muestra lo más visto por país.",
     "Nuevo: tráiler dentro de «Info», portada con movimiento más rápido y la IA explica cómo funciona, qué datos guarda (ninguno en servidores) y quién creó TatoCine.",
@@ -33,6 +35,8 @@ var TC_RELEASE_NOTES = {
     "Fix: servidor seguro primero en la web y búsqueda a los resultados."
   ],
   en: [
+    "New: search understands topics (“boxing movies”, “vampire series”, “sharks”) and the AI no longer recommends cartoons to adults unless asked.",
+    "New: “Back to the Future” or “Creed movies” show the whole saga, “Avengers Doomsday” opens the right one, and voice search answers “Here's the result” in the AI voice.",
     "Fix: on iPhone (installed app) the AI keeps listening, never leaves the mic stuck on, understands “call me sir” right away, starts instantly and the X closes on the first tap.",
     "New: the AI speaks more fluently and waits if you hesitate; it saves sagas and watched titles, resumes, clears Continue watching, changes the server and shows top titles by country.",
     "New: trailer inside “Info”, faster hero motion, and the AI explains how it works, what data it keeps (none on servers) and who created TatoCine.",

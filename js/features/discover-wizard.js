@@ -120,6 +120,7 @@ function wizardQuery(kind, page, relax) {
   if (!relax.noAvoid) WIZARD_OPTIONS.avoid.forEach(function (a) { if (wizardState.avoid.includes(a.k) && a[kind] && !(a.k === "animation" && (fmt === "anime" || fmt === "animation"))) without.push(a[kind]); });
   if (kids) without.push(27, 53, 80, 10752, 9648, 10768);
   else if (wizardState.who === "family" && !relax.noAvoid) { without.push(27, 80); if (kind === "movie") q += "&certification_country=US&certification.lte=PG"; }
+  if (wizardNoCartoons(relax) && fmt !== "doc") { without.push(16, 10751); if (kind === "tv") without.push(10762); }
   if (without.length) q += "&without_genres=" + encodeURIComponent(without.join(","));
   if (time === "120+") q += "&with_runtime.gte=121";
   else if (time) {
@@ -214,6 +215,13 @@ function wizardSeeds() {
 function wizardHasTaste() { return wizardSeeds().length > 0 || (typeof getTasteProfile === "function" && getTasteProfile().length > 0); }
 
 /** ¿Encaja una recomendación «porque viste X» con lo que pediste? (ánimo, lo que evitas, familia/niños, tiempo) */
+/* 8 dic 2026 (prueba real: un adulto pidió «algo de acción para esta noche» y salieron Las Tortugas Ninja, Toy Story y Phineas y Ferb).
+ * En perfiles adultos, si NO se pidió animación, anime, algo familiar o para niños, las caricaturas y lo familiar no entran
+ * (TMDB los marca también como «acción/aventura»). Al relajar al máximo (sin «lo que evitas») vuelven, para no quedar en cero. */
+function wizardNoCartoons(relax) {
+  var fmt = wizardState.kind;
+  return !kidsContext() && wizardState.who !== "family" && fmt !== "animation" && fmt !== "anime" && !wizardState.kids && !(relax && relax.noAvoid);
+}
 function wizardRecFits(m, kind, relax) {
   if (wizardState.topic || wizardState.q) return false;              // tema o título concreto: «porque viste X» no viene al caso
   var g = m.genre_ids || [], mood = relax.noMood ? null : wizardFindMood(), mood2 = relax.noMood || relax.noMood2 ? null : wizardFindMood2();
@@ -222,6 +230,7 @@ function wizardRecFits(m, kind, relax) {
   if (mood2 && ids(mood2).length && !ids(mood2).some(function (id) { return g.includes(id); })) return false;
   if (!relax.noAvoid && WIZARD_OPTIONS.avoid.some(function (a) { return wizardState.avoid.includes(a.k) && a[kind] && String(a[kind]).split(/[|,]/).map(Number).some(function (id) { return g.includes(id); }); })) return false;
   if ((kidsContext() || wizardState.who === "family") && [27, 53, 80, 10752].some(function (id) { return g.includes(id); })) return false;
+  if (wizardNoCartoons(relax) && (g.includes(16) || g.includes(10751) || g.includes(10762))) return false;
   if (!wizardKindOk(kind)) return false;
   var fmt = wizardState.kind;
   if (fmt === "doc" && !g.includes(99)) return false;

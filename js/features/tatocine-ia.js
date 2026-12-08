@@ -214,6 +214,14 @@ var TCIA = (function () {
   var FRANCHISE_RE = / ((?:universo )?marvel|marbel|mcu|los vengadores|vengadores|avengers|do+ms ?d[ae]y|dums ?d[ae]y|secret wars|star wars|la guerra de las galaxias|harry potter|animales fantasticos|el senor de los anillos|senor de los anillos|el hobbit|rapidos y furiosos|fast and furious|jurassic park|jurassic world|parque jurasico|toy story|piratas del caribe|john wick|matrix|crepusculo|los juegos del hambre|juegos del hambre|shrek|mision imposible|transformers|x ?men|spider ?man|hombre arana|batman|universo dc|minions|mi villano favorito|el conjuro|rocky|creed|indiana jones|volver al futuro|terminator|james bond|007|el padrino|kung fu panda|madagascar|la era de hielo|cars|frozen|planeta de los simios|alien|mad max|duro de matar|hunger games|lord of the rings|the avengers)(?= )/;
   var FRANCHISE_CUE = / (en orden|orden de|que orden|cual orden|que peliculas|cuales peliculas|cuales son las|cuales debo|que debo ver|que tengo que ver|que hay que ver|debo ver|tengo que ver|necesito ver|ponerme al dia|al corriente|para entender|entenderle|entender|completo|completa|completas|completos|todas|todos|toda|todo|maraton|las de|los de|las peliculas de|las pelis de|saga|coleccion|franquicia|cronologic\w*|desde el principio|desde la primera|de principio a fin|una por una|todas seguidas) /;
   function sagaQuery(t) {
+    // 8 dic 2026 (prueba real: «quiero ver volver al futuro» daba ciencia ficción por «futuro»): si solo se nombra una franquicia
+    // conocida, sin número de parte ni nada más, se muestran TODAS sus películas en orden (la saga)
+    var fm = t.match(FRANCHISE_RE);
+    if (fm && !/^(do+ms ?d[ae]y|dums ?d[ae]y|secret wars)$/.test(fm[1])) {   // esas son UNA película, no una saga
+      var left = (" " + t.replace(fm[0], " ") + " ").replace(/ (quiero|quisiera|me|gustaria|ver|mirar|poner|pon|ponme|poneme|muestrame|mostrame|ensename|busca|buscame|abre|abreme|las|los|la|el|lo|de|del|por|favor|porfa|vos|ya|peliculas|pelis|oye|hola|tatocine|ia|todas|quiero|dale|a|ver)(?= )/g, " ").trim();
+      left = stripFill(" " + left + " ").replace(/ (jaja\w*|ja|je\w*|xd+|pls|please|gracias|ok|okay|mmm|eh|e+m+)(?= )/g, " ").trim();
+      if (!left) return fm[1];
+    }
     var a = sagaOne(t, t.match(/ (?:la |las |el |los |una )?(?:saga|sagas|coleccion|franquicia|universo|trilogia|tetralogia|maraton|todas las (?:peliculas|pelis|partes|temporadas|de)|todos los (?:capitulos|episodios|de)|todo lo de|toda la serie|la serie completa|las peliculas completas) (?:completa |completo |entera |entero |completas )?(?:de |del )?(.+)$/));
     return a || sagaOne(t, t.match(/ (?:todo|toda|todos|todas|toeo|todito|todita|complet[oa]) (?:el |la |los |las |lo )?(?:de |del )?(?:saga |sagas |coleccion |universo |serie )?(?:de |del )?(.+)$/));
   }
@@ -717,6 +725,7 @@ var TCIA = (function () {
     top1: { es: "Esta es la más popular ahora mismo.", en: "This is the most popular one right now.", clip: "top1" },
     tops: { es: "Esto es lo más popular ahora mismo.", en: "This is what's most popular right now.", clip: "tops" },
     ninos: { es: "Claro, solo cosas para niños.", en: "Sure, only things for kids.", clip: "ninos" },
+    resultado: { es: "Aquí está el resultado.", en: "Here's the result.", clip: "resultado" },
     ab_creator: { es: "TatoCine lo creó el ingeniero Daniel Rivas, de Guatemala. Es un proyecto de código abierto, gratuito y sin fines de lucro, publicado en GitHub.",
       en: "TatoCine was created by Daniel Rivas, an engineer from Guatemala. It's an open source project, free and non profit, published on GitHub.", clip: "ab-creator" },
     ab_tech: { es: "TatoCine está hecho con HTML, CSS y JavaScript puro, sin frameworks, para que cargue rápido incluso en teléfonos y televisores antiguos. Es una aplicación web progresiva con service worker, así funciona y guarda caché sin conexión. El catálogo viene de la API de TMDB. Las apps de Android y Google TV están hechas en Java, la de Mac y iPhone en Swift y la de Windows con Electron, y todas llevan la misma web por dentro. Yo y el algoritmo de recomendaciones somos motores de reglas en JavaScript que corren en su dispositivo.",
@@ -854,6 +863,8 @@ var TCIA = (function () {
     return d;
   }
   function botSay(keys, extraText) {
+    // 8 dic 2026 (prueba real: ya fuera de la IA decía «Aquí estoy, toque el micrófono…»): los avisos del micrófono solo con la IA abierta
+    if (!overlayOpen() && keys.some(function (k) { return k === "here" || k === "repeat"; })) return;
     var txt = keys.map(function (k) { return escapeHTML(q(k)); }).join(" ") + (extraText ? " " + escapeHTML(extraText) : "");
     sayWords = norm(keys.map(function (k) { return q(k); }).join(" ")).trim().split(" ");
     bubble("bot", txt);
@@ -1062,7 +1073,39 @@ var TCIA = (function () {
     botSay(fails >= 2 ? ["focus", "ex_" + step] : ["focus", step]);   // a la segunda, explica con ejemplos y ofrece «elige tú»
     focusFirst();
   }
+  /* 8 dic 2026 (prueba real: «quiero ver Avengers Doomsday» abría «Doomsday» de 1928). Un título pedido por su nombre se busca
+   * PRIMERO directo en TMDB (películas y series, incluidos los próximos estrenos): gana el más popular cuyo nombre contiene TODAS las
+   * palabras dichas. Si no hay uno claro, sigue la búsqueda de siempre (con filtros y por cómo suena). */
+  function directTitle(q) {
+    var words = sagaKey(q).split(" ").filter(function (w) { return w.length > 1 && QSTOP.indexOf(w) < 0; });
+    if (!words.length) return Promise.resolve(null);
+    return tmdbBoth(q).then(function (list) {
+      var hits = list.filter(function (it) {
+        var tl = " " + sagaKey(it.title || it.name) + " " + sagaKey(it.original_title || it.original_name) + " ";
+        return words.every(function (w) { return tl.indexOf(" " + w + " ") >= 0 || tl.replace(/ /g, "").indexOf(w) >= 0; }) && (it.popularity || 0) >= 3 && (it.backdrop_path || it.poster_path);
+      });
+      hits.sort(function (a, b) { return (b.popularity || 0) - (a.popularity || 0); });
+      if (!hits.length) return null;
+      return kidsOk(hits).then(function (ok) {
+        if (ok) { var keep = {}; ok.forEach(function (x) { keep[x.id] = 1; }); hits = hits.filter(function (x) { return keep[x.id]; }); }
+        return hits[0] || null;
+      });
+    }).catch(function () { return null; });
+  }
   function search() {
+    if (wizardState.title && wizardState.q && !wizardState.kids) {
+      busy = true;
+      directTitle(wizardState.q).then(function (hit) {
+        busy = false;
+        if (!hit) { searchWizard(); return; }
+        botSay([hit._t === "tv" ? "serie" : "found"]);
+        afterSpeech(function () { closeWizard(); if (typeof openDetails === "function") openDetails(hit.id, hit._t); });
+      });
+      return;
+    }
+    searchWizard();
+  }
+  function searchWizard() {
     busy = true;
     var hold = document.getElementById("tc-wizard-body");
     var tmp = document.createElement("div"); tmp.id = "tc-wizard-body"; tmp.style.display = "none";
@@ -1853,6 +1896,7 @@ var TCIA = (function () {
       try { me.onend = me.onresult = me.onerror = me.onstart = me.onaudiostart = null; me.abort(); } catch (e) { }
       srShared = null; srDead = !t; if (rec === me) rec = null;
       listening = false; micState(false);
+      if (!overlayOpen()) { stopHandsFree(); return; }                 // ya cerró la IA: silencio
       if (t) heard(t); else if (IOS_SR) tapToTalk(); else { stopHandsFree(); botSay(["here"]); }
     }, 20000);
     rec.onresult = function (ev) {
@@ -2062,6 +2106,8 @@ var TCIA = (function () {
     });
   }
   if (typeof i18nAdd === "function") i18nAdd({ "TatoCine IA": "TatoCine AI" });
+  // Voz de la IA fuera de la conversación (barra de búsqueda por voz): solo claves de una lista blanca
+  window.tcIaSpeak = function (k) { if (k === "resultado" && SAY[k] && !overlayOpen()) play([SAY[k].clip]); };
   return { parse: parse, norm: norm, dedupe: dedupe, intents: intents, incomplete: incomplete };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = TCIA;
