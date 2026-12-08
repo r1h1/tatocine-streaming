@@ -29,6 +29,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2,6"
         SUPPORTS_MACCATALYST: YES
         DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": TatoCine/TatoCine-Mac.entitlements   # Mac: micrófono con hardened runtime (buscador y TatoCine IA por voz)
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
     info:
@@ -47,6 +48,8 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIBackgroundModes: [audio]
+        NSMicrophoneUsageDescription: "TatoCine usa el micrófono para que busques y hables con TatoCine IA por voz."
+        NSSpeechRecognitionUsageDescription: "TatoCine convierte tu voz en texto para buscar y para que TatoCine IA te entienda."
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         CADisableMinimumFrameDurationOnPhone: true   # ProMotion: desplazamiento y animaciones a 120 Hz en iPhone/iPad Pro

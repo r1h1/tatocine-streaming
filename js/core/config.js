@@ -52,15 +52,6 @@
             : `https://api.moviemaster.lat/e/movie/${i}?color=000000&lang=LAT&autoplay=1&info=0`,   // info=0: sin la ficha previa que con el control de la TV no se podía pulsar (7 dic 2026)
       },
       {
-        name: "OP1S",                                 // MovieMaster en SUBTITULADO (7 dic 2026): si el título no está en latino, el cambio automático pasa aquí
-        icon: icons.lightning,
-        sub: true,
-        url: (i, t, s, e) =>
-          t === "tv"
-            ? `https://api.moviemaster.lat/e/tv/${i}/${s}/${e}?color=000000&lang=SUB&autoplay=1&info=0`
-            : `https://api.moviemaster.lat/e/movie/${i}?color=000000&lang=SUB&autoplay=1&info=0`,
-      },
-      {
         // VIMEOS (30 nov 2026, pedido del dueño: «vimeos dual 1080p» de hackstore.is). vimeos NO usa el ID de TMDB sino un código por archivo que
         // solo está en la página de hackstore → SOLO en la app de TV (APK): el puente nativo TatoNative.hsVimeos busca la película en hackstore,
         // lee el botón «vimeos» (/play.php?u=… = base64 + rot13 en capas) y devuelve https://vimeos.net/embed-<código>.html. La web no puede leer
@@ -86,6 +77,7 @@
       },
       {
         name: "OP4",                                  // UnLimPlay (unlimplay.com) (antes ESP3): a veces no carga o trae otra película
+        needsAds: true,                               // 7 dic 2026: exige sus anuncios previos (con bloqueador no reproduce); TatoCine no los muestra ni burla esa comprobación
         icon: icons.play,
         url: (i, t, s, e) =>
           t === "tv"
@@ -100,6 +92,15 @@
           t === "tv"
             ? `https://facilitoplay.com/e/serie/${i}/${s}/${e}`
             : `https://facilitoplay.com/e/pelicula/${i}`,
+      },
+      {
+        name: "OP1S",                                 // MovieMaster en SUBTITULADO (7 dic 2026): si el título no está en latino, el cambio automático pasa aquí
+        icon: icons.lightning,
+        sub: true,
+        url: (i, t, s, e) =>
+          t === "tv"
+            ? `https://api.moviemaster.lat/e/tv/${i}/${s}/${e}?color=000000&lang=SUB&autoplay=1&info=0`
+            : `https://api.moviemaster.lat/e/movie/${i}?color=000000&lang=SUB&autoplay=1&info=0`,
       },
     ];
     /** ¿Se puede usar este servidor aquí? (VIM: solo app de TV y solo películas) */

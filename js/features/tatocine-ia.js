@@ -38,7 +38,7 @@ var TCIA = (function () {
       [["una hora", "1 hora", "60", "sesenta", "an hour", "one hour", "sixty"], 60]
     ],
     who: {
-      solo: ["solo", "sola", "yo solo", "yo sola", "nadie", "alone", "by myself", "just me"],
+      solo: ["sola", "yo solo", "yo sola", "estoy solo", "estoy sola", "solito", "solita", "con nadie", "alone", "by myself", "just me"],
       couple: ["pareja", "novia", "novio", "esposa", "esposo", "mi amor", "mi vida", "couple", "girlfriend", "boyfriend", "wife", "husband", "partner"],
       family: ["familia", "ninos", "hijos", "hijas", "papas", "mama", "papa", "abuelos", "family", "kids", "children", "parents"],
       friends: ["amigos", "amigas", "cuates", "panas", "chavos", "compas", "friends", "buddies"]
@@ -66,23 +66,64 @@ var TCIA = (function () {
   function has(t, words) { for (var i = 0; i < words.length; i++) if (t.indexOf(" " + words[i] + " ") >= 0) return words[i]; return ""; }
   function pickMap(t, map) { var keys = Object.keys(map); for (var i = 0; i < keys.length; i++) if (has(t, map[keys[i]])) return keys[i]; return null; }
 
-  /** Interpreta una frase: devuelve qué respuestas trae (puede traer varias) y si es una orden. Solo palabras clave. */
+  // Raíces: una palabra cuenta si empieza con alguna («romanticismo», «comedias», «enamorarme»…). Así se le puede hablar natural.
+  var STEM = {
+    mood: {
+      suspense: ["suspens", "misteri", "intrig", "thrill", "tension", "mister"],
+      fun: ["comedi", "comed", "divert", "graci", "chistos", "humor", "risa", "reirm", "reirn", "funny", "laugh"],
+      adrenaline: ["accion", "aventur", "emocionant", "pelea", "adrenalin", "action", "adventur", "exciting"],
+      romance: ["romant", "romanc", "enamor", "amoros", "love"],
+      fantasy: ["fantas", "magi", "ficcion", "espacial", "scifi", "magic"],
+      drama: ["drama", "dramat", "llor", "trist", "emotiv", "sad"]
+    },
+    avoid: {
+      horror: ["terror", "mied", "horror", "sust", "scary", "spooky"],
+      romance: ["romant", "romanc", "cursi"],
+      animation: ["animad", "animac", "caricatur", "dibujo", "cartoon", "animat"],
+      war: ["belic", "guerra", "war"],
+      crime: ["crimen", "crimin", "polic", "violen", "crime"]
+    }
+  };
+  var NEG = ["sin", "evita", "evitar", "evitemos", "menos", "without", "ni", "odio", "nada", "no", "avoid", "except"];
+  function stemHit(word, stems) { for (var i = 0; i < stems.length; i++) if (word.indexOf(stems[i]) === 0) return true; return false; }
+  /** Claves de `map` que aparecen en `words`, en el orden en que se dicen. */
+  function stemKeys(words, map, skip) {
+    var found = [];
+    words.forEach(function (w, i) {
+      if (skip && skip[i]) return;
+      Object.keys(map).forEach(function (k) { if (found.indexOf(k) < 0 && stemHit(w, map[k])) found.push(k); });
+    });
+    return found;
+  }
+
+  /** Interpreta una frase dicha con naturalidad («hoy no sé qué ver, tengo ganas de comedia y algo romántico, como de una hora»):
+   *  saca ánimo (hasta dos), tiempo, compañía y qué evitar, aunque vengan juntos y con relleno. */
   function parse(text, step) {
     var t = norm(text), out = {};
     var c = pickMap(t, KW.cmd);
     if (c === "restart" || c === "random" || c === "shorter") out.cmd = c;
     else if (c === "more" && step === "done") out.cmd = c;
-    // «qué evitar» va primero cuando es la pregunta actual o hay una negación («sin terror», «nada de guerra»)
-    var neg = /\b(sin|nada de|no quiero|evita|evitar|menos|without|no )\b/.test(t);
+    // «no sé qué ver» no es una negación de nada: se quita antes de buscar negaciones
+    var t2 = t.replace(/ no (se|sabemos|tengo idea) (que|q) (ver|mirar) /g, " ").replace(/ no se /g, " ").replace(/ mi amor /g, " pareja ");
+    var words = t2.trim().split(" ");
+    // Palabras bajo una negación («sin terror», «nada de guerra», «no quiero algo de miedo»): hasta 4 palabras después
+    var negated = {};
+    var STOP = ["mejor", "pero", "sino", "y", "mas", "but", "rather", "instead", "and", "prefiero", "quiero"];   // la negación termina aquí
+    words.forEach(function (w, i) { if (NEG.indexOf(w) >= 0) for (var j = i + 1; j <= i + 4 && j < words.length && STOP.indexOf(words[j]) < 0; j++) negated[j] = true; });
     var av = [];
-    if (step === "avoid" || neg) Object.keys(KW.avoid).forEach(function (k) { if (has(t, KW.avoid[k])) av.push(k); });
+    if (step === "avoid") av = stemKeys(words, STEM.avoid);
+    else words.forEach(function (w, i) { if (negated[i]) Object.keys(STEM.avoid).forEach(function (k) { if (av.indexOf(k) < 0 && stemHit(w, STEM.avoid[k])) av.push(k); }); });
     if (av.length) out.avoid = av;
     else if (step === "avoid" && has(t, KW.none)) out.avoid = [];
-    var tAvoidless = t;
-    if (av.length) av.forEach(function (k) { KW.avoid[k].forEach(function (w) { tAvoidless = tAvoidless.replace(" " + w + " ", " "); }); });
-    var m = pickMap(tAvoidless, KW.mood); if (m) out.mood = m;
-    for (var i = 0; i < KW.time.length; i++) if (has(t, KW.time[i][0])) { out.time = KW.time[i][1]; break; }
-    var w = pickMap(t, KW.who); if (w) out.who = w;
+    var moods = stemKeys(words, STEM.mood, step === "avoid" ? null : negated);
+    if (!moods.length) { var m = pickMap(t2, KW.mood); if (m) moods = [m]; }
+    moods = moods.filter(function (k) { return av.indexOf(k) < 0; });
+    if (moods[0]) out.mood = moods[0];
+    if (moods[1]) out.mood2 = moods[1];
+    if (/ (no tengo|tengo) (mucho|tanto) tiempo /.test(t) && / no /.test(t)) out.time = 60;
+    else if (/ (una horita|una hora nada mas|no mas de una hora) /.test(t)) out.time = 60;
+    else for (var i = 0; i < KW.time.length; i++) if (has(t, KW.time[i][0])) { out.time = KW.time[i][1]; break; }
+    var w = pickMap(t2, KW.who); if (w) out.who = w;
     return out;
   }
 
@@ -99,7 +140,7 @@ var TCIA = (function () {
     focus: { es: "No puedo responder eso. Enfócate:", en: "I can't answer that. Let's focus:", clip: "enfocate" },
     empty: { es: "No encontré nada con eso. Probemos con menos filtros.", en: "I found nothing with that. Let's try fewer filters.", clip: "nada" }
   };
-  var audio = null, speakTimer = 0;
+  var audio = null, speakTimer = 0, playToken = 0;
   function muted() { try { return localStorage.getItem(profileStorageKey(MUTE_KEY)) === "1"; } catch (e) { return false; } }
   function setSpeaking(on) { var o = document.querySelector("#tc-wizard-overlay .ia-orb"); if (o) o.classList.toggle("speaking", !!on); }
   function play(clips) {
@@ -108,19 +149,21 @@ var TCIA = (function () {
     if (!clips.length) return;
     if (muted()) { setSpeaking(true); speakTimer = setTimeout(function () { setSpeaking(false); }, 1100); return; }
     var lang = typeof UI_LANG !== "undefined" && UI_LANG === "en" ? "en" : "es";
-    var i = 0;
+    var i = 0, my = ++playToken;                                        // solo el audio vigente puede marcar «terminó de hablar»
+    function done() { if (my === playToken) setSpeaking(false); }
     (function next() {
-      if (i >= clips.length) { setSpeaking(false); return; }
+      if (my !== playToken) return;
+      if (i >= clips.length) { done(); return; }
       try { if (audio) audio.pause(); } catch (e) { }
       audio = new Audio("sounds/ia/" + lang + "-" + clips[i++] + ".mp3");
       audio.onended = next;
-      audio.onerror = function () { setSpeaking(false); };
+      audio.onerror = done;
       setSpeaking(true);
       var p = audio.play();
-      if (p && p.catch) p.catch(function () { setSpeaking(false); });     // sin permiso de audio (autoplay): queda solo el texto
+      if (p && p.catch) p.catch(done);     // sin permiso de audio (autoplay) o reemplazado por otro: queda solo el texto
     })();
   }
-  function stopAudio() { clearTimeout(speakTimer); try { if (audio) audio.pause(); } catch (e) { } setSpeaking(false); }
+  function stopAudio() { clearTimeout(speakTimer); playToken++; try { if (audio) audio.pause(); } catch (e) { } setSpeaking(false); }
 
   // ---- Estado de la conversación ----
   var step = "mood", log = null, busy = false;
@@ -147,6 +190,8 @@ var TCIA = (function () {
     try { nat = !!(window.TatoNative && TatoNative.hasVoice && TatoNative.hasVoice()); } catch (e) { }
     var sr = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
     try { if (localStorage.getItem("tatoVoiceOff") === "1") sr = false; } catch (e) { }
+    // Brave trae la API de voz pero sin el servicio que reconoce (lo desactiva por privacidad): el micrófono se encendía 1 s y se apagaba. Ahí no se ofrece.
+    try { if (navigator.brave) sr = false; } catch (e) { }
     return nat || sr;
   }
   function frame() {
@@ -207,11 +252,23 @@ var TCIA = (function () {
   /** Aplica lo entendido. Devuelve true si entendió algo útil. */
   function apply(r) {
     var kids = kidsContext(), got = false;
-    if (r.mood && (!kids || WIZARD_OPTIONS.kidMoods.indexOf(r.mood) >= 0)) { wizardState.mood = r.mood; got = true; }
+    if (r.mood && (!kids || WIZARD_OPTIONS.kidMoods.indexOf(r.mood) >= 0)) {
+      wizardState.mood = r.mood; got = true;
+      wizardState.mood2 = r.mood2 && (!kids || WIZARD_OPTIONS.kidMoods.indexOf(r.mood2) >= 0) ? r.mood2 : null;
+    }
     if (r.time != null) { wizardState.time = r.time; got = true; }
     if (r.who) { wizardState.who = r.who; got = true; }
     if (r.avoid && !kids) { wizardState.avoid = r.avoid; wizardState.avoidAsked = true; got = true; }
     return got;
+  }
+  /** Cuando se le habla natural y trae varias cosas, confirma en texto lo que entendió (sin audio, para no alargar). */
+  function understood(r) {
+    var p = [];
+    if (r.mood) p.push(labelFor("mood", r.mood) + (r.mood2 ? L(" y ", " and ") + labelFor("mood", r.mood2).toLowerCase() : ""));
+    if (r.time != null) p.push(labelFor("time", r.time));
+    if (r.who) p.push(L("con ", "with ") + labelFor("who", r.who));
+    if (r.avoid && r.avoid.length) p.push(L("sin ", "no ") + r.avoid.map(function (k) { var o = WIZARD_OPTIONS.avoid.filter(function (x) { return x.k === k; })[0]; return o ? wizardOptionLabel(o).toLowerCase() : k; }).join(", "));
+    if (p.length >= 2) bubble("bot", escapeHTML(L("Entendido: ", "Got it: ") + p.join(" · ") + "."));
   }
   function advance() {
     step = nextStep();
@@ -226,8 +283,10 @@ var TCIA = (function () {
   }
   function answer(text, fromChip) {
     if (busy) return;
-    text = String(text || "").replace(/[<>]/g, "").trim().slice(0, 120);
+    text = String(text || "").replace(/[<>]/g, "").trim().slice(0, 400);
     if (!text) return;
+    if (listening && rec) { rec.__discard = true; try { rec.abort(); } catch (e) { } }
+    if (handsFree) setTimeout(relisten, 0);
     bubble("me", escapeHTML(text));
     var r = fromChip || parse(text, step);
     if (r.cmd === "restart") { start(true); return; }
@@ -245,6 +304,7 @@ var TCIA = (function () {
       focusFirst();
       return;
     }
+    if (!fromChip) understood(r);
     advance();
   }
   function search() {
@@ -345,24 +405,84 @@ var TCIA = (function () {
   // ---- Voz (reconocimiento) ----
   var rec = null, listening = false;
   function micState(on) { listening = on; var b = document.querySelector("#tc-wizard-overlay .ia-mic"); if (b) { b.classList.toggle("listening", on); b.setAttribute("aria-pressed", on ? "true" : "false"); } var o = document.querySelector("#tc-wizard-overlay .ia-orb"); if (o) o.classList.toggle("listening", on); }
-  function listen() {
+  // Modo manos libres (como ChatGPT): con un toque al micrófono se queda escuchando toda la conversación; vuelve a
+  // escuchar solo cuando la IA termina de hablar, hasta que salen las recomendaciones. Otro toque o cerrar lo apaga.
+  var handsFree = false, quietTries = 0, relistenTimer = 0;
+  function overlayOpen() { var o = document.getElementById("tc-wizard-overlay"); return !!(o && o.classList.contains("open") && document.getElementById("ia-log")); }
+  function stopHandsFree() { handsFree = false; quietTries = 0; clearTimeout(relistenTimer); }
+  /** Espera a que la IA termine de hablar (para no escucharse a sí misma) y vuelve a abrir el micrófono. */
+  function relisten() {
+    clearTimeout(relistenTimer);
+    if (!handsFree) return;
+    relistenTimer = setTimeout(function wait() {
+      if (!handsFree || !overlayOpen()) { stopHandsFree(); return; }
+      var orb = document.querySelector("#tc-wizard-overlay .ia-orb");
+      if (busy || listening || (orb && orb.classList.contains("speaking"))) { relistenTimer = setTimeout(wait, 200); return; }
+      relistenTimer = setTimeout(function () { if (handsFree && !listening && overlayOpen()) startRec(); }, 300);
+    }, 250);
+  }
+  function heard(text) {
+    quietTries = 0;
+    var box = document.getElementById("ia-text"); if (box) box.value = "";
+    answer(text);
+  }
+  function listen() {                                                  // toque al micrófono
+    if (listening || handsFree) {
+      stopHandsFree();
+      if (listening) { try { if (rec) rec.stop(); else TatoNative.voiceStop(window.__tcNT || ""); } catch (e) { } }
+      micState(false);
+      return;
+    }
+    handsFree = true; quietTries = 0;
+    startRec();
+  }
+  function startRec() {
     stopAudio();
     var nat = false;
     try { nat = !!(window.TatoNative && TatoNative.hasVoice && TatoNative.hasVoice()); } catch (e) { }
     if (nat) {
-      if (listening) { try { TatoNative.voiceStop(window.__tcNT || ""); } catch (e) { } return; }
+      rec = null;
       micState(true); window.__tciaListening = true;
-      try { TatoNative.voiceSearch(window.__tcNT || "", UI_LANG === "en" ? "en" : "es"); } catch (e) { micState(false); window.__tciaListening = false; }
+      try { TatoNative.voiceSearch(window.__tcNT || "", UI_LANG === "en" ? "en" : "es"); } catch (e) { micState(false); window.__tciaListening = false; stopHandsFree(); }
       return;
     }
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return;
-    if (listening && rec) { try { rec.stop(); } catch (e) { } return; }
-    rec = new SR(); rec.lang = UI_LANG === "en" ? "en-US" : "es-ES"; rec.continuous = false; rec.interimResults = false;
-    rec.onresult = function (ev) { var t = ""; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; micState(false); answer(t); };
-    rec.onerror = function () { micState(false); };
-    rec.onend = function () { micState(false); };
-    try { rec.start(); micState(true); } catch (e) { micState(false); }
+    if (!SR) { stopHandsFree(); return; }
+    var finalT = "", interimT = "", silence = 0, failed = false, box = document.getElementById("ia-text");
+    var me = rec = new SR(); rec.lang = UI_LANG === "en" ? "en-US" : "es-ES";
+    // Escucha frases largas con pausas («bueno… hoy no sé qué ver…»): termina tras 1,6 s de silencio
+    rec.continuous = true; rec.interimResults = true;
+    rec.onresult = function (ev) {
+      finalT = ""; interimT = "";
+      for (var i = 0; i < ev.results.length; i++) { if (ev.results[i].isFinal) finalT += ev.results[i][0].transcript + " "; else interimT += ev.results[i][0].transcript + " "; }
+      if (box) box.value = (finalT + interimT).trim();                // se ve lo que va entendiendo
+      clearTimeout(silence);
+      silence = setTimeout(function () { try { rec.stop(); } catch (e) { } }, 1600);
+    };
+    rec.onerror = function (ev) {
+      var err = ev && ev.error;
+      if (err === "aborted" || err === "no-speech") return;            // el silencio se maneja en onend
+      failed = true; micState(false); stopHandsFree();
+      if (err === "not-allowed") { bubble("bot", escapeHTML(L("Permite el micrófono en tu navegador para hablar conmigo, o escribe tu respuesta.", "Allow the microphone in your browser to talk to me, or type your answer."))); return; }
+      // network / service-not-allowed / audio-capture: el navegador no tiene servicio de voz; se quita el micrófono y se avisa
+      try { localStorage.setItem("tatoVoiceOff", "1"); } catch (e) { }
+      var mb = document.querySelector("#tc-wizard-overlay .ia-mic"); if (mb) mb.remove();
+      bubble("bot", escapeHTML(L("La voz no funciona en este navegador. Escribe o toca una opción (en Chrome, Edge, Safari y las apps de TatoCine sí puedes hablarme).", "Voice doesn't work in this browser. Type or tap an option (in Chrome, Edge, Safari and the TatoCine apps you can talk to me).")));
+    };
+    rec.onend = function () {
+      var discard = !!me.__discard;
+      clearTimeout(silence); micState(false); rec = null;
+      if (failed) return;
+      if (discard) { relisten(); return; }
+      var text = (finalT + interimT).trim();
+      if (text) { heard(text); return; }
+      if (!handsFree || !overlayOpen()) return;
+      // Silencio: sigue escuchando un par de veces; luego se pausa y avisa
+      if (++quietTries <= 2) { relisten(); return; }
+      stopHandsFree();
+      bubble("bot", escapeHTML(L("No te escuché. Toca el micrófono cuando quieras seguir hablando.", "I didn't hear you. Tap the microphone when you want to keep talking.")));
+    };
+    try { rec.start(); micState(true); } catch (e) { micState(false); stopHandsFree(); }
   }
   // App de TV: mientras TatoCine IA escucha, la voz del mando contesta aquí y no en el buscador
   (function hookNative() {
@@ -371,11 +491,13 @@ var TCIA = (function () {
     window.tcNativeVoice = function (text) {
       if (!window.__tciaListening) return orig.apply(this, arguments);
       window.__tciaListening = false; micState(false);
-      if (text) answer(String(text));
+      if (text) heard(String(text));
+      else if (handsFree && ++quietTries <= 2) relisten();
+      else stopHandsFree();
     };
     window.tcNativeVoiceEvent = function (type) {
       if (!window.__tciaListening) return origEv && origEv.apply(this, arguments);
-      if (type === "denied" || type === "error") { window.__tciaListening = false; micState(false); if (origEv) origEv.apply(this, arguments); }
+      if (type === "denied" || type === "error") { window.__tciaListening = false; micState(false); stopHandsFree(); if (origEv) origEv.apply(this, arguments); }
     };
   })();
 
@@ -390,6 +512,10 @@ var TCIA = (function () {
     renderChips();
     botSay(restart ? ["mood"] : ["hello"]);
     focusFirst();
+    // Conversación por voz desde que se abre: habla la IA (micrófono apagado) → se abre el micrófono → hablas → se cierra
+    // y contesta la IA… hasta dar la recomendación. Se puede apagar tocando el micrófono.
+    stopHandsFree();
+    if (voiceAvailable()) { handsFree = true; relisten(); }
   }
 
   // Delegación de eventos del chat (el resto de botones de los resultados los sigue manejando discover-wizard.js)
@@ -427,7 +553,7 @@ var TCIA = (function () {
     decorate("openWizard", function (original) {
       return function () { var r = original.apply(this, arguments); start(false); return r; };
     });
-    decorate("closeWizard", function (original) { return function () { stopAudio(); if (listening && rec) { try { rec.stop(); } catch (e) { } } return original.apply(this, arguments); }; });
+    decorate("closeWizard", function (original) { return function () { stopAudio(); stopHandsFree(); if (listening && rec) { try { rec.abort(); } catch (e) { } } return original.apply(this, arguments); }; });
     // Tras guardar un favorito, discover-wizard vuelve a pintar los resultados en #tc-wizard-body: en el chat se reemplaza solo la última tarjeta de resultados
     decorate("renderWizardResults", function (original) {
       return function (ok, reuse) {

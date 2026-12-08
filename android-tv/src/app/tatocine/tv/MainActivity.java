@@ -360,11 +360,17 @@ public class MainActivity extends Activity {
     /** Palabras de casas de apuestas/casinos en el nombre del dominio (cambian de dominio a diario: 1xbet-xx.com, 1xbetxxx.top…). */
     static final String[] BLOCK_WORDS = { "1xbet", "1x-bet", "xbet-", "melbet", "mostbet", "betwinner", "pin-up", "pinup", "casino", "linebet", "22bet", "1win." };
 
+    /** 7 dic 2026 (decisión del dueño): los reproductores que exigen anuncios (UnLimPlay) solo se desbloquean si la persona ACEPTA en TatoCine
+     *  («Este reproductor funciona con anuncios: ¿verlo o cambiar de servidor?»). adsConsent lo fija la página (TatoNative.adsConsent) y allowAds
+     *  solo vale mientras el reproductor activo sea ese servidor. Las apuestas/casinos, las ventanas emergentes y salir de TatoCine siguen bloqueados. */
+    static volatile boolean adsConsent = false, allowAds = false;
+    static boolean adsHost(String url) { return url != null && (url.startsWith("https://unlimplay.com/") || url.startsWith("https://www.unlimplay.com/")); }
+
     static boolean blocked(Uri u) {
         String h = u == null ? null : u.getHost();
         if (h == null) return false;
         h = h.toLowerCase(java.util.Locale.ROOT);
-        for (String b : BLOCK) if (h.equals(b) || h.endsWith("." + b)) return true;
+        if (!allowAds) for (String b : BLOCK) if (h.equals(b) || h.endsWith("." + b)) return true;
         for (String w : BLOCK_WORDS) if (h.contains(w)) return true;
         return false;
     }
@@ -593,6 +599,15 @@ public class MainActivity extends Activity {
         public void playerUrl(String t, String url) {
             if (!ok(t) || url == null || !url.startsWith("https://")) return;
             playerUrl = url;
+            allowAds = adsConsent && adsHost(url);
+        }
+
+        /** La persona aceptó (o retiró) ver los anuncios de los reproductores que los exigen. */
+        @android.webkit.JavascriptInterface
+        public void adsConsent(String t, boolean on) {
+            if (!ok(t)) return;
+            adsConsent = on;
+            if (!on) allowAds = false;
         }
 
         @android.webkit.JavascriptInterface
@@ -1030,6 +1045,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() {
         stopped = true;
+        allowAds = false; adsConsent = false;                                  // al salir de la app se vuelve a preguntar
         stopRecognizer();
         if (web != null) {
             try { web.evaluateJavascript("try{if(typeof closePlayer==='function')closePlayer()}catch(e){}try{document.querySelectorAll('video,audio').forEach(function(v){try{v.pause();v.removeAttribute('src');v.load()}catch(e){}})}catch(e){}", null); } catch (Exception e) { }

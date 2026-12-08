@@ -47,6 +47,7 @@ var wizardState = { mood: null, time: null, who: null, avoid: [] };
 var wizardPool = [], wizardShown = {}, wizardRun = 0, wizardCurrent = [], wizardRelaxed = false, wizardRandom = false;
 
 function wizardOptionLabel(o) { return L(o.es, o.en); }
+function wizardFindMood2() { return wizardState.mood2 && wizardState.mood2 !== wizardState.mood ? WIZARD_OPTIONS.moods.find(function (m) { return m.k === wizardState.mood2; }) || null : null; }
 function wizardFindMood() { return WIZARD_OPTIONS.moods.find(function (m) { return m.k === wizardState.mood; }) || null; }
 
 /** Construye la consulta de `discover` ("movie" o "tv"). `relax` quita condiciones para garantizar siempre 3 resultados. */
@@ -58,7 +59,10 @@ function wizardQuery(kind, page, relax) {
   var q = "&sort_by=popularity.desc&include_adult=false&vote_count.gte=" + (kind === "movie" ? 200 : 100) + "&page=" + page;
   // Niños: mismas reglas que la pestaña Niños (clasificación US apta, sin terror/suspenso/crimen/bélico)
   if (kids) q += kind === "movie" ? "&certification_country=US&certification=G" : "&certification_country=US&certification=TV-Y|TV-Y7|TV-G";
-  if (mood && mood[kind]) q += "&with_genres=" + encodeURIComponent(mood[kind]);
+  // Dos ánimos a la vez («comedia y romance»): las dos cosas juntas (coma = Y en TMDB); al relajar se quita el segundo
+  var mood2 = relax.noMood || relax.noMood2 ? null : wizardFindMood2();
+  if (mood && mood2 && mood[kind] && mood2[kind]) q += "&with_genres=" + encodeURIComponent(mood[kind].split("|")[0] + "," + mood2[kind].split("|")[0]);
+  else if (mood && mood[kind]) q += "&with_genres=" + encodeURIComponent(mood[kind]);
   var without = [];
   if (!relax.noAvoid) WIZARD_OPTIONS.avoid.forEach(function (a) { if (wizardState.avoid.includes(a.k) && a[kind]) without.push(a[kind]); });
   if (kids) without.push(27, 53, 80, 10752, 9648, 10768);
@@ -84,7 +88,8 @@ function wizardScore(item, weights, maxWeight) {
 
 function wizardReason(item, topTaste) {
   var parts = [], mood = wizardFindMood();
-  if (mood) parts.push(L("Va con tu ánimo: ", "Fits your mood: ") + wizardOptionLabel(mood));
+  var mood2 = wizardFindMood2();
+  if (mood) parts.push(L("Va con tu ánimo: ", "Fits your mood: ") + wizardOptionLabel(mood) + (mood2 ? L(" y ", " and ") + wizardOptionLabel(mood2).toLowerCase() : ""));
   if (wizardState.time === "120+") parts.push(L("dura más de 120 min", "runs over 120 min"));
   else if (wizardState.time) parts.push(item.type === "movie"
     ? L("dura menos de " + wizardState.time + " min", "runs under " + wizardState.time + " min")
@@ -117,7 +122,7 @@ function wizardPickThree() {
 }
 
 /** Reúne candidatos; si con tus respuestas salen menos de 3 se relajan (tiempo → ánimo → lo que evitas) hasta tener 3 como mínimo. */
-var WIZARD_RELAX = [{}, { noTime: true }, { noTime: true, noMood: true }, { noTime: true, noMood: true, noAvoid: true }];
+var WIZARD_RELAX = [{}, { noTime: true }, { noMood2: true }, { noTime: true, noMood2: true }, { noTime: true, noMood: true }, { noTime: true, noMood: true, noAvoid: true }];
 function wizardCollect(relax, run) {
   var jobs = [];
   [1, 2, 3].forEach(function (page) {
@@ -155,7 +160,7 @@ function runWizard() {
     wizardCollect(WIZARD_RELAX[level], run).then(function (res) {
       if (run !== wizardRun) return;
       anyOk = anyOk || res.ok;
-      if (res.pool.length < 3 && level < WIZARD_RELAX.length - 1) { level++; attempt(); return; }
+      if (res.pool.length < 3 && level < WIZARD_RELAX.length - 1) { level++; while (!wizardFindMood2() && WIZARD_RELAX[level].noMood2 && !WIZARD_RELAX[level].noMood && level < WIZARD_RELAX.length - 1) level++; attempt(); return; }
       wizardPool = res.pool;
       wizardShown = {};
       wizardRelaxed = level > 0;

@@ -288,9 +288,61 @@
         );
     }
     document.addEventListener("fullscreenchange", updateFullscreenButton);
+    /** 7 dic 2026 (decisión del dueño): un servidor que funciona con anuncios (needsAds, UnLimPlay) NO se abre sin preguntar.
+     *  «Ver con anuncios» lo desbloquea solo a él (en la app de TV se apaga el bloqueador únicamente para ese reproductor: TatoNative.adsConsent);
+     *  «Cambiar de servidor» pasa al siguiente y el bloqueador sigue. La respuesta vale hasta salir de TatoCine. */
+    var tcAdsOk = false;
+    function askAdsConsent(i, b) {
+      var o = document.getElementById("tc-ads-overlay");
+      if (!o) {
+        o = document.createElement("div");
+        o.className = "tc-profile-create-overlay"; o.id = "tc-ads-overlay";
+        o.setAttribute("role", "alertdialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-labelledby", "tc-ads-title"); o.setAttribute("aria-hidden", "true");
+        o.innerHTML = '<section class="tc-profile-create-dialog tc-delprof-dialog"><span class="tc-delprof-ic tc-ads-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg></span>' +
+          '<h3 id="tc-ads-title"></h3><p class="tc-profile-create-subtitle" id="tc-ads-text"></p>' +
+          '<div class="tc-profile-create-actions"><button class="tc-profile-cancel-btn" type="button" data-ads="no"></button><button class="tc-profile-create-btn" type="button" data-ads="yes"></button></div></section>';
+        document.body.appendChild(o);
+      }
+      o.querySelector("#tc-ads-title").textContent = L("Este reproductor funciona con anuncios", "This player runs ads");
+      o.querySelector("#tc-ads-text").textContent = L("Para poder ver aquí, el servidor muestra sus anuncios. ¿Quieres verlo así o cambiar de servidor?", "To watch here, the server shows its ads. Do you want to watch it like that or switch servers?");
+      o.querySelector('[data-ads="no"]').textContent = L("Otro servidor", "Other server");
+      o.querySelector('[data-ads="yes"]').textContent = L("Ver con anuncios", "Watch with ads");
+      o.onclick = function (e) {
+        var btn = e.target.closest && e.target.closest("[data-ads]");
+        if (!btn && e.target !== o) return;
+        var yes = btn && btn.getAttribute("data-ads") === "yes";
+        o.classList.remove("open"); o.setAttribute("aria-hidden", "true");
+        if (yes) {
+          tcAdsOk = true;
+          try { if (window.TatoNative && TatoNative.adsConsent) TatoNative.adsConsent(window.__tcNT || "", true); } catch (eN) { }
+          try { if (typeof fb !== "undefined") fb.manual = true; } catch (eM) { }   // es elección de la persona: el respaldo automático no la cambia
+          playEmbed(i, b);
+          return;
+        }
+        try { if (typeof fb !== "undefined" && fb.tried) fb.tried[i] = true; } catch (eF) { }
+        var next = typeof nextServerIndex === "function" ? nextServerIndex() : -1;
+        if (next < 0 || next === i) { showToast(L("No hay otro servidor disponible para este título.", "No other server is available for this title.")); return; }
+        try { if (typeof fb !== "undefined") fb.manual = true; } catch (eM2) { }
+        playEmbed(next, document.getElementById("server-btn-" + next));
+      };
+      o.classList.add("open"); o.setAttribute("aria-hidden", "false");
+      setTimeout(function () { var f = o.querySelector('[data-ads="no"]'); if (f) f.focus(); }, 60);
+    }
     function playEmbed(i, b) {
+      if (SERVERS[i] && SERVERS[i].needsAds && !tcAdsOk) { askAdsConsent(i, b); return; }
       if (SERVERS[i] && SERVERS[i].adultAds && typeof isKidProfile === "function" && isKidProfile()) { i = 0; b = document.getElementById("server-btn-0") || b; }   // perfiles infantiles: jamás OP5
       var s = SERVERS[i];
+      // Aviso bajo los servidores: UnLimPlay (needsAds) solo funciona si se permiten sus anuncios
+      try {
+        var hint = document.getElementById("server-hint");
+        if (hint) {
+          if (!hint.getAttribute("data-base")) hint.setAttribute("data-base", hint.textContent);
+          hint.textContent = s && s.needsAds
+            ? L("Este servidor funciona con anuncios (aceptaste verlos). Si dice «desactiva el bloqueador», desactiva el de tu navegador para TatoCine o prueba otro servidor.", "This server runs ads (you agreed to watch them). If it says “disable your ad blocker”, disable your browser's blocker for TatoCine or try another server.")
+            : hint.getAttribute("data-base");
+          hint.classList.toggle("server-hint-warn", !!(s && s.needsAds));
+        }
+      } catch (eH) { }
       $playerView.innerHTML = "";
       activePlayerFrame = null;
       $serverSwitcher.querySelectorAll(".server-btn").forEach(function (x) {

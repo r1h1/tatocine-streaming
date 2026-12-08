@@ -23,6 +23,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     static let adWords: [String] = ["1xbet", "1x-bet", "xbet-", "melbet", "mostbet", "betwinner", "pin-up", "pinup", "casino", "linebet", "22bet", "1win."]
 
     private var web: WKWebView!
+    private let speech = SpeechBridge()                                  // micrófono del buscador y de TatoCine IA (SpeechBridge.swift)
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
@@ -38,7 +39,10 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         if #available(iOS 16.4, macCatalyst 16.4, *) { cfg.preferences.isElementFullscreenEnabled = true }   // botón «pantalla completa» de los reproductores
         cfg.preferences.javaScriptCanOpenWindowsAutomatically = false
         cfg.applicationNameForUserAgent = "Version/26.0 Safari/605.1.15 TatoCineMac/1.0"   // la web la trata como Safari (mismas animaciones que el navegador)
+        cfg.userContentController.add(speech, name: "tcSpeech")
+        cfg.userContentController.addUserScript(WKUserScript(source: SpeechBridge.polyfill, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         web = WKWebView(frame: view.bounds, configuration: cfg)
+        speech.web = web
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         web.isOpaque = false; web.backgroundColor = .black; web.scrollView.backgroundColor = .black
         web.scrollView.contentInsetAdjustmentBehavior = .never        // la web ya respeta notch e Isla con env(safe-area-inset-*)

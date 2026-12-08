@@ -9,12 +9,12 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
-    "Nuevo: TatoCine IA en «¿Qué ver?», habla con ella.",
+    "Nuevo: TatoCine IA en «¿Qué ver?», háblale con naturalidad.",
     "Fix: desplazamiento y botón de voz en televisores.",
     "Fix: servidor seguro primero en la web y búsqueda a los resultados."
   ],
   en: [
-    "New: TatoCine AI in “What to watch?”, talk to it.",
+    "New: TatoCine AI in “What to watch?”, just talk to it naturally.",
     "Fix: scrolling and voice button on TVs.",
     "Fix: safe server first on the web and search goes to results."
   ]
