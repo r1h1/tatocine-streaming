@@ -9,7 +9,8 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
-    "Nuevo: pídale a la IA sagas completas en orden («toda la saga de Harry Potter», «todo Marvel») y que abra secciones («abre anime»).",
+    "Nuevo: la IA maneja la app por voz como un asistente: «sigue con lo que estaba viendo», «abre los ajustes», «cambia de perfil», «letra más grande»… (nunca borra nada).",
+    "Nuevo: sagas completas («toda la saga de Marvel», Harry Potter, Saga del Infinito) y Star Wars en el orden recomendado para verla.",
     "Fix: en el iPhone el micrófono de la IA sigue escuchando después de la primera vez y las recomendaciones se ven completas en pantallas pequeñas.",
     "Fix: en la app de Mac el micrófono ya no se corta al empezar a hablar; entiende la frase completa («me gustaría ver Stranger Things»).",
       "Nuevo: TatoCine IA te recomienda según lo que te gusta («Porque viste…») y, si aún no hay gustos, al azar entre lo mejor.",
@@ -22,7 +23,8 @@ var TC_RELEASE_NOTES = {
     "Fix: servidor seguro primero en la web y búsqueda a los resultados."
   ],
   en: [
-    "New: ask the AI for whole sagas in order (“all of Harry Potter”, “all Marvel”) or to open sections (“open anime”).",
+    "New: the AI runs the app by voice like an assistant: “keep watching”, “open settings”, “switch profile”, “bigger text”… (it never deletes anything).",
+    "New: whole sagas (“all of Marvel”, Harry Potter, Infinity Saga) and Star Wars in recommended watch order.",
     "Fix: on iPhone the AI mic keeps listening after the first time, and recommendations fit on small screens.",
     "Fix: on the Mac app the mic no longer cuts off when you start talking; it understands the whole sentence.",
     "Fix: TatoCine AI no longer hears and answers itself, speaks at a normal pace, and the window is now called “Talk to the AI”.",

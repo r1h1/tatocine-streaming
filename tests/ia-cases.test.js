@@ -69,6 +69,19 @@ add(["stranger things", "es una serie y se llama stranger things", "breaking bad
  ["quiero ver todos los capitulos de friends", "friends"], ["pon la coleccion de shrek", "shrek"], ["quiero ver todo avengers en orden", "avengers"], ["todas las peliculas de mision imposible", "mision imposible"]]
   .forEach(([p, want]) => add([p], "kind", r => r.saga === want, "saga"));
 add(["toda la noche", "me gusta todo", "quiero ver stranger things"], "kind", r => !r.saga, "no es saga");
+add(["me gustaria ver toda la saga de", "quiero ver todas las peliculas de", "ponme la saga completa de"], "kind", r => r.sagaAsk, "saga sin nombre");
+// JARVIS: maneja la app por voz (solo abrir y leer, nunca borrar) — pedido 7 dic 2026
+[["sigue con lo que estaba viendo", "resume"], ["continua donde me quede", "resume"], ["pon lo ultimo que estaba viendo", "resume"], ["quiero seguir viendo mi serie", "resume"],
+ ["abre los ajustes", "settings"], ["abre la configuracion", "settings"], ["cambia de perfil", "profiles"], ["quiero cambiar de usuario", "profiles"], ["cuanto tiempo he visto", "stats"],
+ ["muestrame mis estadisticas", "stats"], ["ponlo en pantalla completa", "fullscreen"], ["pon la letra mas grande", "bigger"], ["letra mas pequena", "smaller"], ["activa alto contraste", "hc"],
+ ["quita las animaciones", "rm"], ["haz una copia de seguridad", "backup"], ["muestrame el qr para pasarlo a otro celular", "qr-show"], ["resumen de la semana", "week"], ["decidir en pareja", "couple"]]
+  .forEach(([p, v]) => add([p], "kind", r => r.jarvis && (r.jarvis.id === v || r.jarvis.act === v), "jarvis"));
+add(["borra mi historial", "elimina mis favoritos", "limpia la cache", "borra todos mis datos", "resetea la app"], "kind", r => r.jarvis && r.jarvis.act === "nodelete", "jarvis no borra");
+add(["que tengo en mi lista", "abre mis favoritos"], "kind", r => r.nav === "list", "jarvis mi cine");
+add(["quiero ver una comedia", "quiero ver stranger things", "toda la saga de harry potter", "abre anime"], "kind", r => !r.jarvis, "no es jarvis");
+[["me gustaria ver toda la saga de marvel para entenderle a doomsday", "marvel"], ["quiero ver todo marvel antes de ver doomsday", "marvel"], ["quisiera ver todas las peliculas de star wars", "star wars"],
+ ["quiero ver la saga del infinito", "infinito"], ["la trilogia de spiderman de sam raimi", "spiderman de sam raimi"], ["quiero ver toda la saga de harry potter desde el principio", "harry potter"]]
+  .forEach(([p, want]) => add([p], "kind", r => r.saga === want, "saga con porqué"));
 // abrir secciones de la app y «películas» suelto = preguntar (pedido 7 dic 2026)
 [["quiero que abras anime en tatocine", "anime"], ["anime en tatocine", "anime"], ["abrir anime", "anime"], ["abre anime", "anime"], ["abrir peliculas", "movies"],
  ["abrir pestaña peliculas", "movies"], ["abre la pestaña de series", "series"], ["llevame a series", "series"], ["vamos a la seccion de niños", "kids"], ["abre mi cine", "list"],

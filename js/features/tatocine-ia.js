@@ -209,7 +209,8 @@ var TCIA = (function () {
   }
   /* 7 dic 2026 · «quiero ver toda la saga de Harry Potter», «todo Marvel», «todo el Señor de los Anillos», «la saga Crepúsculo»:
    * pide una saga o serie completa. Devuelve el nombre (se resuelve con colecciones de TMDB, universos o la serie). */
-  var SAGA_END = new RegExp(TITLE_END.source.replace("|y|", "|"));
+  // «toda la saga de Marvel PARA ENTENDERLE A DOOMSDAY» (prueba real 7 dic 2026): el nombre termina donde empieza el porqué
+  var SAGA_END = new RegExp(TITLE_END.source.replace("|y|", "|").replace(/\) $/, "|para|porque|por que|pues|antes de|antes del|despues de|ya que|asi|hoy|esta noche|este fin|con mi|con mis|desde el principio|desde el inicio|empezando) "));
   function sagaQuery(t) {
     var a = sagaOne(t, t.match(/ (?:la |las |el |los |una )?(?:saga|sagas|coleccion|franquicia|universo|trilogia|tetralogia|maraton|todas las (?:peliculas|pelis|partes|temporadas|de)|todos los (?:capitulos|episodios|de)|todo lo de|toda la serie|la serie completa|las peliculas completas) (?:completa |completo |entera |entero |completas )?(?:de |del )?(.+)$/));
     return a || sagaOne(t, t.match(/ (?:todo|toda|todos|todas|toeo|todito|todita|complet[oa]) (?:el |la |los |las |lo )?(?:de |del )?(?:saga |sagas |coleccion |universo |serie )?(?:de |del )?(.+)$/));
@@ -246,6 +247,33 @@ var TCIA = (function () {
     var left = (" " + after + " ").replace(/ (en|de|del) (la app de )?tatocine /g, " ").replace(/ (de la app|del app|en la app|por favor|porfa|pls|please|ya|gracias|ahora|ahorita|rapido|jaja\w*) /g, " ").replace(/ (de la app|del app|en la app|por favor|porfa|pls|please|ya|gracias|ahora|ahorita|rapido|jaja\w*) /g, " ");
     if (left.trim()) return null;
     return navView(m[1]);
+  }
+  /* 7 dic 2026 · «Como JARVIS dentro de la app»: la IA también maneja TatoCine por voz con lo que la app ya sabe hacer
+   * (paleta de comandos: ajustes, perfiles, estadísticas, pantalla completa, texto, contraste…) y con sus datos guardados en
+   * el dispositivo (seguir viendo, Mi cine), SOLO para leer y abrir: nunca borra ni cambia datos (eso se hace en Ajustes). */
+  function jarvisQuery(t) {
+    if (/ (reducir|reduce|quita|quitar|quitale|desactiva|apaga) (el |las |los )?(movimiento|animaciones) /.test(t) || / (reducir movimiento|sin movimiento) /.test(t)) return { act: "cmd", id: "rm" };
+    if (/ (borra|borrar|borrame|elimina|eliminar|eliminame|limpia|limpiar|resetea|resetear|reinicia|reiniciar|vacia|vaciar|delete|clear|formatea) /.test(t) &&
+      / (historial|favoritos|lista|perfil|perfiles|datos|todo|cache|cookies|cine|seguir viendo|cuenta|vistas|progreso|app|aplicacion|sesion|history|favorites|data) /.test(t)) return { act: "nodelete" };
+    if (/ (sigue|segui|seguir|continua|continue|continuar|continuemos|reanuda|reanudar|retoma|retomar|resume|keep watching|continue watching)( con| viendo| reproduciendo)? (lo (ultimo )?que (estaba|estabamos|estuve|estaba yo) (viendo|mirando)|lo ultimo|lo de antes|donde me quede|donde lo deje|donde quede|donde nos quedamos|mi (serie|pelicula)|viendo) /.test(t) ||
+      / (lo (ultimo )?que (estaba|estabamos|estuve) (viendo|mirando)|donde me quede|donde lo deje|en que me quede|en que iba|seguir viendo) /.test(t)) return { act: "resume" };
+    var C = [
+      [/ (ajustes|configuracion|configuraciones|preferencias|opciones de la app|settings) /, "settings"],
+      [/ (cambia|cambiar|cambiame|cambiemos|otro|elegir|elige|escoger|ver los|abre los|mostrar los|switch) (de |el |mi |los |a otro )?(perfil|perfiles|usuario|usuarios|profile) |(^| )perfiles $/, "profiles"],
+      [/ (estadisticas|cuanto (tiempo )?(he|llevo|hemos) (visto|mirado)|mi tiempo viendo|stats|statistics) /, "stats"],
+      [/ (resumen semanal|resumen de (la|mi|esta) semana|weekly summary) /, "week"],
+      [/ (pantalla completa|full ?screen|toda la pantalla) /, "fullscreen"],
+      [/ ((letra|letras|texto|fuente) (mas )?(grande|grandes|grandota)|agranda(r)? (la letra|el texto|las letras)|sube (la letra|el texto)|bigger text|larger text) /, "bigger"],
+      [/ ((letra|letras|texto|fuente) (mas )?(pequena|pequenas|chica|chiquita|chicas)|achica(r)? (la letra|el texto)|baja (la letra|el texto)|smaller text) /, "smaller"],
+      [/ (alto contraste|high contrast) /, "hc"],
+      [/ (copia de seguridad|respaldo|respalda|exporta(r)? mis datos|backup) /, "backup"],
+      [/ (muestra(me)? el qr|mostrar (el )?qr|codigo qr para|pasar(lo)? a otro (dispositivo|celular|telefono)|show qr) /, "qr-show"],
+      [/ (escanea(r)? (un |el )?qr|leer (un |el )?qr|scan (a )?qr) /, "qr-scan"],
+      [/ (decidir en pareja|decidamos en pareja|elegir en pareja|couple) /, "couple"]
+    ];
+    for (var i = 0; i < C.length; i++) if (C[i][0].test(t)) return { act: "cmd", id: C[i][1] };
+    if (/ (que tengo (en|guardado en) (mi lista|mis favoritos|mi cine|favoritos)|mis favoritos|mi lista|mis guardados|lo que guarde) /.test(t)) return { act: "nav", view: "list" };
+    return null;
   }
   function navAmbig(t) {
     var m = t.match(/^ (?:(?:y|pues|o|este|oye|a ver|bueno|mmm|hola|ok|okay|eh|ah|la verdad|mira|fijate) )*(?:las |los |unas |unos )?(peliculas|pelis|series|anime|animes) (?:(?:por favor|porfa|pls|ya|jaja|gracias|nada mas|nomas|solo) )*$/);
@@ -354,10 +382,15 @@ var TCIA = (function () {
     if (tq && out.year) tq = tq.replace(/ ?(de|del)? (19|20)\d\d$/, "").trim() || null;
     if (tq && (/ (se llama|se llamaba|llamad[oa]|titulad[oa]|called|titled) /.test(t2) || out.year || (!out.mood && !tp))) { out.q = tq; out.title = true; delete out.topic; delete out.mood; delete out.mood2; }
     else if (!out.mood && !tp && !out.lang && step !== "done") { var fq = freeQuery(t2, words); if (fq) out.q = fq; }
+    var jv = jarvisQuery(t2);
+    if (jv) { if (jv.act === "nav") return { nav: jv.view }; return { jarvis: jv }; }
     var nv = navQuery(t2);
     if (nv) { out = { nav: nv }; return out; }
     var na = step === "kind" || step === "mood" ? navAmbig(t2) : null;
     if (na) { out = { ambig: na }; return out; }
+    // «me gustaría ver toda la saga de…» y una pausa: el micrófono entrega la frase sin el nombre → la IA pregunta cuál
+    var tEnd = t2; for (var te = 0; te < 3; te++) tEnd = tEnd.replace(/ (por favor|porfa|pls|please|ya|jaja\w*|ja|gracias|ok|okay|mmm|eh|este|pues|bueno|xd) $/, " ");
+    if (/ (saga|sagas|coleccion|trilogia|franquicia|universo|maraton|todas las (peliculas|pelis|partes)|todos los (capitulos|episodios)|toda la serie)( completa| completo| entera)?( de| del)?( la| el| los| las)? $/.test(tEnd) || / (todo|toda|todas|todos) (de |del |lo de )?(la |el |los |las )?$/.test(tEnd) && / (ver|mirar|poner|pon|ponme) /.test(t2)) { if (!sagaQuery(t2)) return { sagaAsk: true }; }
     var sg = out.lang ? null : sagaQuery(t2);
     if (sg) { out.saga = sg; out.q = sg; out.title = true; if (/ (serie|series|capitulos|temporadas|episodios) /.test(t2)) out.sagaTv = true; delete out.topic; delete out.mood; delete out.mood2; }
     var it = intents(t);
@@ -403,6 +436,11 @@ var TCIA = (function () {
     kidsno: { es: "Eso no está disponible en este perfil, pero tengo opciones muy divertidas. Elija una.", en: "That isn't on your profile, but I have lots of fun things. Pick an option.", clip: "ninos" },
     bye: { es: "Con gusto, hasta luego.", en: "Sure, see you later.", clip: "adios" },
     found: { es: "Aquí la tiene.", en: "Here it is.", clip: "aquitiene" },
+    seguimos: { es: "Claro, seguimos donde se quedó.", en: "Sure, let's pick up where you left off.", clip: "seguimos" },
+    nadamedias: { es: "Todavía no tiene nada a medias. ¿Qué le gustaría ver?", en: "You don't have anything in progress yet. What would you like to watch?", clip: "nadamedias" },
+    noborro: { es: "Por seguridad yo no borro nada. Eso lo puede hacer usted en Ajustes.", en: "For safety I don't delete anything. You can do that in Settings.", clip: "noborro" },
+    listo: { es: "Listo.", en: "Done.", clip: "listo" },
+    sagacual: { es: "Claro que sí, ¿de qué saga?", en: "Sure, which saga?", clip: "sagacual" },
     abro: { es: "Claro, ya se la abro.", en: "Sure, opening it now.", clip: "abro" },
     amb_movies: { es: "¿Quiere que abra la sección de películas, que le recomiende una, o busca una en específico?", en: "Do you want me to open the Movies section, recommend one, or are you looking for a specific one?", clip: "amb-peliculas" },
     amb_series: { es: "¿Quiere que abra la sección de series, que le recomiende una, o busca una en específico?", en: "Do you want me to open the Series section, recommend one, or are you looking for a specific one?", clip: "amb-series" },
@@ -416,7 +454,7 @@ var TCIA = (function () {
   };
   var audio = null, speakTimer = 0, playToken = 0, clipURL = {}, sayWords = [], lastSpoke = 0, innerPause = false;
   // Sube este número cada vez que se regeneran las voces: los .mp3 se guardan en caché hasta un año (la app de Mac seguía con la voz vieja)
-  var CLIP_V = "6";
+  var CLIP_V = "8";
   function iaLang() { return typeof UI_LANG !== "undefined" && UI_LANG === "en" ? "en" : "es"; }
   /** 7 dic 2026 · Las frases se descargan al abrir: entre una y otra no hay espera (se sentía «pausada» y robótica). */
   function preloadClips() {
@@ -633,6 +671,7 @@ var TCIA = (function () {
     var r = fromChip || parse(text, step);
     // «ciérrate», «cállate», «ya no quiero hablar contigo»: se despide corto y se cierra (prueba real 7 dic 2026)
     if (r.close && !r.q && !r.topic && !r.kind && !r.mood && !(r.avoid && r.avoid.length)) { stopHandsFree(); botSay(["bye"]); setTimeout(function () { stopAudio(); closeWizard(); }, 1300); return; }
+    if (r.jarvis) { pendingAmb = null; pendingSaga = false; jarvisDo(r.jarvis); return; }
     if (r.nav) { pendingAmb = null; navTo(r.nav); return; }
     if (pendingAmb) {
       var pa = pendingAmb, tn = norm(text), ch = r.amb;
@@ -647,6 +686,12 @@ var TCIA = (function () {
       // dijo otra cosa (p. ej. directamente el nombre o un género): se sigue normal con ese formato
       if (!r.kind) r.kind = kd;
     }
+    if (pendingSaga && !fromChip && !r.close && !r.nav) {
+      pendingSaga = false;
+      var nm = r.saga || sagaQuery(" toda la saga de" + norm(text)) || (r.q ? r.q : null);
+      if (nm) { r = { saga: nm, sagaTv: r.sagaTv }; sagaFlow(r); return; }
+    }
+    if (r.sagaAsk && !fromChip) { pendingSaga = true; botSay(["sagacual"]); return; }
     if (r.ambig && !fromChip) { pendingAmb = r.ambig; renderChips(); botSay(["amb_" + r.ambig]); focusFirst(); return; }
     if (r.saga && !fromChip) { sagaFlow(r); return; }
     if (r.cmd === "restart") { start(true); return; }
@@ -724,7 +769,32 @@ var TCIA = (function () {
     })();
   }
 
-  var pendingAmb = null;
+  var pendingAmb = null, pendingSaga = false;
+  function jarvisDo(j) {
+    if (j.act === "nodelete") { botSay(["noborro"]); return; }
+    if (j.act === "resume") {
+      var list = []; try { list = (typeof continueWatching !== "undefined" && continueWatching) || []; } catch (e) { }
+      var last = list[0];
+      if (!last) { botSay(["nadamedias"]); return; }
+      bubble("bot", escapeHTML(last.title + (last.season ? " · T" + last.season + " E" + last.episode : "")));
+      botSay(["seguimos"]);
+      setTimeout(function () {
+        stopHandsFree(); stopAudio(); closeWizard();
+        var card = document.querySelector(".continue-card");                       // la tarjeta ya sabe abrir el siguiente episodio
+        if (card && String(card.dataset.id || "") === String(last.id)) { card.click(); return; }
+        if (typeof openPlayer === "function") openPlayer(last.id, last.type, last.title, last.season, last.episode, last.bg);
+      }, 1100);
+      return;
+    }
+    if (j.act === "cmd") {
+      if (j.id === "couple") { botSay(["abro"]); setTimeout(function () { stopHandsFree(); stopAudio(); closeWizard(); try { openCouplePicker(); } catch (e) { var b = document.querySelector('[data-act="wizard-couple"]'); if (b) b.click(); } }, 900); return; }
+      var c = (typeof cmdList !== "undefined" ? cmdList : []).filter(function (x) { return x.id === j.id; })[0];
+      if (!c || (c.adult && typeof isKidProfile === "function" && isKidProfile())) { botSay(["kidsno"]); return; }
+      var stays = /^(bigger|smaller|hc|rm)$/.test(j.id);                          // cambios de vista: se ve el efecto sin cerrar
+      botSay([stays || j.id === "fullscreen" ? "listo" : "abro"]);
+      setTimeout(function () { if (!stays) { stopHandsFree(); stopAudio(); closeWizard(); } try { c.run(); } catch (e) { } }, stays ? 300 : 900);
+    }
+  }
   function navTo(v) {
     botSay(["abro"]);
     setTimeout(function () {
@@ -754,7 +824,10 @@ var TCIA = (function () {
     [/^(el |la )?(saga |coleccion )?(de )?(spider ?man|spiderman|espaider ?man|el hombre arana|hombre arana|spider man todas|todos los spider ?man)$/, { cols: [556, 125574, 531241, 573436], name: "Spider-Man (todas)" }],
     [/^(los )?(avengers|vengadores)$/, { cols: [86311], name: "Avengers" }],
     [/^(el |la )?(universo |saga )?(de )?(marvel|marbel|marvels|marvel studios|mcu)( completo| completa)?$/, { mcu: "all", name: "Universo Marvel" }],
-    [/(mundo magico|wizarding|harry potter y animales|animales fantasticos y harry)/, { cols: [1241, 435259], name: "El mundo mágico de Harry Potter" }],
+    [/(mundo magico|wizarding|harry potter y animales|animales fantasticos y harry)/, { order: [259316, 338952, 338953, 671, 672, 673, 674, 675, 767, 12444, 12445], name: "El mundo mágico de Harry Potter" }],
+    [/^(de )?(el |la )?(saga |coleccion )?(de )?(harry|hari|harri|jarry|jari|jarri|jerry|herry|ari|harry s|hurry)? ?(p[ao]t+e?r+|p[ao]ter|p[ao]tt?ers?|pota|poder|porter|potte|bother)$/, { cols: [1241], name: "Harry Potter" }],
+    // Star Wars en el orden recomendado para verla (cronológico de la historia), no por estreno (pedido 7 dic 2026)
+    [/(star ?wars|guerra de las galaxias|starwars|estar guars|star guars)/, { order: [1893, 1894, 1895, 348350, 330459, 11, 1891, 1892, 140607, 181808, 181812], name: "Star Wars" }],
     [/(tierra media|anillos y (el )?hobbit|hobbit y (el )?senor)/, { cols: [119, 121938], name: "La Tierra Media" }],
     [/(rocky y creed|creed y rocky)/, { cols: [1575, 553717], name: "Rocky y Creed" }],
     [/(planeta de los simios|simios)/, { cols: [1709, 173710], name: "El planeta de los simios" }],
@@ -775,6 +848,15 @@ var TCIA = (function () {
         return mode === "infinity" ? d <= "2019-07-31" : mode === "multiverse" ? d >= "2021-01-01" : true;
       }).sort(function (a, b) { return a.release_date < b.release_date ? -1 : 1; }).map(function (p) {
         return { id: p.id, type: "movie", title: p.title, bg: p.backdrop_path || p.poster_path, poster: p.poster_path, year: (p.release_date || "").slice(0, 4), rating: p.vote_count ? p.vote_average : 0, desc: p.overview, soon: p.release_date > today ? p.release_date : "" };
+      });
+    });
+  }
+  /** Películas en un orden fijo (el recomendado para verlas). */
+  function orderParts(ids) {
+    var today = new Date().toISOString().slice(0, 10);
+    return Promise.all(ids.map(function (id) { return fetchTMDB("/movie/" + id).catch(function () { return null; }); })).then(function (all) {
+      return all.filter(function (d) { return d && d.id && !d.adult; }).map(function (d) {
+        return { id: d.id, type: "movie", title: d.title, bg: d.backdrop_path || d.poster_path, poster: d.poster_path, year: (d.release_date || "").slice(0, 4), rating: d.vote_average, desc: d.overview, soon: d.release_date > today ? d.release_date : "" };
       });
     });
   }
@@ -832,17 +914,18 @@ var TCIA = (function () {
     resolveSaga(r.saga, r.sagaTv).then(function (hit) {
       if (!hit) return null;
       if (hit.kind === "tv" || hit.kind === "movie") return hit;
-      if (hit.kind === "alias") hit = { kind: "uni", entry: { name: hit.a.name }, job: hit.a.mcu ? mcuParts(hit.a.mcu) : colsParts(hit.a.cols) };
+      if (hit.kind === "alias") hit = { kind: "uni", entry: { name: hit.a.name }, job: hit.a.mcu ? mcuParts(hit.a.mcu) : hit.a.order ? orderParts(hit.a.order) : colsParts(hit.a.cols), ordered: !!hit.a.order };
+      var ordered = !!hit.ordered;
       return (hit.job ? hit.job.then(function (parts) { return { name: hit.entry.name, parts: parts }; }) : sagaParts(hit.entry)).then(function (s) {
         var parts = ((s && s.parts) || []).map(function (p) { return { id: p.id, type: "movie", title: p.title, bg: p.bg, poster: p.poster, year: p.year, rating: p.rating, desc: p.desc, soon: p.soon || "" }; });
         if (!parts.length) return null;
-        if (!kidsContext()) return { kind: "list", name: s.name || hit.entry.name, parts: parts };
-        return kidsFilterSearch(parts, parts.length).then(function (ok) { return ok && ok.length ? { kind: "list", name: s.name || hit.entry.name, parts: ok } : { kind: "kids" }; });
+        if (!kidsContext()) return { kind: "list", name: s.name || hit.entry.name, parts: parts, ordered: ordered };
+        return kidsFilterSearch(parts, parts.length).then(function (ok) { return ok && ok.length ? { kind: "list", name: s.name || hit.entry.name, parts: ok, ordered: ordered } : { kind: "kids" }; });
       });
     }).catch(function () { return null; }).then(function (hit) {
       busy = false;
       if (hit && hit.kind === "kids") { botSay(["kidsno"]); focusFirst(); return; }
-      if (hit && hit.kind === "list") { botSay(["saga"]); setTimeout(function () { closeWizard(); openSaga(hit.name, hit.parts); }, 900); return; }
+      if (hit && hit.kind === "list") { botSay(["saga"]); setTimeout(function () { closeWizard(); openSaga(hit.name, hit.parts, hit.ordered); }, 900); return; }
       if (hit && (hit.kind === "tv" || hit.kind === "movie")) { botSay([hit.kind === "tv" ? "serie" : "found"]); setTimeout(function () { closeWizard(); if (typeof openDetails === "function") openDetails(hit.id, hit.kind); }, 900); return; }
       // No es una saga: se busca como título normal
       var r2 = {}; Object.keys(r).forEach(function (k) { if (k !== "saga") r2[k] = r[k]; });
@@ -852,11 +935,11 @@ var TCIA = (function () {
   }
   function soonDate(d) { try { return new Date(d + "T12:00:00").toLocaleDateString(UI_EN ? "en-US" : "es-MX", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return d; } }
   /** Modal con TODA la saga en orden de estreno (Ver / Info en cada una). */
-  function openSaga(name, parts) {
+  function openSaga(name, parts, ordered) {
     var o = recOverlay();
     o.querySelector("#tc-iarec-title").textContent = name;
     var out = parts.filter(function (m) { return !m.soon; }).length, soonN = parts.length - out;
-    o.querySelector("#tc-iarec-sub").textContent = L("Saga completa · ", "Full saga · ") + out + (out === 1 ? L(" película", " movie") : L(" películas en orden de estreno", " movies in release order")) + (soonN ? L(" · " + soonN + " próximamente", " · " + soonN + " coming soon") : "");
+    o.querySelector("#tc-iarec-sub").textContent = L("Saga completa · ", "Full saga · ") + out + (out === 1 ? L(" película", " movie") : ordered ? L(" películas en el orden recomendado para verlas", " movies in recommended watch order") : L(" películas en orden de estreno", " movies in release order")) + (soonN ? L(" · " + soonN + " próximamente", " · " + soonN + " coming soon") : "");
     o.querySelector('[data-iarec="back"]').textContent = L("Volver a preguntar", "Ask again");
     var more = o.querySelector('[data-iarec="more"]'); more.style.display = "none";
     recPicks = parts;
@@ -1168,7 +1251,7 @@ var TCIA = (function () {
   function start(restart) {
     var body = document.getElementById("tc-wizard-body"); if (!body) return;
     var ttl = document.getElementById("tc-wizard-title"); if (ttl) ttl.textContent = L("Habla con la IA", "Talk to the AI");
-    stopAudio(); busy = false; pendingAmb = null;
+    stopAudio(); busy = false; pendingAmb = null; pendingSaga = false;
     wizardRandom = false;
     wizardState = { kind: null, mood: null, time: null, who: null, avoid: [], avoidAsked: false, topic: null, q: null, lang: null, year: null, title: false };
     body.innerHTML = frame();
