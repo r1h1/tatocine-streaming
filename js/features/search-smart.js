@@ -49,7 +49,22 @@ var SMART_SEARCH = (function () {
     var keys = Object.keys(CHARACTERS).filter(function (k) { return k.indexOf(" ") > 0 && (" " + c + " ").indexOf(" " + k + " ") >= 0; });   // «escena de tony montana»
     return keys.length ? CHARACTERS[keys[0]] : null;
   }
-  return { clean: clean, character: character, norm: norm };
+  /** Clave de sonido (español e inglés): ph→f, qu/ck/c(a,o,u)/k→k, c(e,i)/z→s, v→b, y/ll→i, h muda, sin letras dobles ni espacios. */
+  function soundKey(t) {
+    return norm(t).replace(/ph/g, "f").replace(/qu/g, "k").replace(/ck/g, "k").replace(/c([aou])/g, "k$1").replace(/c([ei])/g, "s$1").replace(/c/g, "k")
+      .replace(/z/g, "s").replace(/v/g, "b").replace(/ll/g, "i").replace(/y/g, "i").replace(/w/g, "u").replace(/x/g, "ks").replace(/h/g, "")
+      .replace(/[^a-z0-9]/g, "").replace(/(.)\1+/g, "$1");
+  }
+  /** Parecido entre 0 y 1 (distancia de edición sobre la clave de sonido). */
+  function similar(a, b) {
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    var m = a.length, n = b.length, prev = [], cur = [], i, j;
+    for (j = 0; j <= n; j++) prev[j] = j;
+    for (i = 1; i <= m; i++) { cur = [i]; for (j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+    return 1 - prev[n] / Math.max(m, n);
+  }
+  return { clean: clean, character: character, norm: norm, soundKey: soundKey, similar: similar };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = SMART_SEARCH;
 
@@ -87,13 +102,48 @@ function searchSmartFallback(q) {
     }, Promise.resolve([]));
   }).then(function (list) {
     if (list.length) return list;
-    // 4) palabra clave exacta de TMDB
+    // 4) cómo suena (7 dic 2026, «mi papá dice Joe Pickett y sale Joel Picket / Joe Piquet»): variantes de lo escrito o dictado y se
+    //    quedan los títulos que SUENAN casi igual; la página muestra «Quizá quisiste decir «…»».
+    return soundsLike(core);
+  }).then(function (list) {
+    if (list.length) return list;
+    // 5) palabra clave exacta de TMDB
     return fetchTMDB("/search/keyword", "&query=" + encodeURIComponent(core)).then(function (d) {
       var k = (d.results || []).filter(function (x) { return N(x.name) === core; })[0];
       if (!k) return [];
       return fetchTMDB("/discover/movie", "&include_adult=false&sort_by=popularity.desc&with_keywords=" + k.id).then(function (r) { return cards(r.results); });
     }).catch(function () { return []; });
   });
+  /** Variantes por sonido y búsqueda de los títulos que suenan casi igual (máx. 6 consultas). */
+  function soundsLike(text) {
+    window.tcDidYouMean = "";
+    var ws = text.split(" ").filter(Boolean); if (!ws.length) return Promise.resolve([]);
+    var qs = {}, add = function (x) { x = String(x || "").replace(/\s+/g, " ").trim(); if (x && x !== text && x.length >= 3) qs[x] = 1; };
+    add(ws.map(function (w) { return w.replace(/qu/g, "ck"); }).join(" "));                       // piquet → picket
+    add(ws.map(function (w) { return w.replace(/k/g, "ck").replace(/cck/g, "ck"); }).join(" "));  // piket → picket
+    add(ws.map(function (w) { return w.length > 3 && /[aeiou][lr]$/.test(w) ? w.slice(0, -1) : w; }).join(" "));   // joel → joe
+    add(ws.map(function (w) { return w.replace(/(.)\1+/g, "$1"); }).join(" "));                 // letras dobles
+    var longest = ws.slice().sort(function (a, b) { return b.length - a.length; })[0];
+    if (longest && longest.length >= 4) { add(longest.replace(/qu/g, "ck")); add(longest.replace(/k/g, "ck").replace(/cck/g, "ck")); }
+    ws.slice().sort(function (a, b) { return b.length - a.length; }).forEach(function (w) { if (w.length >= 3) add(w); });   // cada palabra sola («bad» → Breaking Bad)
+    var list = Object.keys(qs).slice(0, 8);
+    if (!list.length) return Promise.resolve([]);
+    var key = SMART_SEARCH.soundKey(text);
+    return Promise.all(list.map(function (x) { return fetchTMDB("/search/multi", "&include_adult=false&query=" + encodeURIComponent(x)).then(function (d) { return d.results || []; }).catch(function () { return []; }); })).then(function (all) {
+      var seen = {}, scored = [];
+      all.forEach(function (rs) { rs.forEach(function (r) {
+        if (!(r.media_type === "movie" || r.media_type === "tv") || !(r.backdrop_path || r.poster_path)) return;
+        var k = r.media_type + r.id; if (seen[k]) return; seen[k] = 1;
+        var t1 = SMART_SEARCH.soundKey(r.title || r.name || ""), t2 = SMART_SEARCH.soundKey(r.original_title || r.original_name || "");
+        var sim = Math.max(SMART_SEARCH.similar(key, t1), SMART_SEARCH.similar(key, t2));
+        if (sim >= 0.72) scored.push({ r: r, sim: sim });
+      }); });
+      scored.sort(function (a, b) { return b.sim - a.sim || (b.r.popularity || 0) - (a.r.popularity || 0); });
+      var out = cards(scored.map(function (x) { return x.r; }));
+      if (out.length) window.tcDidYouMean = out[0].title;
+      return out;
+    });
+  }
   /** Obras de la persona t.who (si de verdad existe y es conocida) que coinciden con t.rest; sin resto, sus obras más populares */
   function personWorks(t) {
         return fetchTMDB("/search/person", "&include_adult=false&query=" + encodeURIComponent(t.who.join(" "))).then(function (d) {

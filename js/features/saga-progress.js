@@ -102,13 +102,14 @@ function computeSagas() {
   return sagaRunning;
 }
 
-/** Bonificación para el motor de recomendaciones: lo siguiente de una saga en curso pesa mucho, el resto algo. */
+/** Bonificación para el motor de recomendaciones: lo siguiente de una saga en curso pesa mucho, el resto algo.
+ *  Una saga que tocaste hace poco (30 días) pesa entero; una que dejaste hace tiempo, un 60 %. */
 function sagaBoost(type, id) {
   if (type !== "movie" || !sagaLast) return 0;
   for (var i = 0; i < sagaLast.length; i++) {
-    var s = sagaLast[i];
-    if (s.next && String(s.next.id) === String(id)) return 0.9;
-    for (var j = 0; j < s.missing.length; j++) if (String(s.missing[j].id) === String(id)) return 0.35;
+    var s = sagaLast[i], fresh = s.last && Date.now() - s.last < 30 * 86400000 ? 1 : 0.6;
+    if (s.next && String(s.next.id) === String(id)) return 0.9 * fresh;
+    for (var j = 0; j < s.missing.length; j++) if (String(s.missing[j].id) === String(id)) return 0.35 * fresh;
   }
   return 0;
 }

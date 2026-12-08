@@ -48,8 +48,17 @@
         icon: icons.lightning,
         url: (i, t, s, e) =>
           t === "tv"
-            ? `https://api.moviemaster.lat/e/tv/${i}/${s}/${e}?color=000000&lang=LAT&autoplay=1`
-            : `https://api.moviemaster.lat/e/movie/${i}?color=000000&lang=LAT&autoplay=1`,
+            ? `https://api.moviemaster.lat/e/tv/${i}/${s}/${e}?color=000000&lang=LAT&autoplay=1&info=0`
+            : `https://api.moviemaster.lat/e/movie/${i}?color=000000&lang=LAT&autoplay=1&info=0`,   // info=0: sin la ficha previa que con el control de la TV no se podía pulsar (7 dic 2026)
+      },
+      {
+        name: "OP1S",                                 // MovieMaster en SUBTITULADO (7 dic 2026): si el título no está en latino, el cambio automático pasa aquí
+        icon: icons.lightning,
+        sub: true,
+        url: (i, t, s, e) =>
+          t === "tv"
+            ? `https://api.moviemaster.lat/e/tv/${i}/${s}/${e}?color=000000&lang=SUB&autoplay=1&info=0`
+            : `https://api.moviemaster.lat/e/movie/${i}?color=000000&lang=SUB&autoplay=1&info=0`,
       },
       {
         // VIMEOS (30 nov 2026, pedido del dueño: «vimeos dual 1080p» de hackstore.is). vimeos NO usa el ID de TMDB sino un código por archivo que
@@ -102,7 +111,7 @@
         var sv = SERVERS[x];
         if (!serverAvail(sv, type) || (kid && sv.adultAds)) continue;
         n++;
-        if (sv.name === name) return "OP" + n;
+        if (sv.name === name) return "OP" + n + (sv.sub ? " · Sub" : "");
       }
       return name === "VIM" ? "vimeos" : name;
     }

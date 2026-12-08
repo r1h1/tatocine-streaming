@@ -14,7 +14,13 @@
  * respaldo de OP2 en otro dominio; antes tukiplay, caído) → OP5 (anuncios; con sandbox). La app de TV además avisa al instante («tc-player-unavailable») si el documento dice «no disponible».
  * Límite: un servidor sin mensajes que responde con una página de error también «carga».
  */
-var PLAYER_LOAD_TIMEOUT = 8000, PLAYER_SLOW_TIMEOUT = 20000, FALLBACK_ORDER = ["OP2", "OP1", "VIM", "OP3", "OP4", "OP5"], TITLE_SERVER_KEY = "tatoTitleServer", TITLE_SERVER_MAX = 200;
+var PLAYER_LOAD_TIMEOUT = 8000, PLAYER_SLOW_TIMEOUT = 20000, FALLBACK_ORDER = ["OP2", "OP1", "OP1S", "VIM", "OP3", "OP4", "OP5"], TITLE_SERVER_KEY = "tatoTitleServer", TITLE_SERVER_MAX = 200;
+// Hotfix 7 dic 2026 («me salió advertencia de virus en la compu»): VideoAPI (OP2) y VideoApp (OP3) cargan dentro de su reproductor un script de
+// anuncios emergentes (aarems.org, red de «popunder»). El sandbox ya impide que abra ventanas, pero los antivirus de Windows (Defender, Avast,
+// ESET…) ven la conexión y avisan «amenaza bloqueada» como si fuera de TatoCine. En navegadores se empieza con MovieMaster (OP1, sin ese script)
+// y luego UnLimPlay (OP4); VideoAPI/VideoApp quedan al final como respaldo. En la app de TV (TatoNative) todo sigue igual: la APK bloquea anuncios.
+var TC_WEB_SAFE_FIRST = !(typeof window !== "undefined" && window.TatoNative);
+if (TC_WEB_SAFE_FIRST) FALLBACK_ORDER = ["OP1", "OP1S", "OP4", "VIM", "OP2", "OP3", "OP5"];
 var titleServers = readLocalJSON(profileStorageKey(TITLE_SERVER_KEY), {});
 if (!titleServers || typeof titleServers !== "object" || Array.isArray(titleServers)) titleServers = {};
 var fb = { tried: {}, timer: null, manual: false, auto: false, silent: false, keepGlobal: true, current: null, fellBack: false };
@@ -113,7 +119,7 @@ decorate("openPlayer", function (original) {
     fb.tried = {}; fb.current = null; fb.fellBack = false; fb.manual = false; fb.auto = false; fb.keepGlobal = true;
     // 7 dic 2026 (pedido del dueño): SIEMPRE empieza con VideoAPI (nombre interno OP2), en la web y en la TV. Si no carga, el cambio
     // automático sigue FALLBACK_ORDER (MovieMaster → VIM → VideoApp → UnLimPlay → FacilitoPlay). Elegir otro a mano sigue funcionando.
-    preferredServer = "OP2";
+    preferredServer = TC_WEB_SAFE_FIRST ? "OP1" : "OP2";
     return original.apply(this, arguments);
   };
 });

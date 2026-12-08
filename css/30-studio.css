@@ -556,3 +556,159 @@ body.tv-mode .row .card:focus { -webkit-transform: scale(1.07) !important; trans
 @supports not (width: clamp(1px, 1vw, 2px)) {
   :root { --poster-w: 160px; --poster-gap: 14px; --card-w: 280px; --gutter: 32px; }
 }
+
+/* Hotfix 7 dic 2026 · TV: el botón de búsqueda por voz se bajaba al enfocarlo con el control. La regla de enfoque de TV (28-premium.css) le ponía
+   transform: scale(1.12) y borraba el translateY(-50%) que lo centra dentro de la barra. Se conservan los dos. */
+body.tv-mode .search-wrap .voice-btn:focus, body.tv-mode .search-wrap .voice-btn:focus-visible, html.tc-tv .search-wrap .voice-btn:focus,
+.search-wrap .voice-btn:focus, .search-wrap .voice-btn:focus-visible, .search-wrap .voice-btn:active {
+  top: 50% !important; bottom: auto !important; -webkit-transform: translateY(-50%) scale(1.12) !important; transform: translateY(-50%) scale(1.12) !important; }
+.search-wrap .voice-btn.listening { top: 50% !important; -webkit-transform: translateY(-50%) !important; transform: translateY(-50%) !important; }
+
+/* 7 dic 2026 · Selector de perfiles: marca a la izquierda en celular (alineada con «Elige “Mi perfil”») y a la derecha en pantallas grandes y TV */
+@media (max-width: 760px) {
+  .tc-pf-split .tc-pf-brand { display: -ms-grid; display: grid; grid-template-columns: auto 1fr; grid-column-gap: 14px; -webkit-box-align: start; -webkit-align-items: start; align-items: start;
+    -webkit-justify-content: start; justify-content: start; text-align: left !important; padding-left: 16px !important; padding-right: 16px !important; }
+  .tc-pf-split .tc-pf-brand .tc-pf-logo { grid-column: 1; grid-row: 1; -ms-grid-row-align: center; align-self: center; width: 52px; height: 52px; border-radius: 13px; margin: 0; }
+  .tc-pf-split .tc-pf-brand .tc-profile-brand { grid-column: 2; grid-row: 1; -ms-grid-row-align: center; align-self: center; margin: 0 !important; text-align: left !important; font-size: calc(26px * var(--ts, 1)) !important; }
+  .tc-pf-split .tc-pf-brand .tc-profile-note { grid-column: 1 / span 2; margin: 14px 0 0 !important; max-width: none; text-align: left !important; font-size: calc(15px * var(--ts, 1)) !important; line-height: 1.45; }
+  .tc-pf-split .tc-pf-brand .tc-pf-limit { margin-top: 6px !important; font-size: calc(13.5px * var(--ts, 1)) !important; }
+}
+@media (min-width: 761px) {
+  .tc-pf-split .tc-pf-brand { -webkit-box-align: end; -webkit-align-items: flex-end; align-items: flex-end; text-align: right !important; padding-right: clamp(40px, 6vw, 120px); }
+  .tc-pf-split .tc-pf-brand .tc-profile-brand, .tc-pf-split .tc-pf-brand .tc-profile-note { text-align: right !important; }
+}
+@supports not (width: clamp(1px, 1vw, 2px)) { @media (min-width: 761px) { .tc-pf-split .tc-pf-brand { padding-right: 72px; } } }
+html.tc-tv .tc-pf-split .tc-pf-brand, body.tv-mode .tc-pf-split .tc-pf-brand { -webkit-box-align: end; -webkit-align-items: flex-end; align-items: flex-end; text-align: right !important; padding-right: 72px; }
+
+/* 7 dic 2026 · Apps: «Próximamente» pasa a «Descargar» (carpeta de MediaFire con todas las apps) */
+.tc-app-dl { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 12px; padding: 9px 18px; border-radius: 999px; background: #fff; color: #000 !important; text-decoration: none !important;
+  font-size: calc(14px * var(--ts, 1)); font-weight: 700; line-height: 1; white-space: nowrap; }
+.tc-app-dl:hover, .tc-app-dl:focus-visible { background: rgba(255,255,255,.86); outline: none; }
+body.tv-mode .tc-app-dl:focus { box-shadow: 0 0 0 3px rgba(255,255,255,.5); -webkit-transform: scale(1.06); transform: scale(1.06); }
+@media (max-width: 480px) { .tc-app-dl { padding: 8px 14px; font-size: calc(13px * var(--ts, 1)); } }
+@media (max-width: 600px) { .tc-apps-page .tc-app-dl { margin: 10px 0 0 60px; } }
+
+/* ═══════════════════════ 17 · TATOCINE IA (¿Qué ver? como conversación, js/features/tatocine-ia.js) ═══════════════════════ */
+#tc-wizard-overlay .ia-wrap { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; min-height: 0; }
+.ia-head { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; margin: 2px 0 14px; }
+.ia-id { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; margin-left: 14px; min-width: 0; }
+.ia-id strong { display: block; font-size: calc(18px * var(--ts, 1)); font-weight: 800; letter-spacing: -.01em; color: #fff; }
+.ia-id small { display: block; margin-top: 2px; font-size: calc(13px * var(--ts, 1)); color: rgba(235,235,245,.6); }
+.ia-mute { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(118,118,128,.24); color: #fff; cursor: pointer; }
+.ia-mute:hover, .ia-mute:focus-visible { background: rgba(255,255,255,.2); outline: none; }
+/* Esfera: núcleo luminoso + halo; «speaking» late más rápido y crece, «listening» se vuelve blanca */
+.ia-orb { position: relative; -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 54px; height: 54px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0%, #9fd8ff 22%, #3b82f6 55%, #6d28d9 100%); box-shadow: 0 0 22px rgba(80,170,255,.55), inset 0 0 12px rgba(255,255,255,.35); }
+.ia-orb span, .ia-orb i { position: absolute; left: -6px; top: -6px; right: -6px; bottom: -6px; border-radius: 50%; border: 2px solid rgba(140,200,255,.45); opacity: 0; }
+.ia-orb i { left: -12px; top: -12px; right: -12px; bottom: -12px; border-color: rgba(170,140,255,.35); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.tc-tv) body:not(.tv-mode):not(.lite):not(.tc-lite) .ia-orb { -webkit-animation: iaBreath 3.2s ease-in-out infinite; animation: iaBreath 3.2s ease-in-out infinite; }
+  html:not(.tc-tv) body:not(.tv-mode):not(.lite):not(.tc-lite) .ia-orb.speaking { -webkit-animation: iaTalk .42s ease-in-out infinite alternate; animation: iaTalk .42s ease-in-out infinite alternate; }
+  html:not(.tc-tv) body:not(.tv-mode):not(.lite):not(.tc-lite) .ia-orb.speaking span, html:not(.tc-tv) body:not(.tv-mode):not(.lite):not(.tc-lite) .ia-orb.listening span { -webkit-animation: iaRing 1.2s ease-out infinite; animation: iaRing 1.2s ease-out infinite; }
+  html:not(.tc-tv) body:not(.tv-mode):not(.lite):not(.tc-lite) .ia-orb.speaking i, html:not(.tc-tv) body:not(.tv-mode):not(.lite):not(.tc-lite) .ia-orb.listening i { -webkit-animation: iaRing 1.2s ease-out .4s infinite; animation: iaRing 1.2s ease-out .4s infinite; }
+}
+.ia-orb.listening { background: radial-gradient(circle at 35% 30%, #fff 0%, #eaf4ff 40%, #9fd8ff 100%); box-shadow: 0 0 26px rgba(255,255,255,.6); }
+.ia-orb.speaking span, .ia-orb.listening span, .ia-orb.speaking i, .ia-orb.listening i { opacity: .7; }
+@-webkit-keyframes iaBreath { 0%, 100% { -webkit-transform: scale(1); } 50% { -webkit-transform: scale(1.06); } }
+@keyframes iaBreath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@-webkit-keyframes iaTalk { from { -webkit-transform: scale(.96); } to { -webkit-transform: scale(1.12); } }
+@keyframes iaTalk { from { transform: scale(.96); } to { transform: scale(1.12); } }
+@-webkit-keyframes iaRing { from { -webkit-transform: scale(.9); opacity: .7; } to { -webkit-transform: scale(1.45); opacity: 0; } }
+@keyframes iaRing { from { transform: scale(.9); opacity: .7; } to { transform: scale(1.45); opacity: 0; } }
+/* Conversación */
+.ia-log { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 120px; max-height: min(52vh, 520px); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 2px 8px; }
+.ia-msg { max-width: 86%; margin: 0 0 10px; padding: 11px 15px; border-radius: 20px; font-size: calc(15.5px * var(--ts, 1)); line-height: 1.42; word-wrap: break-word; }
+.ia-msg.bot { background: rgba(118,118,128,.22); color: #fff; border-bottom-left-radius: 6px; }
+.ia-msg.me { margin-left: auto; background: #fff; color: #000; border-bottom-right-radius: 6px; }
+.ia-msg.bot .wiz-results { margin-top: 10px; }
+.ia-note { margin: 8px 0 0; font-size: calc(13px * var(--ts, 1)); color: rgba(235,235,245,.65); }
+.ia-msg.bot { max-width: 100%; }
+.ia-msg.bot:not(:has(.wiz-results)) { max-width: 86%; }
+.ia-chips { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 4px 0 10px; }
+.ia-chips .ia-chip { margin: 0 8px 8px 0; }
+.ia-input { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; padding: 6px; border-radius: 999px; background: rgba(118,118,128,.22); }
+.ia-input input { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; height: 40px; padding: 0 12px; border: 0; background: transparent; color: #fff; font-size: calc(15.5px * var(--ts, 1)); outline: none; }
+.ia-input input::-webkit-input-placeholder { color: rgba(235,235,245,.5); }
+.ia-input input::placeholder { color: rgba(235,235,245,.5); }
+.ia-mic, .ia-send { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 42px; height: 42px; margin-left: 6px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #fff; color: #000; cursor: pointer; }
+.ia-mic { background: rgba(255,255,255,.14); color: #fff; }
+.ia-mic.listening { background: #fff; color: #000; }
+.ia-mic:focus-visible, .ia-send:focus-visible, body.tv-mode .ia-mic:focus { box-shadow: 0 0 0 3px rgba(255,255,255,.5); outline: none; }
+html.tc-tv .ia-input, body.tv-mode .ia-input { -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; background: transparent; }
+@supports not (width: min(1px, 2px)) { .ia-log { max-height: 50vh; } }
+/* TatoCine IA · burbujas al tamaño del texto y recomendaciones compactas dentro de la conversación */
+.ia-msg { width: -webkit-fit-content; width: -moz-fit-content; width: fit-content; }
+.ia-msg.bot:has(.wiz-results) { width: 100%; }
+#tc-wizard-overlay .ia-msg .wiz-results { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; margin-top: 10px; grid-template-columns: none !important; }
+#tc-wizard-overlay .ia-msg .wiz-result { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: stretch; -webkit-align-items: stretch; align-items: stretch; margin: 0 0 8px; padding: 0 !important;
+  border-radius: 14px; overflow: hidden; background: rgba(0,0,0,.28) !important; min-height: 0 !important; height: auto !important; -webkit-box-orient: horizontal !important; -webkit-flex-direction: row !important; flex-direction: row !important; }
+#tc-wizard-overlay .ia-msg .wiz-result > img { -webkit-flex: 0 0 132px; flex: 0 0 132px; width: 132px !important; height: auto !important; min-height: 92px; max-height: none !important; aspect-ratio: auto !important; -o-object-fit: cover; object-fit: cover; border-radius: 0 !important; margin: 0 !important; }
+#tc-wizard-overlay .ia-msg .wiz-info { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; padding: 10px 12px !important; }
+#tc-wizard-overlay .ia-msg .wiz-title { margin: 0 0 2px !important; font-size: calc(15px * var(--ts, 1)) !important; font-weight: 700; line-height: 1.25; }
+#tc-wizard-overlay .ia-msg .wiz-meta { font-size: calc(12px * var(--ts, 1)) !important; color: rgba(235,235,245,.65); }
+#tc-wizard-overlay .ia-msg .wiz-meta svg { width: 11px !important; height: 11px !important; vertical-align: -1px; margin: 0 2px 0 0; }
+#tc-wizard-overlay .ia-msg .wiz-reason { margin: 4px 0 8px !important; font-size: calc(12.5px * var(--ts, 1)) !important; line-height: 1.35; color: rgba(235,235,245,.72); }
+#tc-wizard-overlay .ia-msg .wiz-btns { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; gap: 6px; }
+#tc-wizard-overlay .ia-msg .wiz-btn { height: 32px !important; min-height: 32px !important; padding: 0 12px !important; font-size: calc(13px * var(--ts, 1)) !important; margin: 0 6px 0 0; }
+#tc-wizard-overlay .ia-msg .wiz-btn.icon-only { width: 32px !important; padding: 0 !important; }
+#tc-wizard-overlay .ia-msg .wiz-btn svg { width: 14px !important; height: 14px !important; }
+@media (max-width: 480px) { #tc-wizard-overlay .ia-msg .wiz-result > img { -webkit-flex-basis: 104px; flex-basis: 104px; width: 104px !important; } }
+/* Hotfix 7 dic 2026 · «¿Qué ver?»: la estrella de la nota (icons.star, sin tamaño propio) salía gigante y tapaba la recomendación */
+.wiz-meta svg, .wiz-result .wiz-meta svg { width: 1em !important; height: 1em !important; vertical-align: -.12em; margin: 0 2px 0 0; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+/* TatoCine IA · botones originales («Ver en base a tus gustos», «Decidir en pareja») en una fila propia bajo los ánimos */
+.ia-chips .ia-quick-break { -webkit-flex-basis: 100%; flex-basis: 100%; height: 0; }
+/* Modal «Recomendaciones de TatoCine IA» */
+.tc-iarec .iarec-head { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; margin: 0 52px 16px 0; }
+.tc-iarec .iarec-head .ia-orb { width: 46px; height: 46px; margin-right: 14px; }
+.tc-iarec .iarec-head h3 { margin: 0 !important; padding: 0 !important; font-size: calc(22px * var(--ts, 1)) !important; }
+.tc-iarec .iarec-sub { margin: 4px 0 0; font-size: calc(13.5px * var(--ts, 1)); color: rgba(235,235,245,.65); }
+.tc-iarec .iarec-actions { margin-top: 18px; }
+
+/* TatoCine IA · todos los botones iguales: opciones con el mismo estilo; en las tarjetas Ver / Info / favorito en una sola fila y del mismo alto */
+#tc-iarec-overlay .wiz-btns, #tc-wizard-overlay .ia-msg .wiz-btns { -webkit-flex-wrap: nowrap !important; flex-wrap: nowrap !important; }
+#tc-iarec-overlay .wiz-btn, #tc-wizard-overlay .ia-msg .wiz-btn { height: 36px !important; min-height: 36px !important; padding: 0 14px !important; margin: 0 8px 0 0 !important; font-size: calc(13.5px * var(--ts, 1)) !important; border-radius: 999px !important; }
+#tc-iarec-overlay .wiz-btn:not(.icon-only) { -webkit-box-flex: 1; -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; max-width: 140px; }
+#tc-iarec-overlay .wiz-btn.icon-only, #tc-wizard-overlay .ia-msg .wiz-btn.icon-only { -webkit-flex: 0 0 36px; flex: 0 0 36px; width: 36px !important; padding: 0 !important; margin-right: 0 !important; }
+#tc-iarec-overlay .wiz-btn svg { width: 15px !important; height: 15px !important; }
+#tc-iarec-overlay .iarec-actions { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-direction: row !important; flex-direction: row !important; }
+#tc-iarec-overlay .iarec-actions > button { -webkit-box-flex: 1; -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; width: auto !important; max-width: none !important; height: var(--btn-h, 48px) !important; margin: 0 !important; }
+#tc-iarec-overlay .iarec-actions > button + button { margin-left: 10px !important; }
+#tc-iarec-overlay .iarec-actions [data-iarec="more"] { background: #fff !important; color: #000 !important; border: 0 !important; }
+#tc-iarec-overlay .iarec-actions [data-iarec="back"] { background: rgba(118,118,128,.24) !important; color: #fff !important; border: 0 !important; }
+#tc-iarec-overlay .wiz-results { width: 100%; }
+#tc-iarec-overlay .wiz-result { width: 100% !important; max-width: 100% !important; box-sizing: border-box; }
+#tc-iarec-overlay .wiz-info { min-width: 0 !important; overflow: hidden; }
+@media (max-width: 520px) {
+  #tc-iarec-overlay .wiz-result { -webkit-box-orient: vertical !important; -webkit-flex-direction: column !important; flex-direction: column !important; }
+  #tc-iarec-overlay .wiz-result > img { width: 100% !important; -webkit-flex: 0 0 auto !important; flex: 0 0 auto !important; height: 150px !important; min-height: 0 !important; }
+  #tc-iarec-overlay .wiz-btn:not(.icon-only) { max-width: none; }
+  #tc-iarec-overlay .iarec-actions { -webkit-flex-direction: column-reverse !important; flex-direction: column-reverse !important; }
+  #tc-iarec-overlay .iarec-actions > button { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 100% !important; }
+  #tc-iarec-overlay .iarec-actions > button + button { margin: 0 0 10px !important; }
+}
+
+/* 7 dic 2026 · Selector de perfiles: más aire en todos los lados (más centrado y lejos de las orillas) */
+@media (min-width: 761px) {
+  .tc-pf-split .tc-pf-side { padding-left: clamp(72px, 10vw, 190px) !important; padding-top: clamp(40px, 8vh, 110px) !important; padding-bottom: clamp(40px, 8vh, 110px) !important; }
+  .tc-pf-split .tc-pf-brand { padding-right: clamp(72px, 10vw, 190px) !important; padding-top: clamp(40px, 8vh, 110px); padding-bottom: clamp(40px, 8vh, 110px); }
+}
+@supports not (width: clamp(1px, 1vw, 2px)) { @media (min-width: 761px) {
+  .tc-pf-split .tc-pf-side { padding-left: 96px !important; padding-top: 64px !important; padding-bottom: 64px !important; }
+  .tc-pf-split .tc-pf-brand { padding-right: 96px !important; }
+} }
+html.tc-tv .tc-pf-split .tc-pf-side, body.tv-mode .tc-pf-split .tc-pf-side { padding-left: 110px !important; }
+html.tc-tv .tc-pf-split .tc-pf-brand, body.tv-mode .tc-pf-split .tc-pf-brand { padding-right: 110px !important; }
+@media (max-width: 760px) {
+  .tc-pf-split .tc-pf-brand { padding-left: 26px !important; padding-right: 26px !important; }
+  .tc-pf-split .tc-pf-side { padding-left: 22px !important; padding-right: 22px !important; }
+}
+
+/* Hotfix 7 dic 2026 · TV: «al hacer scroll se ve una línea de color donde el degradado muere». En pantallas de TV (8 bits) un degradado lineal que
+   termina en seco se ve como una franja, y el borde de la portada animada (zoom lento) puede dejar una línea fina. Degradado más largo y con caída
+   suave, la portada se extiende un poco más allá de su caja y el borde inferior queda cubierto de negro. */
+html.tc-tv .top-nav, body.tv-mode .top-nav { background-image: none !important; }
+html.tc-tv .top-nav::before, body.tv-mode .top-nav::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 150px; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(180deg, rgba(0,0,0,.8) 0%, rgba(0,0,0,.62) 22%, rgba(0,0,0,.42) 42%, rgba(0,0,0,.24) 62%, rgba(0,0,0,.1) 80%, rgba(0,0,0,.03) 92%, rgba(0,0,0,0) 100%); }
+html.tc-tv .hero .hero-bg, body.tv-mode .hero .hero-bg { top: -6px !important; bottom: -6px !important; left: -6px !important; right: -6px !important; }
+html.tc-tv .hero .hero-gradient, body.tv-mode .hero .hero-gradient { bottom: -2px !important; }
+html.tc-tv .hero::after, body.tv-mode .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 6px; background: #000; z-index: 2; pointer-events: none; }

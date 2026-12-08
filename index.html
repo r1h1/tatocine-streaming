@@ -100,7 +100,7 @@
   <link rel="stylesheet" href="css/27-avisos.css?v=c98bd3ac" />
   <link rel="stylesheet" href="css/28-premium.css?v=3ef24bc4" />
   <link rel="stylesheet" href="css/29-apple.css?v=c86026b6" />
-  <link rel="stylesheet" href="css/30-studio.css?v=c86bd84d" />
+  <link rel="stylesheet" href="css/30-studio.css?v=d8c71e03" />
   <script type="application/ld+json" id="site-structured-data">
 {
   "@context": "https://schema.org",
@@ -172,7 +172,7 @@
     </div>
   </noscript>
   <div id="tc-splash" role="status" aria-label="Cargando TatoCine"><div class="tc-splash-bg" id="tc-splash-bg"></div><div class="tc-splash-center"><div class="tc-splash-logo"><img src="icons/palomera2/icon-128.png" width="80" height="80" alt="" decoding="async" fetchpriority="high"></div><div class="tc-splash-name">TatoCine</div></div></div>
-  <script src="js/ui/splash.js?v=cf7beb69"></script>
+  <script src="js/ui/splash.js?v=07174b4c"></script>
   <div class="modal tc-menu" id="mobile-menu">
     <div class="settings-content">
       <div class="modal-header">
@@ -378,7 +378,7 @@
               title="Avanza cuando el reproductor externo comunica que el capítulo terminó">Auto: ACTIVADO</button>
           </div>
           <div class="server-switcher" id="server-switcher"></div>
-          <p class="server-hint" id="server-hint">Si un servidor no carga, prueba con otro.</p>
+          <p class="server-hint" id="server-hint">Si un servidor no carga, prueba con otro. Los reproductores son de terceros: si tu antivirus muestra un aviso, viene de sus anuncios, no de TatoCine; cambia de servidor.</p>
         </div>
         <div class="player-container" id="player-view"></div>
       </div>
@@ -1017,13 +1017,13 @@
             <div class="label">Google TV</div>
             <div class="sub-label">Para televisores con Google TV y Android TV.</div>
           </div>
-          <span class="tc-soon">Próximamente</span>
+          <a class="tc-app-dl" download href="https://github.com/r1h1/tatocine-streaming/releases/latest/download/TatoCine-GoogleTV.apk" target="_blank" rel="noopener noreferrer">Descargar</a>
           <button class="danger-btn" type="button" data-act="app-how" aria-expanded="false">Cómo instalar</button>
           <div class="tc-app-more" hidden>
             <div class="tc-app-h">Requisitos</div>
             <p class="tc-app-req">Google TV o Android TV 5.0 o superior y la app Downloader (gratis en Google Play) o una memoria USB.</p>
             <div class="tc-app-h">Cómo instalar</div>
-            <ol class="tc-app-steps"><li>En la TV, abre Downloader y escribe el enlace de MediaFire del APK.</li><li>Cuando lo pida, permite «Instalar apps desconocidas» para Downloader.</li><li>Abre el APK descargado y toca Instalar.</li></ol>
+            <ol class="tc-app-steps"><li>En la TV, abre Downloader y escribe: tatocine.vercel.app/tv</li><li>Cuando lo pida, permite «Instalar apps desconocidas» para Downloader.</li><li>Abre el APK descargado y toca Instalar.</li></ol>
           </div>
         </div>
         <div class="settings-option tc-app-row">
@@ -1032,13 +1032,13 @@
             <div class="label">Android</div>
             <div class="sub-label">Para celulares y tabletas Android (APK).</div>
           </div>
-          <span class="tc-soon">Próximamente</span>
+          <a class="tc-app-dl" download href="https://github.com/r1h1/tatocine-streaming/releases/latest/download/TatoCine-Android.apk" target="_blank" rel="noopener noreferrer">Descargar</a>
           <button class="danger-btn" type="button" data-act="app-how" aria-expanded="false">Cómo instalar</button>
           <div class="tc-app-more" hidden>
             <div class="tc-app-h">Requisitos</div>
             <p class="tc-app-req">Celular o tableta con Android 5.0 o superior.</p>
             <div class="tc-app-h">Cómo instalar</div>
-            <ol class="tc-app-steps"><li>Descarga el APK desde MediaFire en tu celular.</li><li>Ábrelo y permite «Instalar apps desconocidas» para tu navegador.</li><li>Toca Instalar.</li></ol>
+            <ol class="tc-app-steps"><li>Toca «Descargar» en tu celular (o abre tatocine.vercel.app/android).</li><li>Ábrelo y permite «Instalar apps desconocidas» para tu navegador.</li><li>Toca Instalar.</li></ol>
           </div>
         </div>
         <div class="settings-option tc-app-row">
@@ -1047,13 +1047,13 @@
             <div class="label">Windows</div>
             <div class="sub-label">Para computadoras con Windows (instalador .exe).</div>
           </div>
-          <span class="tc-soon">Próximamente</span>
+          <a class="tc-app-dl" download href="https://github.com/r1h1/tatocine-streaming/releases/latest/download/TatoCine-Windows-Setup.exe" target="_blank" rel="noopener noreferrer">Descargar</a>
           <button class="danger-btn" type="button" data-act="app-how" aria-expanded="false">Cómo instalar</button>
           <div class="tc-app-more" hidden>
             <div class="tc-app-h">Requisitos</div>
             <p class="tc-app-req">Windows 10 u 11 de 64 bits.</p>
             <div class="tc-app-h">Cómo instalar</div>
-            <ol class="tc-app-steps"><li>Descarga el instalador .exe desde MediaFire.</li><li>Ábrelo; si aparece «Windows protegió tu PC», toca «Más información» y luego «Ejecutar de todas formas».</li><li>Sigue los pasos y abre TatoCine desde el menú Inicio.</li></ol>
+            <ol class="tc-app-steps"><li>Toca «Descargar» (o abre tatocine.vercel.app/windows).</li><li>Ábrelo; si aparece «Windows protegió tu PC», toca «Más información» y luego «Ejecutar de todas formas».</li><li>Sigue los pasos y abre TatoCine desde el menú Inicio.</li></ol>
           </div>
         </div>
         <div class="settings-option tc-app-row">
@@ -1062,13 +1062,13 @@
             <div class="label">Mac</div>
             <div class="sub-label">Para MacBook y computadoras Mac.</div>
           </div>
-          <span class="tc-soon">Próximamente</span>
+          <a class="tc-app-dl" download href="https://github.com/r1h1/tatocine-streaming/releases/latest/download/TatoCine-Xcode.zip" target="_blank" rel="noopener noreferrer">Descargar</a>
           <button class="danger-btn" type="button" data-act="app-how" aria-expanded="false">Cómo instalar</button>
           <div class="tc-app-more" hidden>
             <div class="tc-app-h">Requisitos</div>
             <p class="tc-app-req">Una Mac con macOS 13 o superior y Xcode (gratis en la App Store) para compilarla.</p>
             <div class="tc-app-h">Cómo instalar</div>
-            <ol class="tc-app-steps"><li>Descarga el proyecto desde MediaFire y descomprímelo.</li><li>Ábrelo en Xcode, elige «My Mac» y pulsa Ejecutar.</li><li>La app queda en tu Mac; la primera vez, clic derecho sobre ella y «Abrir».</li></ol>
+            <ol class="tc-app-steps"><li>Descarga el proyecto desde la página de descargas y descomprímelo.</li><li>Ábrelo en Xcode, elige «My Mac» y pulsa Ejecutar.</li><li>La app queda en tu Mac; la primera vez, clic derecho sobre ella y «Abrir».</li></ol>
           </div>
         </div>
         <div class="settings-option tc-app-row">
@@ -1077,13 +1077,13 @@
             <div class="label">iPhone y iPad</div>
             <div class="sub-label">Para iPhone y iPad.</div>
           </div>
-          <span class="tc-soon">Próximamente</span>
+          <a class="tc-app-dl" download href="https://github.com/r1h1/tatocine-streaming/releases/latest/download/TatoCine-Xcode.zip" target="_blank" rel="noopener noreferrer">Descargar</a>
           <button class="danger-btn" type="button" data-act="app-how" aria-expanded="false">Cómo instalar</button>
           <div class="tc-app-more" hidden>
             <div class="tc-app-h">Requisitos</div>
             <p class="tc-app-req">iOS o iPadOS 16 o superior, una Mac con Xcode, un cable y tu Apple ID (gratis; con una cuenta gratuita la app dura 7 días y se renueva compilándola otra vez).</p>
             <div class="tc-app-h">Cómo instalar</div>
-            <ol class="tc-app-steps"><li>Descarga el proyecto desde MediaFire y ábrelo en Xcode en tu Mac.</li><li>Conecta el iPhone o iPad, elige tu Apple ID en «Signing & Capabilities» y pulsa Ejecutar.</li><li>En el equipo: activa el Modo de desarrollador y confía en tu Apple ID en Ajustes → General → VPN y gestión de dispositivos.</li></ol>
+            <ol class="tc-app-steps"><li>Descarga el proyecto desde la página de descargas y ábrelo en Xcode en tu Mac.</li><li>Conecta el iPhone o iPad, elige tu Apple ID en «Signing & Capabilities» y pulsa Ejecutar.</li><li>En el equipo: activa el Modo de desarrollador y confía en tu Apple ID en Ajustes → General → VPN y gestión de dispositivos.</li></ol>
           </div>
         </div>
         </div>
@@ -1205,7 +1205,7 @@
 
     <script defer src="js/core/vercel-insights.js?v=d089d205"></script>
     <script defer src="config.js"></script>
-  <script defer src="js/core/config.js?v=8a7ab3f3"></script>
+  <script defer src="js/core/config.js?v=682a8cb7"></script>
   <script defer src="js/core/storage.js?v=ad784e87"></script>
   <script defer src="js/core/extend.js?v=6cfcf5d1"></script>
   <script defer src="js/core/actions.js?v=7d8d4bcc"></script>
@@ -1214,7 +1214,7 @@
   <script defer src="js/core/fold.js?v=e0bfae7a"></script>
   <script defer src="js/core/errors.js?v=e357dbd0"></script>
   <script defer src="js/core/input-guard.js?v=35f2f82b"></script>
-  <script defer src="js/profiles/profile-store.js?v=a55699fc"></script>
+  <script defer src="js/profiles/profile-store.js?v=de2a4ce1"></script>
   <script defer src="js/profiles/profile-ui.js?v=6d8d976c"></script>
   <script defer src="js/profiles/pin-strong.js?v=2762f95c"></script>
   <script defer src="js/core/state.js?v=84892f19"></script>
@@ -1237,7 +1237,7 @@
   <script defer src="js/core/seo.js?v=f9d19c94"></script>
   <script defer src="js/ui/details.js?v=ceeb51c3"></script>
   <script defer src="js/ui/filters.js?v=9d82f692"></script>
-  <script defer src="js/features/search.js?v=c22a58b0"></script>
+  <script defer src="js/features/search.js?v=307635f0"></script>
   <script defer src="js/ui/views.js?v=a6b4817a"></script>
   <script defer src="js/ui/settings.js?v=f3730fae"></script>
   <script defer src="js/player/player.js?v=64923c34"></script>
@@ -1247,23 +1247,24 @@
   <script defer src="js/i18n/i18n.js?v=08a4d9f0"></script>
   <script defer src="js/core/storage-maintenance.js?v=feab3020"></script>
   <script defer src="js/features/watch-tracking.js?v=87732d1c"></script>
-  <script defer src="js/features/recommendations.js?v=97f5809d"></script>
+  <script defer src="js/features/recommendations.js?v=d8cfa14d"></script>
   <script defer src="js/features/favorites-lists.js?v=58adf5b8"></script>
   <script defer src="js/features/stats.js?v=297a730e"></script>
   <script defer src="js/features/brands.js?v=a9be912b"></script>
   <script defer src="js/features/recent-searches.js?v=6b00e62f"></script>
   <script defer src="js/profiles/profile-switch.js?v=70615535"></script>
   <script defer src="js/features/pwa-install.js?v=ffef29e1"></script>
-  <script defer src="js/ui/tv-navigation.js?v=5a30077f"></script>
+  <script defer src="js/ui/tv-navigation.js?v=63315cd2"></script>
   <script defer src="js/core/pwa.js?v=f4219a94"></script>
   <script defer src="js/features/details-favorite.js?v=a551f4c7"></script>
-  <script defer src="js/features/watched.js?v=e76bfa59"></script>
+  <script defer src="js/features/watched.js?v=d20401d2"></script>
   <script defer src="js/features/details-extras.js?v=3dd4dd2c"></script>
-  <script defer src="js/features/search-suggest.js?v=90695a2d"></script>
+  <script defer src="js/features/search-suggest.js?v=400cb5ac"></script>
   <script defer src="js/features/search-intent.js?v=bb91e368"></script>
-  <script defer src="js/features/search-smart.js?v=0da7f1d9"></script>
+  <script defer src="js/features/search-smart.js?v=8c45032e"></script>
   <script defer src="js/features/infinite-feed.js?v=6fcbf5a4"></script>
-  <script defer src="js/features/discover-wizard.js?v=fde6e6fb"></script>
+  <script defer src="js/features/discover-wizard.js?v=a52a1b56"></script>
+  <script defer src="js/features/tatocine-ia.js?v=f3ee608b"></script>
   <script defer src="js/features/streak.js?v=ad30a2a1"></script>
   <script defer src="js/features/new-episodes.js?v=fa00bb34"></script>
   <script defer src="js/features/qr-payload.js?v=38e95ce8"></script>
@@ -1283,25 +1284,25 @@
   <script defer src="js/ui/scroll-lock.js?v=8eb3d583"></script>
   <script defer src="js/features/details-sagas.js?v=0a1462d1"></script>
   <script defer src="js/features/legal-hub.js?v=7a06500c"></script>
-  <script defer src="js/ui/update-modal.js?v=e9d410dc"></script>
+  <script defer src="js/ui/update-modal.js?v=5744a18b"></script>
   <script defer src="js/core/net-quality.js?v=278d4470"></script>
   <script defer src="js/ui/holiday.js?v=b62bcaa8"></script>
   <script defer src="js/ui/menu-drawer.js?v=e4821cec"></script>
   <script defer src="js/ui/welcome.js?v=eacf3b7d"></script>
-  <script defer src="js/i18n/i18n-extra.js?v=82d473c3"></script>
+  <script defer src="js/i18n/i18n-extra.js?v=efc7dd4d"></script>
   <script defer src="js/ui/legal-gate.js?v=93899219"></script>
   <script defer src="js/features/reset.js?v=4df5738f"></script>
   <script defer src="js/ui/undo.js?v=e1f06a78"></script>
   <script defer src="js/player/autoplay-next.js?v=c5e3e271"></script>
-  <script defer src="js/player/player-robust.js?v=54263a82"></script>
+  <script defer src="js/player/player-robust.js?v=e0bfd980"></script>
   <script defer src="js/ui/gestures.js?v=98ce574e"></script>
   <script defer src="js/ui/hero-trailer.js?v=08c00854"></script>
   <script defer src="js/ui/dynamic-color.js?v=361a6dce"></script>
   <script defer src="js/ui/open-motion.js?v=d0d01dc5"></script>
   <script defer src="js/ui/a11y.js?v=65c05d1c"></script>
   <script defer src="js/ui/accessibility-prefs.js?v=65c6644b"></script>
-  <script defer src="js/features/voice-search.js?v=a79937cb"></script>
-  <script defer src="js/features/saga-progress.js?v=eecb2810"></script>
+  <script defer src="js/features/voice-search.js?v=687b8656"></script>
+  <script defer src="js/features/saga-progress.js?v=319a0aba"></script>
   <script defer src="js/ui/onboarding.js?v=b228fc35"></script>
   <script defer src="js/core/performance.js?v=d5fadf47"></script>
   <script defer src="js/core/refresh-rate.js?v=eafff583"></script>

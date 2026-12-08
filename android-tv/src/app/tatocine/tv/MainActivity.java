@@ -1034,7 +1034,9 @@ public class MainActivity extends Activity {
         if (web != null) {
             try { web.evaluateJavascript("try{if(typeof closePlayer==='function')closePlayer()}catch(e){}try{document.querySelectorAll('video,audio').forEach(function(v){try{v.pause();v.removeAttribute('src');v.load()}catch(e){}})}catch(e){}", null); } catch (Exception e) { }
             web.stopLoading();
-            web.loadUrl("about:blank");
+            // Hotfix 7 dic 2026 («apagué la TV y al volver la app quedó con un zoom enorme»): about:blank no tiene <meta viewport> y el WebView
+            // se quedaba con la escala de esa página al recargar TatoCine. La página en blanco ahora lleva la misma escala del 80 % y fondo negro.
+            web.loadDataWithBaseURL(null, "<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=0.8,minimum-scale=0.8,maximum-scale=0.8,user-scalable=no\"></head><body style=\"background:#000;margin:0\"></body></html>", "text/html", "utf-8", null);
             web.pauseTimers();
         }
         getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

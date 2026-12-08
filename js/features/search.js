@@ -111,7 +111,8 @@
             if (list.length > 0) {
               $rowsContainer.innerHTML = "";
               setHero(list[0]);
-              renderRow('Resultados para "' + q + '"', list);
+              var dym = window.tcDidYouMean; window.tcDidYouMean = "";
+              renderRow(dym ? L("Quizá quisiste decir «" + dym + "»", "Did you mean “" + dym + "”?") : 'Resultados para "' + q + '"', list);
               startHeroCarousel(list);
               revealSearchResults(q, list.length);
             } else setSearchEmptyState(q);
@@ -122,6 +123,7 @@
             else showSearchResults(list);
           };
           // Sin ninguna película ni serie: plan B (relleno, personajes, «título + actor», palabra clave) en js/features/search-smart.js
+          window.tcDidYouMean = "";
           if (!m.length && typeof searchSmartFallback === "function") searchSmartFallback(q).then(finish).catch(function () { finish([]); });
           else finish(m);
         })

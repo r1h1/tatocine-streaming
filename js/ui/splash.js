@@ -21,6 +21,16 @@
     var vm = document.querySelector('meta[name="viewport"]'), sc = tvScale ? "0.8" : "1";
     if (vm && (tvScale || app)) vm.setAttribute("content", "width=device-width,initial-scale=" + sc + (app ? ",minimum-scale=" + sc + ",maximum-scale=" + sc + ",user-scalable=no" : "") + ",viewport-fit=cover");
     if (tvScale) document.documentElement.classList.add("tc-tv-scaled");
+    // Hotfix 7 dic 2026: tras apagar y encender la TV (o volver de otra app) el WebView podía quedarse con otra escala («zoom enorme»).
+    // Se vuelve a aplicar la escala al volver a primer plano, al restaurar la página y al cambiar el tamaño de la ventana.
+    if (vm && (tvScale || app)) {
+      var want = vm.getAttribute("content"), reapply = function () {
+        try { vm.setAttribute("content", want + ",shrink-to-fit=no"); setTimeout(function () { vm.setAttribute("content", want); }, 30); } catch (eR) { }
+      };
+      window.addEventListener("pageshow", reapply);
+      window.addEventListener("resize", function () { clearTimeout(reapply._t); reapply._t = setTimeout(reapply, 250); });
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) reapply(); });
+    }
   } catch (e0) { }
   if (app) {
     document.documentElement.classList.add("tc-app");

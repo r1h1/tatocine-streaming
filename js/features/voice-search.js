@@ -80,6 +80,10 @@
     rec.interimResults = true;
     rec.maxAlternatives = 1;
     gotAudio = false; finalText = "";
+    // Hotfix 7 dic 2026 («la segunda búsqueda por voz con texto en el buscador ya no se detecta»): se vacía el buscador al empezar
+    // (el texto anterior ya no se confunde con lo nuevo) y, si el navegador no marca el resultado como final, se usa lo último que entendió.
+    var prevValue = $searchInput.value, lastInterim = "";
+    $searchInput.value = ""; $searchInput.setAttribute("placeholder", L("Escuchando… habla ahora", "Listening… speak now"));
     rec.onaudiostart = function () { gotAudio = true; clearTimeout(startTimer); };
     rec.onspeechend = function () { try { rec.stop(); } catch (e) { } };
     rec.onresult = function (e) {
@@ -88,21 +92,25 @@
       text = String(text).replace(/[<>]/g, "").trim().slice(0, 80);
       if (!text) return;
       $searchInput.value = text;                                              // texto parcial mientras hablas
+      lastInterim = text;
       if (fin) finalText = text;
     };
     rec.onerror = function (e) {
       var err = e && e.error;
       if (err === "aborted") return;
-      if (err === "no-speech") { stop(); showToast(L("No te escuché. Habla cerca del micrófono e inténtalo de nuevo.", "I didn't hear you. Speak close to the microphone and try again.")); return; }
+      if (err === "no-speech") { stop(); restorePh(); if (!String($searchInput.value || "").trim()) $searchInput.value = prevValue; showToast(L("No te escuché. Habla cerca del micrófono e inténtalo de nuevo.", "I didn't hear you. Speak close to the microphone and try again.")); return; }
       if (err === "not-allowed" || err === "service-not-allowed" && gotAudio) { stop(); showToast(L("Permite el micrófono para buscar por voz.", "Allow the microphone to search by voice.")); return; }
       remove();                                                               // network / service-not-allowed / audio-capture / language-not-supported…
     };
     rec.onend = function () {
-      var t = finalText || String($searchInput.value || "").trim();
+      var t = finalText || lastInterim;
       var had = listening;
-      stop();
-      if (had && finalText) { announce(L("Buscando: " + t, "Searching: " + t)); performSearch(t); }
-      else if (had && gotAudio && !finalText) showToast(L("No se entendió. Inténtalo de nuevo.", "Didn't catch that. Try again."));
+      stop(); restorePh();
+      if (had && t) { $searchInput.value = t; announce(L("Buscando: " + t, "Searching: " + t)); performSearch(t); }
+      else {
+        if (!String($searchInput.value || "").trim()) $searchInput.value = prevValue;    // no se oyó nada: vuelve lo que había
+        if (had && gotAudio) showToast(L("No se entendió. Inténtalo de nuevo.", "Didn't catch that. Try again."));
+      }
     };
     try {
       rec.start(); listening = true; btn.classList.add("listening"); btn.setAttribute("aria-pressed", "true");

@@ -74,10 +74,17 @@ function watchedList() {
 
 /** Señales de gusto adicionales (ver getTasteProfile en analytics.js). */
 function tasteExtras() {
-  var extras = [];
+  var extras = [], inHistory = {}, now = Date.now();
+  (localAnalytics.items || []).forEach(function (it) { inHistory[watchedKey(it)] = true; });
   Object.keys(watchedMap).forEach(function (k) {
     var r = watchedMap[k];
+    if (!r) return;
     if (r.ur && r.g && r.g.length) extras.push({ genres: r.g, weight: r.ur > 0 ? 1.2 : -0.8 });
+    // 7 dic 2026: lo marcado como visto a mano (sin historial de reproducción) también cuenta, con peso que decae con el tiempo
+    if (r.w && !r.ur && !inHistory[k] && r.g && r.g.length) {
+      var age = Math.max(0, (now - (r.ts || now)) / 86400000);
+      extras.push({ genres: r.g, weight: 1.2 * (0.35 + 0.65 * Math.pow(0.5, age / 45)) });
+    }
   });
   return extras;
 }

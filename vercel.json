@@ -201,5 +201,32 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/tv",
+      "destination": "https://github.com/r1h1/tatocine-streaming/releases/latest/download/TatoCine-GoogleTV.apk",
+      "permanent": false
+    },
+    {
+      "source": "/android",
+      "destination": "https://github.com/r1h1/tatocine-streaming/releases/latest/download/TatoCine-Android.apk",
+      "permanent": false
+    },
+    {
+      "source": "/windows",
+      "destination": "https://github.com/r1h1/tatocine-streaming/releases/latest/download/TatoCine-Windows-Setup.exe",
+      "permanent": false
+    },
+    {
+      "source": "/xcode",
+      "destination": "https://github.com/r1h1/tatocine-streaming/releases/latest/download/TatoCine-Xcode.zip",
+      "permanent": false
+    },
+    {
+      "source": "/apps",
+      "destination": "https://github.com/r1h1/tatocine-streaming/releases/latest",
+      "permanent": false
+    }
   ]
 }

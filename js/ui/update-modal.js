@@ -9,14 +9,14 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
-    "Fix: desplazamiento en televisores Samsung, LG, Fire TV y antiguos.",
-    "Fix: la búsqueda te lleva a los resultados o avisa si no hay.",
-    "«Seguir viendo» con pósters."
+    "Nuevo: TatoCine IA en «¿Qué ver?», habla con ella.",
+    "Fix: desplazamiento y botón de voz en televisores.",
+    "Fix: servidor seguro primero en la web y búsqueda a los resultados."
   ],
   en: [
-    "Fix: scrolling on Samsung, LG, Fire TV and older TVs.",
-    "Fix: search takes you to the results or tells you if there are none.",
-    "“Continue watching” with posters."
+    "New: TatoCine AI in “What to watch?”, talk to it.",
+    "Fix: scrolling and voice button on TVs.",
+    "Fix: safe server first on the web and search goes to results."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

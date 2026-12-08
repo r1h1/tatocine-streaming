@@ -24,6 +24,16 @@ function suggestItemHTML(r) {
     '<span class="suggest-text"><span class="suggest-title" data-i18n="skip">' + escapeHTML(title) + '</span><span class="suggest-sub">' + sub + "</span></span></button>";
 }
 
+/** 7 dic 2026: entre resultados de relevancia parecida, primero lo que va con tus gustos (y al final lo que marcaste «no me gusta»).
+ *  El primero de TMDB se respeta si su título empieza por lo escrito: nunca se esconde lo que buscas. Todo local (recTasteAffinity). */
+function suggestRankByTaste(list, q) {
+  if (typeof recTasteAffinity !== "function" || list.length < 3) return list;
+  var norm = function (x) { x = String(x || "").toLowerCase(); return (x.normalize ? x.normalize("NFD") : x).replace(/[\u0300-\u036f]/g, ""); }, nq = norm(q);
+  var head = norm(list[0].title || list[0].name).indexOf(nq) === 0 ? [list[0]] : [], rest = head.length ? list.slice(1, 12) : list.slice(0, 12);
+  var scored = rest.map(function (r, i) { var a = recTasteAffinity(r); return { r: r, s: -i * 0.5 + (a < 0 ? -4 : 1.6 * a) }; });
+  scored.sort(function (a, b) { return b.s - a.s; });
+  return head.concat(scored.map(function (x) { return x.r; }));
+}
 function showSuggestions(q) {
   var panel = $("search-suggest");
   if (!panel) return;
@@ -32,7 +42,7 @@ function showSuggestions(q) {
     if (run !== suggestRun || $searchInput.value.trim() !== q) return;
     var all = (d.results || []).filter(function (r) { return r.media_type === "movie" || r.media_type === "tv" || (r.media_type === "person" && r.profile_path); });
     var people = all.filter(function (r) { return r.media_type === "person"; }).slice(0, 2);
-    var titles = all.filter(function (r) { return r.media_type !== "person"; }).slice(0, 5 - people.length + 1);
+    var titles = suggestRankByTaste(all.filter(function (r) { return r.media_type !== "person"; }), q).slice(0, 5 - people.length + 1);
     var items = titles.concat(people).slice(0, 6);
     if (!items.length) { hideSuggestions(); return; }
     panel.innerHTML = items.map(suggestItemHTML).join("");

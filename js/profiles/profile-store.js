@@ -92,7 +92,7 @@
     var UI_LANG = (function () { var p = getActiveProfile(); return p && p.lang === "en" ? "en" : "es"; })();
     var UI_EN = UI_LANG === "en";
     var TMDB_LANG = UI_EN ? "en-US" : "es-MX";
-    function defaultServerFor(lang) { return "OP2"; }      // sin ENG1 (quitado por publicidad engañosa): OP1 también tiene la versión «Subtitulado» (audio original)
+    function defaultServerFor(lang) { return window.TatoNative ? "OP2" : "OP1"; }   // web: MovieMaster primero (ver TC_WEB_SAFE_FIRST en player-robust.js)      // sin ENG1 (quitado por publicidad engañosa): OP1 también tiene la versión «Subtitulado» (audio original)
     // ---- Perfiles infantiles, PIN y seguridad local ----
     function isGuestProfile() { var p = getActiveProfile(); return !!p && !!p.guest; }
     /** Solo un perfil adulto (no Niño ni Invitado) administra perfiles. */

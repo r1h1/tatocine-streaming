@@ -136,7 +136,8 @@ function wizardCollect(relax, run) {
         var m = res.kind === "tv" ? mapTvResult(raw) : mapMovieResult(raw), key = m.type + ":" + m.id;
         m._pop = raw.popularity;
         if (m.isUpcoming || !m.bg || avoidIds[key] || seen[key]) return;
-        if (wizardState.who === "family" && res.kind === "tv" && !(m.genre_ids.includes(10751) || m.genre_ids.includes(16) || m.genre_ids.includes(10762))) return;
+        // En familia, una serie debe ser Familiar o Infantil: «animada» no basta (salía Rick y Morty). 7 dic 2026.
+        if (wizardState.who === "family" && res.kind === "tv" && !(m.genre_ids.includes(10751) || m.genre_ids.includes(10762))) return;
         seen[key] = true;
         pool.push(m);
       });
