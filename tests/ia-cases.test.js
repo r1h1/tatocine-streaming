@@ -50,6 +50,17 @@ add(["un documental de animales", "algo de perritos"], "kind", r => r.topic === 
 add(["quiero evitar porno", "evitar pornografia", "sin porno", "nada de sexo", "sin desnudos", "sin contenido para adultos"], "mood", r => (r.avoid || []).indexOf("adult") >= 0, "evitar adultos");
 add(["una pelicula de harry potter", "un documental sobre selena", "una serie de los simpson"], "kind", r => !!r.q, "búsqueda libre");
 add(["que piensas tu", "piensa en algo"], "kind", r => !r.topic, "sin tema falso");
+// 7 dic 2026 · prueba real: un título dicho por su nombre
+add(["hay una pelicula que se llama salvando al soldado ryan creo yo no me la puedes poner ahi", "solo me acuerdo que se llama salvando el soldado ryan", "ponme salvando al soldado ryan"], "mood", r => /soldado ryan/.test(r.q || ""), "título");
+add(["quiero ver una comedia", "quiero ver anime", "quiero ver una pelicula de terror"], "kind", r => !r.title, "no es título");
+add(["yo quiero ver una pelicula como te decia del soldado ryan yo quiero ver el soldado ryan no quiero ver otras cosas quiero ver el soldado ryan",
+  "yo quiero ver el soldado ryan o sea me vale madre tu tema yo quiero ver la pelicula de salvando al soldado ryan asi se llama la pelicula",
+  "solo quiero ver el soldado ryan vos pero como no sabes nada", "manos una ya o sea solo poneme el soldado ryan y ya",
+  "no tengo ni idea de lo que quiero ver es el soldado entonces ponerme el soldado ren yo creo que asi se llama la pelicula de guerra"], "mood", r => /soldado (ryan|ren)/.test(r.q || ""), "título real");
+add(["por favor ya no quiero hablar contigo cierrate", "callate", "callate por favor", "adios"], "mood", r => r.close, "cerrar");
+add(["peliculas de japon", "una pelicula inspirada en japon", "algo coreano"], "kind", r => !!r.lang, "país");
+add(["stranger things", "es una serie y se llama stranger things", "breaking bad"], "kind", r => /stranger things|breaking bad/.test(r.q || ""), "solo título");
+add(["ponete robots de 2005"], "done", r => r.q === "robots" && r.year === 2005, "año");
 let fail = [], byLabel = {};
 for (const [t, step, check, label] of CASES) {
   const r = parse(t, step);

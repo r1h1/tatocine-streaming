@@ -89,6 +89,9 @@ function wizardQuery(kind, page, relax) {
   var topic = wizardState.topic && WIZARD_TOPICS[wizardState.topic];
   if (topic) mood = null;                                     // el tema manda (con pocas valoraciones: documentales de nicho)
   var q = "&sort_by=popularity.desc&include_adult=false&vote_count.gte=" + (topic ? 8 : kind === "movie" ? 200 : 100) + "&page=" + page;
+  if (wizardState.lang) q += "&with_original_language=" + wizardState.lang;
+  if (wizardState.year && !relax.noTime) q += kind === "movie" ? "&primary_release_year=" + wizardState.year : "&first_air_date_year=" + wizardState.year;
+  if (wizardState.lang && !topic) q = q.replace(/vote_count\.gte=\d+/, "vote_count.gte=" + (kind === "movie" ? 80 : 40));
   if (topic) {
     q += "&with_keywords=" + encodeURIComponent(topic.kw);
     // «algo de naturaleza» sin formato: documentales (y en series, también programas como los de cocina); al relajar, cualquier cosa
@@ -131,6 +134,17 @@ function wizardScore(item, weights, maxWeight) {
   if (wizardState.who === "friends" && (g.includes(35) || g.includes(28) || g.includes(12))) boost = 0.1;
   if (wizardState.who === "family" && (g.includes(10751) || g.includes(16))) boost = 0.15;
   if (item._because) boost += 0.2;                                   // parecida a algo que te gustó
+  if (wizardState.q) {                                                // título pedido por su nombre: el que coincide va primero
+    var nf = function (x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); };
+    var tt = nf(item.title), qq = nf(wizardState.q).replace(/^(el|la|los|las) /, "");
+    var qws = qq.split(" ").filter(function (w) { return w.length >= 3; }), hit = qws.filter(function (w) { return (" " + tt + " ").indexOf(" " + w + " ") >= 0; }).length;
+    var ov = qws.length ? hit / qws.length : 0;
+    item._match = tt === qq || tt.replace(/^(el|la|los|las) /, "") === qq ? 1 : tt.indexOf(qq) >= 0 || qq.indexOf(tt) >= 0 ? 0.9 : ov;
+    if (typeof SMART_SEARCH !== "undefined" && SMART_SEARCH.similar && SMART_SEARCH.soundKey) {   // cómo suena («straider tings»)
+      try { item._match = Math.max(item._match, SMART_SEARCH.similar(SMART_SEARCH.soundKey(qq), SMART_SEARCH.soundKey(item.title || "")) >= 0.8 ? 0.85 : 0); } catch (e) { }
+    }
+    boost += 3 * item._match;
+  }
   var noTaste = !(maxWeight > 0) || !weights || !Object.keys(weights).length;
   return 0.6 * ((item.rating || 0) / 10) + 0.25 * Math.min(1, Math.log10((item._pop || 0) + 1) / 3) + 0.45 * Math.min(1.2, taste) + boost +
     Math.random() * (noTaste ? 0.4 : 0.08);                         // sin gustos: al azar entre lo bueno; con gustos: poca variación
@@ -143,14 +157,14 @@ function wizardReason(item, topTaste) {
   if (tp) parts.push(L("Sobre ", "About ") + L(tp.es, tp.en).toLowerCase());
   if (wizardState.q) parts.push(L("Coincide con «", "Matches “") + wizardState.q + L("»", "”"));
   var mood2 = wizardFindMood2();
-  if (mood) parts.push(L("Va con tu ánimo: ", "Fits your mood: ") + wizardOptionLabel(mood) + (mood2 ? L(" y ", " and ") + wizardOptionLabel(mood2).toLowerCase() : ""));
+  if (mood) parts.push(L("Va con su ánimo: ", "Fits your mood: ") + wizardOptionLabel(mood) + (mood2 ? L(" y ", " and ") + wizardOptionLabel(mood2).toLowerCase() : ""));
   var wt = wizardTime();
   if (wt === "120+") parts.push(L("dura más de 120 min", "runs over 120 min"));
   else if (wt) parts.push(item.type === "movie"
     ? L("dura menos de " + wt + " min", "runs under " + wt + " min")
     : L("episodios de menos de " + wt + " min", "episodes under " + wt + " min"));
   if (item.rating >= 7.5) parts.push(L("muy bien valorada (", "highly rated (") + Number(item.rating).toFixed(1) + "/10)");
-  if ((item.genre_ids || []).some(function (id) { return topTaste.includes(id); })) parts.push(L("coincide con lo que sueles ver", "matches what you usually watch"));
+  if ((item.genre_ids || []).some(function (id) { return topTaste.includes(id); })) parts.push(L("coincide con lo que suele ver", "matches what you usually watch"));
   if (wizardState.who === "family") parts.push(L("apta para ver en familia", "suitable for family viewing"));
   return parts.slice(0, 3).join(" · ");
 }
@@ -227,10 +241,22 @@ function wizardCollect(relax, run) {
     jobs.push(fetchTMDB("/" + seed.type + "/" + seed.id + "/recommendations", "&page=1").then(function (d) { return { kind: seed.type, data: d, seed: seed }; }).catch(function () { return null; }));
   });
   if (wizardState.q) pages = [];                                     // «una película de Harry Potter»: se busca por nombre
-  if (wizardState.q) [1, 2].forEach(function (page) {
-    ["movie", "tv"].forEach(function (kind) {
-      if (!wizardKindOk(kind)) return;
-      jobs.push(fetchTMDB("/search/" + kind, "&include_adult=false&page=" + page + "&query=" + encodeURIComponent(wizardState.q)).then(function (d) { return { kind: kind, data: d, search: true }; }).catch(function () { return null; }));
+  // 7 dic 2026: el nombre dicho no siempre es el de TMDB («salvando al soldado Ryan» = «Rescatando al soldado Ryan»):
+  // se busca también sin la primera palabra y con las dos últimas, y gana el título que más coincide (wizardScore)
+  var qv = [];
+  if (wizardState.q) {
+    var qw = wizardState.q.split(" ");
+    qv.push(wizardState.q);
+    if (qw.length >= 3) qv.push(qw.slice(1).join(" "));
+    if (qw.length >= 3) qv.push(qw.slice(-2).join(" "));
+    if (qw.length === 2) qv.push(qw[1].length >= 4 ? qw[1] : qw[0]);
+  }
+  qv.forEach(function (qq, qi) {
+    (qi ? [1] : [1, 2]).forEach(function (page) {
+      ["movie", "tv"].forEach(function (kind) {
+        if (!wizardKindOk(kind)) return;
+        jobs.push(fetchTMDB("/search/" + kind, "&include_adult=false&page=" + page + "&query=" + encodeURIComponent(qq) + (wizardState.year ? (kind === "movie" ? "&year=" : "&first_air_date_year=") + wizardState.year : "")).then(function (d) { return { kind: kind, data: d, search: true }; }).catch(function () { return null; }));
+      });
     });
   });
   pages.forEach(function (page) {
@@ -286,7 +312,8 @@ function runWizard() {
     wizardCollect(WIZARD_RELAX[level], run).then(function (res) {
       if (run !== wizardRun) return;
       anyOk = anyOk || res.ok;
-      if (res.pool.length < 3 && level < WIZARD_RELAX.length - 1) { level++; while (!wizardFindMood2() && WIZARD_RELAX[level].noMood2 && !WIZARD_RELAX[level].noMood && level < WIZARD_RELAX.length - 1) level++; attempt(); return; }
+      if (!res.pool.length && wizardState.q && !wizardState.title) { wizardState.q = null; level = 0; attempt(); return; }   // texto libre sin resultados: se recomienda con lo demás
+      if (res.pool.length < 3 && level < WIZARD_RELAX.length - 1 && !(wizardState.q && res.pool.length)) { level++; while (!wizardFindMood2() && WIZARD_RELAX[level].noMood2 && !WIZARD_RELAX[level].noMood && level < WIZARD_RELAX.length - 1) level++; attempt(); return; }
       wizardPool = res.pool;
       wizardShown = {};
       wizardRelaxed = level > 0;

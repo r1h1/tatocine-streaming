@@ -765,3 +765,12 @@ html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero .hero-bg { -webkit-ani
   html body #tc-wizard-overlay .ia-wrap { padding-top: calc(var(--sat, env(safe-area-inset-top, 0px)) + var(--modal-gap, 12px) + 14px); }
   html body #tc-wizard-overlay .ia-head { padding-right: calc(var(--btn-h, 44px) + 12px); }
 }
+
+/* 7 dic 2026 · TV: al enfocar o pasar el puntero por el menú de arriba se ponía blanco con el texto blanco (no se leía).
+   La regla de color del menú (arriba) le ganaba a la de enfoque de TV: ahora blanco con texto negro, como el resto de píldoras. */
+body.tv-mode .top-nav .nav-links .nav-item:focus,
+body.tv-mode .top-nav .nav-links .nav-item.active:focus,
+body.tv-mode .top-nav .nav-links .nav-item:focus-visible { background: #fff !important; color: #000 !important; }
+body.tv-mode .top-nav .nav-links .nav-item:focus *,
+body.tv-mode .top-nav .nav-links .nav-item:focus svg { color: #000 !important; }
+body.tv-mode .top-nav .nav-links .nav-item:not(:focus):hover { background: rgba(255,255,255,.16) !important; color: #fff !important; }

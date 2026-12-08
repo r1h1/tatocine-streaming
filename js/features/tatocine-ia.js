@@ -68,11 +68,11 @@ var TCIA = (function () {
     movie: ["pelicula", "peliculas", "peli", "pelis", "pelicul", "film", "filme", "films", "movie", "movies", "largometraje", "cine", "peliculita"],
     tv: ["serie", "series", "seriado", "seriecita", "temporada", "temporadas", "capitulo", "capitulos", "episodio", "episodios", "show", "shows", "novela", "novelas", "telenovela", "telenovelas", "dorama", "doramas", "kdrama", "k drama", "sitcom", "miniserie", "tv show", "tv series", "season", "episodes", "maratonear", "maraton", "binge"],
     doc: ["documental", "documentales", "docu", "docus", "docuserie", "docuseries", "documentary", "documentaries", "true crime", "basada en hechos reales", "hechos reales", "historia real", "real story"],
-    anime: ["anime", "animes", "manga", "otaku", "ghibli", "japones animado", "animacion japonesa", "shonen", "isekai"],
+    anime: ["anime", "animes", "janime", "janimes", "hanime", "anim", "anine", "animee", "anyme", "ani me", "a nime", "lanime", "el anime", "animé", "manga", "otaku", "ghibli", "japones animado", "animacion japonesa", "shonen", "isekai"],
     animation: ["animada", "animadas", "animado", "animados", "animacion", "caricatura", "caricaturas", "dibujos animados", "dibujos", "pixar", "disney", "cartoon", "cartoons", "animated", "animation"]
   };
   var INTENT = {
-    all: ["sorprendeme", "sorprendenos", "sorpresa", "al azar", "random", "recomiendame", "recomiendanos", "recomienda", "que me recomiendas", "que recomiendas", "que nos recomiendas", "que me sugieres", "sugiereme", "sugiere",
+    all: ["sorprendame", "recomiendeme", "recomiendenos", "que me recomienda", "que me sugiere", "sugierame", "elija por mi", "escoja por mi", "decida por mi", "hagalo usted", "usted hagalo", "busqueme algo", "que deberia ver", "sorprendeme", "sorprendenos", "sorpresa", "al azar", "random", "recomiendame", "recomiendanos", "recomienda", "que me recomiendas", "que recomiendas", "que nos recomiendas", "que me sugieres", "sugiereme", "sugiere",
       "que debo ver", "que deberia ver", "que debería ver", "que veo", "que vemos", "que puedo ver", "que podemos ver", "que miro", "que piensas tu", "que opinas tu", "que me aconsejas", "aconsejame",
       "elige por mi", "elije por mi", "escoge por mi", "decide por mi", "elige por nosotros", "decide por nosotros", "elige todo", "elije todo", "decide todo", "escoge todo", "tu elige todo", "tu decide todo",
       "dame algo", "dame una", "ponme algo", "pon algo", "ponme una", "algo bueno", "algo chido", "algo padre", "algo interesante", "lo mejor", "lo que tu veas", "lo que tu verias", "lo que te guste",
@@ -81,7 +81,7 @@ var TCIA = (function () {
       "hazlo tu", "tu hazlo", "haz tu", "hazlo", "encargate tu", "te lo dejo a ti", "te lo dejo", "confio en ti", "lo dejo en tus manos", "tu sabes", "tu sabras", "sorprendeme tu", "elige algo", "escoge algo", "busca algo", "buscame algo", "encuentrame algo", "algo para mi", "algo para ver",
       "based on my taste", "based on my tastes", "based on what i like", "my taste", "what i like", "you do it", "do it for me", "do it yourself", "find me something", "something for me", "i trust you", "leave it to you",
       "surprise me", "recommend", "recommend me", "what should i watch", "what should we watch", "what do you recommend", "suggest something", "suggest", "pick for me", "choose for me", "decide for me", "anything good", "i dont know what to watch", "im bored", "bored", "you pick everything", "dealers choice"],
-    step: ["elige tu", "elije tu", "elegi vos", "escoge tu", "escojes tu", "decide tu", "decides tu", "tu elige", "tu elije", "tu escoge", "tu decide", "tu decides", "tu dime", "dime tu", "elige", "elije", "escoge", "decide", "como tu quieras", "como quieras", "lo que tu quieras", "lo que quieras", "lo que sea", "lo que gustes",
+    step: ["elija usted", "usted elija", "elija", "escoja", "escoja usted", "decida usted", "usted decida", "decida", "como guste", "como usted quiera", "lo que usted diga", "elige tu", "elije tu", "elegi vos", "escoge tu", "escojes tu", "decide tu", "decides tu", "tu elige", "tu elije", "tu escoge", "tu decide", "tu decides", "tu dime", "dime tu", "elige", "elije", "escoge", "decide", "como tu quieras", "como quieras", "lo que tu quieras", "lo que quieras", "lo que sea", "lo que gustes",
       "cualquiera", "cualquier cosa", "cualquier", "me da igual", "da igual", "me es igual", "igual", "no importa", "no me importa", "importa poco", "sin preferencia", "ninguna preferencia", "no tengo preferencia", "todas", "todos", "ambas", "ambos", "las dos", "los dos", "de todo", "lo que haya",
       "no se", "nose", "ni idea", "no tengo idea", "no estoy seguro", "no estoy segura", "quien sabe", "no lo se", "no sabria", "no sabria decir", "tal vez", "quiza", "puede ser", "x", "equis",
       "you choose", "you pick", "you decide", "your choice", "your call", "up to you", "whatever", "anything", "any", "either", "both", "i dont know", "idk", "dont know", "no idea", "not sure", "doesnt matter", "dont care", "i dont mind", "no preference", "dunno"],
@@ -93,6 +93,7 @@ var TCIA = (function () {
     confusedSolo: ["que", "como", "eh", "ah", "mande", "perdon", "repite", "cual", "cuales", "what", "huh", "pardon", "which", "ambiente", "mood", "genero", "formato"],
     insult: ["no sirves", "no sirve", "no sirves para nada", "no sirve para nada", "inutil", "inutiles", "tonta", "tonto", "estupida", "estupido", "idiota", "imbecil", "mensa", "menso", "babosa", "baboso", "pendeja", "pendejo", "boba", "bobo", "mala", "malisima", "pesima", "basura", "porqueria", "horrible", "que mal", "que mala", "no funcionas", "no funciona", "no me entiendes", "nunca entiendes", "me caes mal", "callate", "fastidio", "que fastidio", "aburres", "lenta", "torpe", "bruta",
       "useless", "stupid", "dumb", "idiot", "you suck", "sucks", "trash", "garbage", "terrible", "worthless", "shut up", "bad bot", "you are bad", "annoying"],
+    close: ["cierrate", "cierra", "cierrese", "callate", "callese", "calla", "silencio", "ya no quiero hablar", "no quiero hablar", "ya no quiero", "basta", "ya basta", "adios", "chao", "bye", "hasta luego", "nos vemos", "salir", "sal", "apagate", "detente", "para ya", "stop", "shut up", "close", "goodbye", "be quiet"],
     thanks: ["gracias", "muchas gracias", "mil gracias", "te agradezco", "genial", "perfecto", "excelente", "chido", "padre", "buenisimo", "me encanta", "thank you", "thanks", "thx", "great", "awesome", "perfect", "cool", "nice"]
   };
   /** Clasifica intenciones de conversación (no las de contenido): todo / paso / saludo / risa / confusión / insulto / gracias. */
@@ -111,6 +112,7 @@ var TCIA = (function () {
     }
     if (has(t, INTENT.insult)) o.insult = true;
     if (has(t, INTENT.thanks)) o.thanks = true;
+    if (has(t, INTENT.close)) o.close = true;
     return o;
   }
 
@@ -180,6 +182,31 @@ var TCIA = (function () {
   var QSTOP = ("un una uno unos unas el la los las lo de del al que q como cómo hacer hace hacen se sobre acerca trate hable hablen relacionado relacionada con por favor porfa " +
     "para ver mirar quiero queria quisiera me mi mis nos y o u e a en algo alguna alguno esta este eso esa sea pues bueno oye hola gracias tipo onda cosa cosas tema temas " +
     "about of the a an some something with on watch want like please i me my show tal vez tambien muy mas bien").split(" ");
+  /* 7 dic 2026 · Prueba real: «hay una película que se llama salvando al soldado Ryan creo yo, no me la puedes poner ahí».
+   * Un título dicho por su nombre se busca tal cual (sin preguntar género). El título termina donde empieza el relleno. */
+  var TITLE_END = / (creo|creo que|creo yo|no me|no se|me la|me lo|la puedes|lo puedes|puedes|podrias|porfa|por favor|y|pero|que es|que era|esa|ese|ahi|alli|gracias|si no|o algo|algo asi|verdad|mano|amigo|amiga|vos|usted|entonces|o sea|osea|yo creo|asi se llama|de guerra|ya) /;
+  function titleOne(rest) {
+    rest = " " + rest + " ";
+    var cut = rest.search(TITLE_END);
+    if (cut >= 0) rest = rest.slice(0, cut + 1);
+    var w = rest.trim().split(" ").filter(Boolean);
+    while (w.length && /^(la|el|los|las|una|un|uno|a|de|del|que|algo|pelicula|peli|peliculas|serie|series|documental|the|como|te|decia|eso)$/.test(w[0])) w.shift();
+    while (w.length && /^(jaja\w*|ja|je\w*|xd+|pls|please|ya|porfa|gracias|ok|okay|oye|mmm|la|el|de)$/.test(w[w.length - 1])) w.pop();
+    if (!w.length || w.length > 8 || w.join("").length < 3) return null;
+    var real = w.filter(function (x) {                                      // «quiero ver una comedia»: eso es género, no título
+      for (var k in KIND) if (KIND[k].indexOf(x) >= 0) return false;
+      for (var g in STEM.mood) if (stemHit(x, STEM.mood[g])) return false;
+      return QSTOP.indexOf(x) < 0 && !/^(jaja\w*|ja|xd+|pls|ya|porfa|gracias|ok|ahi|alli|otras|cosas|nada|todo|tema)$/.test(x);
+    });
+    return real.length ? w.join(" ") : null;
+  }
+  /** Prueba desde lo ÚLTIMO que dijo hacia atrás («…quiero ver el soldado Ryan… no me la puedes poner ahí»: «poner ahí» no es título). */
+  function titleQuery(t) {
+    var re = / (se llama|se llamaba|llamada|llamado|titulada|titulado|que dice|ponme|ponga|pongame|poneme|ponete|ponela|ponemela|pon|mostrame|muestrame|abri|abre|abreme|busca|buscame|busque|busqueme|buscate|quiero ver|quisiera ver|me gustaria ver|le gustaria ver|ponerme|poner|play|watch|called|titled|put on) /g, m, pos = [];
+    while ((m = re.exec(t))) { pos.push(m.index + m[0].length); re.lastIndex = m.index + 1; }
+    for (var k = pos.length - 1; k >= 0; k--) { var r = titleOne(t.slice(pos[k]).trim()); if (r) return r; }
+    return null;
+  }
   function freeQuery(t, words) {
     var m = t.match(/ (de|del|sobre|acerca de|que trate de|que trate sobre|que hable de|relacionad[oa] con|about|on) (.+)$/);
     if (!m) return null;
@@ -257,6 +284,8 @@ var TCIA = (function () {
     else for (var i = 0; i < KW.time.length; i++) if (has(t, KW.time[i][0])) { out.time = KW.time[i][1]; break; }
     if (out.time == null) out.time = timeFrom(t, step);
     var w = pickMap(t2, KW.who); if (w) out.who = w;
+    // «anime» que el micrófono entiende como «dime» (prueba real 7 dic 2026): dicho solo al elegir formato es anime
+    if (step === "kind" && /^ (y |pues |o |este |mmm )?dime $/.test(t2)) { out.kind = "anime"; }
     // formato: película, serie, documental, anime o animación (en «evitar» las caricaturas son algo a evitar, no un formato)
     if (step !== "avoid") {
       var kd = null, ks = Object.keys(KIND);
@@ -270,9 +299,27 @@ var TCIA = (function () {
     if (out.mood === "horror" && out.avoid && out.avoid.indexOf("horror") >= 0) delete out.mood;
     var tp = topicOf(t2, words, negated);
     if (tp) { out.topic = tp; if (!/ (comedia|terror|suspenso|accion|romance|romantic[oa]|drama|miedo) /.test(t2)) { delete out.mood; delete out.mood2; } }   // el tema manda (sin «espacial» → ciencia ficción)
-    else if (!out.mood && step !== "done") { var fq = freeQuery(t2, words); if (fq) out.q = fq; }
+    // país / idioma («películas de Japón», «inspirada en Japón», «coreana», «mexicana»)
+    var LANGS = [[/ (japon|japones|japonesa|japonesas|japoneses|japan|japanese) /, "ja"], [/ (corea|coreana|coreanas|coreano|coreanos|korea|korean) /, "ko"],
+      [/ (india|indias|hindu|bollywood) /, "hi"], [/ (francia|francesa|francesas|frances|french) /, "fr"], [/ (china|chinas|chino|chinos|chinese) /, "zh"],
+      [/ (turca|turcas|turco|turquia|turkish) /, "tr"], [/ (mexicana|mexicanas|mexicano|mexicanos|mexico|latina|latinas|latino|en espanol) /, "es"], [/ (italiana|italianas|italia|italian) /, "it"]];
+    for (var li = 0; li < LANGS.length; li++) if (LANGS[li][0].test(t2)) { out.lang = LANGS[li][1]; break; }
+    var ym = t2.match(/ (19[2-9]\d|20[0-3]\d) /); if (ym) out.year = +ym[1];
+    var tq = titleQuery(t2);
+    if (tq && out.lang) tq = null;
+    if (tq && out.year) tq = tq.replace(/ ?(de|del)? (19|20)\d\d$/, "").trim() || null;
+    if (tq && (/ (se llama|se llamaba|llamad[oa]|titulad[oa]|called|titled) /.test(t2) || out.year || (!out.mood && !tp))) { out.q = tq; out.title = true; delete out.topic; delete out.mood; delete out.mood2; }
+    else if (!out.mood && !tp && !out.lang && step !== "done") { var fq = freeQuery(t2, words); if (fq) out.q = fq; }
     var it = intents(t);
     Object.keys(it).forEach(function (k) { out[k] = it[k]; });
+    // Solo un nombre («Stranger Things»): si no se entendió nada más, se busca como título (prueba real 7 dic 2026)
+    if ((step === "kind" || step === "mood") && !Object.keys(out).some(function (k) { return out[k] != null && ["time", "greet", "laugh", "thanks"].indexOf(k) < 0; })) {
+      var FILLER = /^(jaja\w*|ja|je\w*|xd+|hola|oye|ok|okay|pues|bueno|mmm|este|la|el|verdad|mira|fijate|mano|o|sea|osea|y|que|como|digo|porfa|por|favor|gracias|pls|please|ya|a|ver|hey|holi|buenas)$/;
+      var t3 = t; for (var gi = 0; gi < 2; gi++) INTENT.greet.concat(INTENT.thanks).sort(function (a, b) { return b.length - a.length; }).forEach(function (g) { t3 = t3.split(" " + g + " ").join(" "); });
+      var tw = t3.trim().split(" ").filter(Boolean); while (tw.length && FILLER.test(tw[0])) tw.shift(); while (tw.length && FILLER.test(tw[tw.length - 1])) tw.pop();
+      var bare = tw.filter(function (x) { return QSTOP.indexOf(x) < 0 && NEG.indexOf(x) < 0 && [INTENT.greet, INTENT.laugh, INTENT.confusedSolo, INTENT.thanks, INTENT.insult].every(function (l) { return l.indexOf(x) < 0; }) && !has(" " + x + " ", INTENT.greet); });
+      if (bare.length >= 1 && bare.length <= 6 && bare.join("").length >= 4 && tw.length <= 8) { out.q = tw.join(" "); out.title = true; delete out.greet; delete out.laugh; delete out.thanks; }
+    }
     // «elige» / «decide» sueltos pueden venir dentro de «elige por mí» (eso ya es todo) o de «quiero una comedia, elige tú la duración»
     return out;
   }
@@ -280,33 +327,35 @@ var TCIA = (function () {
   // ---- Frases (texto) y audio pregrabado ----
   var SAY = {
     // 7 dic 2026: «¿Qué ambiente tienes?» confundía (prueba real): ahora pregunta formato y género con ejemplos
-    hello: { es: "¡Hola! ¿Qué quieres ver? Dime algo como «una comedia» o «un documental de cocina».", en: "Hi! What do you want to watch? Say something like “a comedy” or “a cooking documentary”.", clip: "hola2" },
-    kind: { es: "¿Qué quieres ver? ¿Película, serie, documental o anime?", en: "What do you want to watch? A movie, a series, a documentary or anime?", clip: "tipo" },
-    mood: { es: "¿De qué tipo o de qué tema? Por ejemplo comedia, acción, cocina o naturaleza.", en: "What kind or what topic? For example comedy, action, cooking or nature.", clip: "genero" },
-    time: { es: "¿Cuánto tiempo tienes? Si te da igual, dime «elige tú».", en: "How much time do you have? If you don't mind, just say “you choose”.", clip: "tiempo2" },
-    who: { es: "¿Con quién vas a ver?", en: "Who are you watching with?", clip: "quien" },
-    avoid: { es: "¿Algo que prefieras evitar?", en: "Anything you'd rather avoid?", clip: "evitar" },
-    search: { es: "¡Va! Ya te busco.", en: "Okay! Looking now.", clip: "buscando" },
-    results: { es: "Mira, te recomiendo esto.", en: "Here's what I recommend.", clip: "resultados" },
-    more: { es: "Aquí van otras.", en: "Here are some others.", clip: "otra" },
+    hello: { es: "Hola, ¿qué le gustaría ver? Por ejemplo una comedia o un documental de cocina.", en: "Hi! What do you want to watch? Say something like “a comedy” or “a cooking documentary”.", clip: "hola2" },
+    kind: { es: "¿Qué le gustaría ver? ¿Película, serie, documental o anime?", en: "What do you want to watch? A movie, a series, a documentary or anime?", clip: "tipo" },
+    mood: { es: "¿De qué género o tema? Por ejemplo comedia, acción, cocina o naturaleza.", en: "What kind or what topic? For example comedy, action, cooking or nature.", clip: "genero" },
+    time: { es: "¿Cuánto tiempo tiene?", en: "How much time do you have? If you don't mind, just say “you choose”.", clip: "tiempo2" },
+    who: { es: "¿Con quién lo va a ver?", en: "Who are you watching with?", clip: "quien" },
+    avoid: { es: "¿Algo que prefiera evitar?", en: "Anything you'd rather avoid?", clip: "evitar" },
+    search: { es: "Perfecto, ya le busco algo.", en: "Okay! Looking now.", clip: "buscando" },
+    results: { es: "Le recomiendo esto.", en: "Here's what I recommend.", clip: "resultados" },
+    more: { es: "Aquí tiene otras opciones.", en: "Here are some others.", clip: "otra" },
     // 7 dic 2026 (pedido de Daniel): cuando no entiende o no oye, responde con calidez y en voz alta, en español neutro (antes: «Enfócate»).
-    focus: { es: "Perdón, no te entendí.", en: "Sorry, I didn't get that.", clip: "perdona" },
-    repeat: { es: "No te escuché. ¿Me repites?", en: "I didn't hear you. Say that again?", clip: "repite" },
-    here: { es: "Aquí sigo. Toca el micrófono cuando quieras.", en: "I'm here. Tap the microphone whenever you want.", clip: "aqui" },
-    greet: { es: "¡Hola! Qué gusto.", en: "Hi there!", clip: "saludo" },
-    ex_kind: { es: "Dime si quieres película, serie, documental o anime. O di «elige tú» y yo escojo.", en: "Tell me if you want a movie, a series, a documentary or anime. Or say “you choose” and I'll pick.", clip: "exp-tipo" },
-    ex_mood: { es: "Dime un género, como comedia o terror, o un tema, como cocina, animales o deportes. O di «elige tú».", en: "Tell me a genre, like comedy or horror, or a topic, like cooking, animals or sports. Or say “you choose”.", clip: "exp-genero" },
-    ex_time: { es: "Dime cuánto tiempo tienes para ver, por ejemplo media hora, una hora o dos horas. Si no importa, dime «me da igual».", en: "Tell me how much time you have, for example half an hour, an hour or two hours. If it doesn't matter, say “I don't mind”.", clip: "exp-tiempo" },
-    ex_who: { es: "Así elijo algo adecuado: dime si lo verás solo, en pareja, en familia o con amigos.", en: "That way I can pick something suitable: tell me if you'll watch alone, as a couple, with family or with friends.", clip: "exp-quien" },
-    ex_avoid: { es: "Si hay algo que no te gusta, como el terror o la guerra, dímelo. Si no, dime «nada».", en: "If there's something you don't like, such as horror or war, tell me. If not, just say “nothing”.", clip: "exp-evitar" },
-    ex_done: { es: "Puedes pedirme otras, algo más corto o empezar de nuevo.", en: "You can ask for others, something shorter, or to start over.", clip: "exp-fin" },
-    sorry: { es: "Perdón, quiero ayudarte.", en: "Sorry, I want to help.", clip: "perdona2" },
-    pick: { es: "Va, yo elijo.", en: "Okay, I'll choose.", clip: "elijo" },
-    pickall: { es: "¡Va! Te elijo algo bueno.", en: "Okay! I'll pick something good.", clip: "todo" },
-    kidsno: { es: "Eso no está en tu perfil, pero tengo cosas muy divertidas. Elige una opción.", en: "That isn't on your profile, but I have lots of fun things. Pick an option.", clip: "ninos" },
+    focus: { es: "Disculpe, no le entendí.", en: "Sorry, I didn't get that.", clip: "perdona" },
+    repeat: { es: "No le escuché bien, ¿me lo repite?", en: "I didn't hear you. Say that again?", clip: "repite" },
+    here: { es: "Aquí estoy. Toque el micrófono cuando guste.", en: "I'm here. Tap the microphone whenever you want.", clip: "aqui" },
+    greet: { es: "Hola, qué gusto saludarle.", en: "Hi there!", clip: "saludo" },
+    ex_kind: { es: "Dígame si prefiere película, serie, documental o anime, o diga «elija usted» y yo escojo.", en: "Tell me if you want a movie, a series, a documentary or anime. Or say “you choose” and I'll pick.", clip: "exp-tipo" },
+    ex_mood: { es: "Dígame un género como comedia o terror, o un tema como cocina, animales o deportes, o diga «elija usted».", en: "Tell me a genre, like comedy or horror, or a topic, like cooking, animals or sports. Or say “you choose”.", clip: "exp-genero" },
+    ex_time: { es: "Dígame cuánto tiempo tiene, por ejemplo una hora o dos horas.", en: "Tell me how much time you have, for example half an hour, an hour or two hours. If it doesn't matter, say “I don't mind”.", clip: "exp-tiempo" },
+    ex_who: { es: "Dígame si lo verá solo, en pareja, en familia o con amigos.", en: "That way I can pick something suitable: tell me if you'll watch alone, as a couple, with family or with friends.", clip: "exp-quien" },
+    ex_avoid: { es: "Si hay algo que no le guste dígamelo, o diga «nada».", en: "If there's something you don't like, such as horror or war, tell me. If not, just say “nothing”.", clip: "exp-evitar" },
+    ex_done: { es: "Puede pedirme otras opciones, algo más corto o empezar de nuevo.", en: "You can ask for others, something shorter, or to start over.", clip: "exp-fin" },
+    sorry: { es: "Disculpe, de verdad quiero ayudarle.", en: "Sorry, I want to help.", clip: "perdona2" },
+    pick: { es: "Perfecto, yo elijo.", en: "Okay, I'll choose.", clip: "elijo" },
+    pickall: { es: "Con gusto, le elijo algo bueno.", en: "Okay! I'll pick something good.", clip: "todo" },
+    kidsno: { es: "Eso no está disponible en este perfil, pero tengo opciones muy divertidas. Elija una.", en: "That isn't on your profile, but I have lots of fun things. Pick an option.", clip: "ninos" },
+    bye: { es: "Con gusto, hasta luego.", en: "Sure, see you later.", clip: "adios" },
+    found: { es: "Aquí la tiene.", en: "Here it is.", clip: "aquitiene" },
     noadult: { es: "Claro, nada de contenido para adultos.", en: "Sure, no adult content.", clip: "noadulto" },
-    thanks: { es: "¡De nada! Que lo disfrutes.", en: "You're welcome! Enjoy.", clip: "denada" },
-    empty: { es: "Mmm, con eso no encontré nada. ¿Probamos con otra cosa?", en: "Hmm, I found nothing with that. Shall we try something else?", clip: "nada2" }
+    thanks: { es: "Con mucho gusto, que lo disfrute.", en: "You're welcome! Enjoy.", clip: "denada" },
+    empty: { es: "No encontré nada con eso. ¿Probamos con otra cosa?", en: "Hmm, I found nothing with that. Shall we try something else?", clip: "nada2" }
   };
   var audio = null, speakTimer = 0, playToken = 0, clipURL = {}, sayWords = [], lastSpoke = 0, innerPause = false;
   function iaLang() { return typeof UI_LANG !== "undefined" && UI_LANG === "en" ? "en" : "es"; }
@@ -389,12 +438,12 @@ var TCIA = (function () {
     var tv = typeof IS_TV !== "undefined" && IS_TV;
     return '<div class="ia-wrap">' +
       '<div class="ia-head"><div class="ia-orb" aria-hidden="true"><span></span><i></i></div>' +
-      '<div class="ia-id"><strong>TatoCine IA</strong><small>' + L("Te ayudo a elegir qué ver", "I'll help you pick something") + '</small></div>' +
+      '<div class="ia-id"><strong>TatoCine IA</strong><small>' + L("Le ayudo a elegir qué ver", "I'll help you pick something") + '</small></div>' +
       '<button type="button" class="ia-mute" data-ia="mute" aria-pressed="' + muted() + '" aria-label="' + (muted() ? L("Activar voz", "Turn voice on") : L("Silenciar voz", "Mute voice")) + '">' + (muted() ? ICON_MUTE : ICON_SOUND) + "</button></div>" +
       '<div class="ia-log" id="ia-log" role="log" aria-live="polite"></div>' +
       '<div class="ia-chips" id="ia-chips"></div>' +
       '<form class="ia-input" id="ia-form" autocomplete="off">' +
-      (tv ? "" : '<input type="text" id="ia-text" maxlength="120" placeholder="' + L("Escribe o toca una opción…", "Type or tap an option…") + '" aria-label="' + L("Tu respuesta", "Your answer") + '">') +
+      (tv ? "" : '<input type="text" id="ia-text" maxlength="120" placeholder="' + L("Escriba o toque una opción…", "Type or tap an option…") + '" aria-label="' + L("Tu respuesta", "Your answer") + '">') +
       (voiceAvailable() ? '<button type="button" class="ia-mic" data-ia="mic" aria-label="' + L("Hablar", "Speak") + '">' + ICON_MIC + "</button>" : "") +
       (tv ? "" : '<button type="submit" class="ia-send" aria-label="' + L("Enviar", "Send") + '">' + ICON_SEND + "</button>") +
       "</form></div>";
@@ -418,19 +467,19 @@ var TCIA = (function () {
   function renderChips() {
     var box = document.getElementById("ia-chips"); if (!box) return;
     var kids = kidsContext(), h = "";
-    var pickMe = chip(L("Elige tú", "You choose"), step + ":any");
+    var pickMe = chip(L("Elija usted", "You choose"), step + ":any");
     if (step === "kind") {
       [["movie", "Película", "Movie"], ["tv", "Serie", "Series"], ["doc", "Documental", "Documentary"], ["anime", "Anime", "Anime"]].concat(kids ? [] : [["animation", "Animación", "Animation"]]).forEach(function (k) { h += chip(L(k[1], k[2]), "kind:" + k[0]); });
       h += pickMe;
       h += '<span class="ia-quick-break"></span>';
-      h += '<button type="button" class="wiz-chip ia-chip ia-quick" data-ia="chip" data-value="cmd:all">' + L("Recomiéndame algo", "Recommend me something") + "</button>";
+      h += '<button type="button" class="wiz-chip ia-chip ia-quick" data-ia="chip" data-value="cmd:all">' + L("Recomiéndeme algo", "Recommend me something") + "</button>";
       h += '<button type="button" class="wiz-chip ia-chip ia-quick" data-act="wizard-couple">' + L("Decidir en pareja", "Decide as a couple") + "</button>";
     } else if (step === "mood") {
       (kids ? WIZARD_OPTIONS.moods.filter(function (m) { return WIZARD_OPTIONS.kidMoods.indexOf(m.k) >= 0; }) : WIZARD_OPTIONS.moods).forEach(function (m) { h += chip(wizardOptionLabel(m), "mood:" + m.k); });
       ["cooking", "nature", "animals", "history", "sports", "music"].forEach(function (k) { var tp = WIZARD_TOPICS[k]; if (tp) h += chip(L(tp.es, tp.en), "topic:" + k); });
       h += pickMe;
       h += '<span class="ia-quick-break"></span>';
-      h += '<button type="button" class="wiz-chip ia-chip ia-quick" data-act="wizard-random">' + L("Ver en base a tus gustos", "Based on your taste") + "</button>";
+      h += '<button type="button" class="wiz-chip ia-chip ia-quick" data-act="wizard-random">' + L("Según sus gustos", "Based on your taste") + "</button>";
       h += '<button type="button" class="wiz-chip ia-chip ia-quick" data-act="wizard-couple">' + L("Decidir en pareja", "Decide as a couple") + "</button>";
     } else if (step === "time") { WIZARD_OPTIONS.times.forEach(function (t) { h += chip(t === "120+" ? L("Más de 120 min", "Over 120 min") : t + " min", "time:" + t); }); h += chip(L("Me da igual", "I don't mind"), "time:any"); }
     else if (step === "who") { WIZARD_OPTIONS.who.forEach(function (o) { h += chip(wizardOptionLabel(o), "who:" + o.k); }); h += chip(L("Da igual", "Doesn't matter"), "who:any"); }
@@ -464,6 +513,9 @@ var TCIA = (function () {
       wizardState.mood = r.mood; got = true;
       wizardState.mood2 = r.mood2 && (!kids || WIZARD_OPTIONS.kidMoods.indexOf(r.mood2) >= 0) ? r.mood2 : null;
     }
+    if (r.lang) { wizardState.lang = r.lang; got = true; if (wizardState.mood == null) wizardState.mood = "any"; }
+    if (r.year) { wizardState.year = r.year; }
+    if (r.title) wizardState.title = true;
     if (r.topic) { wizardState.topic = r.topic; wizardState.q = null; got = true; }
     else if (r.q) { wizardState.q = r.q; wizardState.topic = null; got = true; }
     if (r.time != null) { wizardState.time = r.time; got = true; }
@@ -517,6 +569,8 @@ var TCIA = (function () {
     if (handsFree) setTimeout(relisten, 0);
     bubble("me", escapeHTML(text));
     var r = fromChip || parse(text, step);
+    // «ciérrate», «cállate», «ya no quiero hablar contigo»: se despide corto y se cierra (prueba real 7 dic 2026)
+    if (r.close && !r.q && !r.topic && !r.kind && !r.mood && !(r.avoid && r.avoid.length)) { stopHandsFree(); botSay(["bye"]); setTimeout(function () { stopAudio(); closeWizard(); }, 1300); return; }
     if (r.cmd === "restart") { start(true); return; }
     if (r.cmd === "random" || r.cmd === "all") { r = { all: true }; }
     if (r.cmd === "more" && step === "done") { search(); return; }
@@ -527,7 +581,7 @@ var TCIA = (function () {
     }
     if (step === "done" && apply(r)) { botSay(["search"]); search(); return; }
     if (step === "done") {
-      if (r.all) { search(); return; }
+      if (r.all || r.delegate) { search(); return; }
       if (r.thanks) { botSay(["thanks"]); return; }
       botSay(r.insult ? ["sorry", "ex_done"] : r.confused || r.delegate ? ["ex_done"] : ["focus", "ex_done"]);
       return;
@@ -565,6 +619,24 @@ var TCIA = (function () {
         tmp.id = ""; hold.id = "tc-wizard-body"; busy = false;
         var picks = tmp.__picks || [], note = tmp.querySelector(".wiz-note");
         tmp.remove();
+        // Pidió un título por su nombre y lo encontramos: se abre directo («no me la puedes poner ahí»)
+        var best = wizardState.title && picks.length ? picks.slice().sort(function (x, y) { return (y._match || 0) - (x._match || 0); })[0] : null;
+        if (best && (best._match || 0) >= 0.6) {
+          botSay(["found"]);
+          setTimeout(function () { closeWizard(); if (typeof openDetails === "function") openDetails(best.id, best.type); }, 900);
+          return;
+        }
+        // Título que no salió tal cual («straider tings» = Stranger Things): se compara por cómo suena con lo más visto y mejor valorado
+        if (wizardState.title && wizardState.q && !(best && (best._match || 0) >= 0.6)) {
+          var qq = wizardState.q; busy = true;
+          soundMatch(qq).then(function (hit) {
+            busy = false;
+            if (hit) { botSay(["found"]); setTimeout(function () { closeWizard(); if (typeof openDetails === "function") openDetails(hit.id, hit.type); }, 900); return; }
+            if (picks.length) { setTimeout(function () { closeWizard(); openRecs(picks, ""); }, 500); return; }
+            if (typeof performSearch === "function") { closeWizard(); try { $searchInput.value = qq; window.scrollTo(0, 0); } catch (e) { } performSearch(qq); }   // el buscador muestra «No se encontró…»
+          });
+          return;
+        }
         if (!picks.length) { bubble("bot", escapeHTML(q("empty"))); play(["nada2"]); step = "done"; renderChips(); return; }
         // Se cierra la conversación y se abre «Recomendaciones de TatoCine IA»
         setTimeout(function () { closeWizard(); openRecs(picks, note ? note.textContent : ""); }, 500);
@@ -572,6 +644,33 @@ var TCIA = (function () {
       }
       setTimeout(wait, 150);
     })();
+  }
+
+  /** Lo más popular y mejor valorado (se pide una vez por sesión) y el título que SUENA casi igual a lo dicho (≥ 0,75). */
+  var popCache = null;
+  function soundMatch(text) {
+    if (typeof SMART_SEARCH === "undefined" || !SMART_SEARCH.similar) return Promise.resolve(null);
+    if (!popCache) {
+      var eps = [["/trending/all/week", 1], ["/trending/all/week", 2], ["/trending/all/week", 3], ["/tv/popular", 1], ["/tv/popular", 2], ["/movie/popular", 1], ["/movie/popular", 2],
+        ["/tv/top_rated", 1], ["/movie/top_rated", 1]];
+      // lo MÁS VOTADO de la historia (donde están los títulos famosos que la gente pide por nombre: Stranger Things, Titanic…)
+      [1, 2, 3, 4, 5].forEach(function (pg) { eps.push(["/discover/tv", pg, "&sort_by=vote_count.desc"]); eps.push(["/discover/movie", pg, "&sort_by=vote_count.desc"]); });
+      popCache = Promise.all(eps.map(function (e) {
+        return fetchTMDB(e[0], "&page=" + e[1] + (e[2] || "")).then(function (d) { return ((d && d.results) || []).map(function (r) { r._t = r.media_type || (/\/tv/.test(e[0]) ? "tv" : "movie"); return r; }); }).catch(function () { return []; });
+      })).then(function (all) { return [].concat.apply([], all).filter(function (r) { return (r._t === "movie" || r._t === "tv") && !r.adult; }); });
+    }
+    var key = SMART_SEARCH.soundKey(text);
+    return popCache.then(function (list) {
+      var best = null, bs = 0;
+      list.forEach(function (r) {
+        var sc = Math.max(SMART_SEARCH.similar(key, SMART_SEARCH.soundKey(r.title || r.name || "")), SMART_SEARCH.similar(key, SMART_SEARCH.soundKey(r.original_title || r.original_name || "")));
+        if (sc > bs) { bs = sc; best = r; }
+      });
+      if (!best || bs < 0.75) return null;
+      var hit = { id: best.id, type: best._t };
+      if (!kidsContext()) return hit;
+      return kidsFilterSearch([best._t === "tv" ? mapTvResult(best) : mapMovieResult(best)], 1).then(function (ok) { return ok && ok.length ? hit : null; });   // Niños: falla cerrado
+    }).catch(function () { return null; });
   }
 
   // ---- Modal «Recomendaciones de TatoCine IA»: 3 a la vez y «Otras recomendaciones» carga otras 3 ----
@@ -653,19 +752,20 @@ var TCIA = (function () {
 
   // ---- Voz (reconocimiento) ----
   var rec = null, listening = false;
-  function micState(on) { listening = on; var b = document.querySelector("#tc-wizard-overlay .ia-mic"); if (b) { b.classList.toggle("listening", on); b.setAttribute("aria-pressed", on ? "true" : "false"); } var o = document.querySelector("#tc-wizard-overlay .ia-orb"); if (o) o.classList.toggle("listening", on); }
+  function micState(on, keepUi) { listening = on; if (!on && keepUi) return; var b = document.querySelector("#tc-wizard-overlay .ia-mic"); if (b) { b.classList.toggle("listening", on); b.setAttribute("aria-pressed", on ? "true" : "false"); } var o = document.querySelector("#tc-wizard-overlay .ia-orb"); if (o) o.classList.toggle("listening", on); }
   // Modo manos libres (como ChatGPT): con un toque al micrófono se queda escuchando toda la conversación; vuelve a
   // escuchar solo cuando la IA termina de hablar, hasta que salen las recomendaciones. Otro toque o cerrar lo apaga.
   var handsFree = false, quietTries = 0, relistenTimer = 0;
   function overlayOpen() { var o = document.getElementById("tc-wizard-overlay"); return !!(o && o.classList.contains("open") && document.getElementById("ia-log")); }
-  function stopHandsFree() { handsFree = false; quietTries = 0; clearTimeout(relistenTimer); }
+  function stopHandsFree() { handsFree = false; quietTries = 0; clearTimeout(relistenTimer); if (!listening) micState(false); }
   /* 7 dic 2026 · Como una llamada: en computadora y Android el micrófono queda abierto MIENTRAS la IA habla; si le hablas,
    * se calla y te escucha (lo que se oye de su propia voz se descarta comparándolo con lo que está diciendo).
    * En iPhone el sistema baja o corta el audio al grabar: ahí se turna, pero el micrófono se abre al instante. */
-  var IOS = /iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   function nativeVoice() { try { return !!(window.TatoNative && TatoNative.hasVoice && TatoNative.hasVoice()); } catch (e) { return false; } }
   function canBarge() {
-    if (IOS || nativeVoice() || muted() || !(window.SpeechRecognition || window.webkitSpeechRecognition)) return false;
+    // 7 dic 2026: también en iPhone (pedido: «si le hablo mientras habla no me registra»). Si el sistema pausa la voz al abrir
+    // el micrófono, audio.onpause lo detecta, la voz sigue y se vuelve a turnos solo en ese aparato.
+    if (nativeVoice() || muted() || !(window.SpeechRecognition || window.webkitSpeechRecognition)) return false;
     try { if (localStorage.getItem("tatoIaNoBarge") === "1") return false; } catch (e) { }
     return true;
   }
@@ -717,7 +817,7 @@ var TCIA = (function () {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { stopHandsFree(); return; }
     var finalT = "", interimT = "", silence = 0, failed = false, box = document.getElementById("ia-text");
-    var me = rec = new SR(); rec.lang = UI_LANG === "en" ? "en-US" : "es-ES";
+    var me = rec = new SR(); rec.lang = UI_LANG === "en" ? "en-US" : "es-MX";   // español latino (con es-ES «anime» salía «dime»)
     // 7 dic 2026 · En el iPhone el reconocimiento a veces queda «escuchando» para siempre sin entregar nada ni terminar:
     // si en 9 s no llega nada se aborta, y si tras parar no termina en 1,8 s se cierra a mano (se usa lo que se alcanzó a oír).
     var ended = false, stuckDog = 0, base = 0, quietDog = 0;
@@ -734,6 +834,8 @@ var TCIA = (function () {
         if (ev.results[i].isFinal) finalT += piece + " "; else interimT += piece + " ";
       }
       finalT = dedupe(finalT + interimT) + " "; interimT = "";
+      var junk = finalT.replace(/[^a-záéíóúñ]/gi, "").length < 4 || /^\s*(c?n?m+|eme|mm+|hm+|ah+|eh+)(\s+(c?n?m+|eme|mm+))*\s*$/i.test(finalT);
+      if (junk && (speakingNow() || Date.now() - lastSpoke < 1500)) { base = ev.results.length; finalT = ""; return; }   // ruidos o su propia voz
       if (speakingNow()) {
         if (isEcho(finalT)) { base = ev.results.length; finalT = ""; return; }   // es su propia voz: se ignora
         stopAudio();                                                            // la interrumpieron: se calla y escucha
@@ -749,13 +851,13 @@ var TCIA = (function () {
       if (err === "aborted" || err === "no-speech") return;            // el silencio se maneja en onend
       failed = true; micState(false); stopHandsFree();
       if (err === "not-allowed" && !userTap) { botSay(["here"]); return; }   // iPhone: abrir el micrófono solo pide un toque
-      if (err === "not-allowed") { bubble("bot", escapeHTML(L("Permite el micrófono en tu navegador para hablar conmigo, o escribe tu respuesta.", "Allow the microphone in your browser to talk to me, or type your answer."))); return; }
+      if (err === "not-allowed") { bubble("bot", escapeHTML(L("Permita el micrófono en su navegador para hablar conmigo, o escriba su respuesta.", "Allow the microphone in your browser to talk to me, or type your answer."))); return; }
       var ok = false; try { ok = localStorage.getItem("tatoVoiceOk") === "1"; } catch (e) { }
       if (!ok && userTap && (err === "service-not-allowed" || err === "language-not-supported")) {
         // el navegador no tiene servicio de voz (y nunca funcionó aquí): se quita el micrófono y se avisa
         try { localStorage.setItem("tatoVoiceOff2", "1"); } catch (e) { }
         var mb = document.querySelector("#tc-wizard-overlay .ia-mic"); if (mb) mb.remove();
-        bubble("bot", escapeHTML(L("La voz no funciona en este navegador. Escribe o toca una opción (en Chrome, Edge, Safari y las apps de TatoCine sí puedes hablarme).", "Voice doesn't work in this browser. Type or tap an option (in Chrome, Edge, Safari and the TatoCine apps you can talk to me).")));
+        bubble("bot", escapeHTML(L("La voz no funciona en este navegador. Escriba o toque una opción (en Chrome, Edge, Safari y las apps de TatoCine sí puede hablarme).", "Voice doesn't work in this browser. Type or tap an option (in Chrome, Edge, Safari and the TatoCine apps you can talk to me).")));
         return;
       }
       botSay(["here"]);                                                 // falla pasajera (red, servicio): con calma, se puede volver a intentar
@@ -764,7 +866,7 @@ var TCIA = (function () {
       if (ended) return; ended = true; clearTimeout(quietDog); clearTimeout(stuckDog);
       if (rec !== me && rec) return;                                    // ya hay otro reconocimiento en marcha
       var discard = !!me.__discard;
-      clearTimeout(silence); micState(false); rec = null;
+      clearTimeout(silence); micState(false, handsFree && !failed && overlayOpen()); rec = null;   // en conversación el micrófono no «parpadea» entre frases
       if (failed) return;
       if (discard) { relisten(); return; }
       var text = (finalT + interimT).trim();
@@ -780,32 +882,43 @@ var TCIA = (function () {
     try { rec.start(); micState(true); }
     catch (e) { micState(false); stopHandsFree(); if (!userTap) botSay(["here"]); }
   }
-  // App de TV: mientras TatoCine IA escucha, la voz del mando contesta aquí y no en el buscador
-  (function hookNative() {
+  // App de TV: con TatoCine IA abierta, la voz (micrófono de la pantalla o botón del mando) contesta aquí y no en el buscador.
+  // 7 dic 2026: antes se enganchaba al cargar este archivo, ANTES que voice-search.js (que define tcNativeVoice después):
+  // el enganche no ocurría nunca y en la TV todo lo que se le decía a la IA se iba al buscador. Ahora se engancha al terminar de cargar.
+  function hookNative() {
     var orig = window.tcNativeVoice, origEv = window.tcNativeVoiceEvent;
-    if (typeof orig !== "function") return;
-    window.tcNativeVoice = function (text) {
-      if (!window.__tciaListening) return orig.apply(this, arguments);
+    if (typeof orig !== "function" || orig.__tcia) return;
+    var mine = function (text) {
+      if (!window.__tciaListening && !overlayOpen()) return orig.apply(this, arguments);
       window.__tciaListening = false; micState(false);
+      var box = document.getElementById("ia-text"); if (box) box.value = "";
       if (text) heard(String(text));
       else if (handsFree && ++quietTries <= 3) { if (quietTries === 2) botSay(["repeat"]); relisten(); }
       else { stopHandsFree(); botSay(["here"]); }
     };
-    window.tcNativeVoiceEvent = function (type) {
-      if (!window.__tciaListening) return origEv && origEv.apply(this, arguments);
-      if (type === "denied" || type === "error") { window.__tciaListening = false; micState(false); stopHandsFree(); if (origEv) origEv.apply(this, arguments); }
+    mine.__tcia = true; window.tcNativeVoice = mine;
+    window.tcNativeVoiceEvent = function (type, text) {
+      if (!window.__tciaListening && !overlayOpen()) return origEv && origEv.apply(this, arguments);
+      if (type === "start" || type === "ready") { stopAudio(); micState(true); window.__tciaListening = true; return; }   // botón del mando
+      if (type === "partial") { var box = document.getElementById("ia-text"); if (box && text) box.value = text; return; }
+      if (type === "denied") { window.__tciaListening = false; micState(false); stopHandsFree(); if (origEv) origEv.apply(this, arguments); return; }
+      if (type === "error") {                                           // no oyó nada / no entendió: como un silencio, sin avisos del buscador
+        window.__tciaListening = false; micState(false);
+        if (handsFree && ++quietTries <= 3) { if (quietTries === 2) botSay(["repeat"]); relisten(); } else { stopHandsFree(); botSay(["here"]); }
+      }
     };
-  })();
+  }
+  if (document.readyState === "complete") setTimeout(hookNative, 0); else if (window.addEventListener) window.addEventListener("load", hookNative);
 
   function start(restart) {
     var body = document.getElementById("tc-wizard-body"); if (!body) return;
     stopAudio(); busy = false;
     wizardRandom = false;
-    wizardState = { kind: null, mood: null, time: null, who: null, avoid: [], avoidAsked: false, topic: null, q: null };
+    wizardState = { kind: null, mood: null, time: null, who: null, avoid: [], avoidAsked: false, topic: null, q: null, lang: null, year: null, title: false };
     body.innerHTML = frame();
     log = document.getElementById("ia-log");
     step = "kind"; fails = 0;
-    preloadClips();
+    preloadClips(); hookNative();
     renderChips();
     botSay(restart ? ["kind"] : ["hello"]);
     focusFirst();

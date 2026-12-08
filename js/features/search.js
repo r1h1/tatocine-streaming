@@ -49,11 +49,18 @@
       try {
         var row = $rowsContainer.querySelector(".row");
         if (row) {
-          var top = row.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0);
+          var y0 = window.pageYOffset || document.documentElement.scrollTop || 0;
+          var top = row.getBoundingClientRect().top + y0;
           var nav = document.querySelector(".top-nav");
+          var navH = nav ? nav.getBoundingClientRect().bottom : 0;
           var off = nav && getComputedStyle(nav).position === "fixed" ? nav.offsetHeight + 8 : 12;
-          window.scrollTo(0, Math.max(0, top - off));
-          if (typeof IS_TV !== "undefined" && IS_TV) { var c = row.querySelector(".card, [tabindex]"); if (c && c.focus) c.focus(); }
+          var target = Math.max(0, top - off);
+          // 7 dic 2026 («me baja la barra de búsqueda»): la barra se queda arriba, visible bajo el encabezado; se sube solo
+          // hasta ahí y los resultados quedan justo debajo (antes la barra terminaba encima del logo).
+          var sb = $searchInput && $searchInput.getBoundingClientRect();
+          if (sb && sb.height) target = Math.min(target, Math.max(0, sb.top + y0 - Math.max(navH, 0) - 12));
+          window.scrollTo(0, target);
+          if (typeof IS_TV !== "undefined" && IS_TV) { var c = row.querySelector(".card, [tabindex]"); if (c && c.focus) { try { c.focus({ preventScroll: true }); } catch (e) { c.focus(); } } }
         }
         if (typeof showToast === "function" && n) showToast(n === 1 ? L("1 resultado para «" + q + "»", "1 result for “" + q + "”") : L(n + " resultados para «" + q + "»", n + " results for “" + q + "”"));
       } catch (e) { }
