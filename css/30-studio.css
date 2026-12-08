@@ -757,3 +757,11 @@ html:not(.tc-tv) body:not(.tv-mode) .nav-links .nav-item { font-size: calc(16.5p
 html:not(.tc-br-old) body:not(.rm):not(.hc) .hero .hero-bg { -webkit-animation-duration: 10s !important; animation-duration: 10s !important; }
 html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero .hero-bg { -webkit-animation-duration: 14s !important; animation-duration: 14s !important; }
 .details-backdrop { -webkit-animation-duration: 17s; animation-duration: 17s; }
+
+/* 7 dic 2026 · TatoCine IA en el iPhone (PWA): la X quedaba pegada a la isla/barra de estado. Más aire arriba y la cabecera
+   de la IA alineada con la X. */
+@media (max-width: 820px) {
+  html body #tc-wizard-overlay .tc-profile-create-close { top: calc(var(--sat, env(safe-area-inset-top, 0px)) + var(--modal-gap, 12px) + 16px) !important; }
+  html body #tc-wizard-overlay .ia-wrap { padding-top: calc(var(--sat, env(safe-area-inset-top, 0px)) + var(--modal-gap, 12px) + 14px); }
+  html body #tc-wizard-overlay .ia-head { padding-right: calc(var(--btn-h, 44px) + 12px); }
+}

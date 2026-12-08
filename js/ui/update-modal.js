@@ -13,6 +13,7 @@ var TC_RELEASE_NOTES = {
     "Fix: el micrófono ya no se desactiva tras una falla.",
       "Nuevo: TatoCine IA te recomienda según lo que te gusta («Porque viste…») y, si aún no hay gustos, al azar entre lo mejor.",
       "Fix: TatoCine IA ahora dice en voz alta cuando no te entiende y ya no repite lo que dijiste.",
+      "Nuevo: TatoCine IA pregunta si quieres película, serie, documental o anime, te explica cuando no queda claro y elige por ti si le dices «elige tú», «no sé» o «basado en mis gustos».",
     "Fix: servidor seguro primero en la web y búsqueda a los resultados."
   ],
   en: [
@@ -20,6 +21,7 @@ var TC_RELEASE_NOTES = {
     "Fix: the microphone no longer turns off after a failure.",
       "New: TatoCine AI recommends based on what you like (“Because you watched…”) and, if there are no tastes yet, at random among the best.",
       "Fix: TatoCine AI now says out loud when it doesn't understand you and no longer repeats what you said.",
+      "New: TatoCine AI asks if you want a movie, series, documentary or anime, explains itself when something isn't clear and picks for you if you say “you choose”, “I don't know” or “based on my taste”.",
     "Fix: safe server first on the web and search goes to results."
   ]
 };

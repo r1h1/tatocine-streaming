@@ -1,7 +1,7 @@
 # Navegadores objetivo (sin transpilar: la app es JavaScript y CSS nativos).
-# Piso de compatibilidad: Chromium 68 (LG webOS 5 / 2020). Lo comprueba tests/compat.test.js (sintaxis y APIs), pero NO sustituye
+# Piso de compatibilidad: Chromium 56 (Samsung Tizen 4 y Fire TV de 2017; desde el 7 dic 2026, con respaldos en js/boot.js). Lo comprueba tests/compat.test.js (sintaxis y APIs), pero NO sustituye
 # una prueba en el televisor real: sin hardware, solo se puede afirmar que el código no usa nada posterior sin detección.
-chrome >= 68
+chrome >= 56
 edge >= 79
 firefox >= 78
 safari >= 12

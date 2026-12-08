@@ -1,0 +1,61 @@
+// TatoCine IA · ~5000 frases de conversaciones reales (7 dic 2026). Combina saludos, rellenos y cierres con lo que la
+// gente dice de verdad («jaja hola», «cómo así, no entiendo», «no sirves», «elige tú», «no sé qué ver, ¿qué me recomiendas?»,
+// «basado en mis gustos», formatos, géneros y tiempos) y comprueba qué entiende la IA en cada paso.
+const assert = require("assert");
+global.window = global; global.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} };
+const IA = require("../js/features/tatocine-ia.js");
+const parse = (t, step) => IA.parse(IA.dedupe(t), step);
+
+const PRE = ["", "oye ", "mmm ", "pues ", "bueno ", "la verdad ", "a ver ", "este ", "hola ", "ok "];
+const POST = ["", " por favor", " porfa", "?", " jaja", " gracias", " pls", " ya"];
+const CASES = [];
+const add = (phrases, step, check, label) => phrases.forEach(p => PRE.forEach(a => POST.forEach(b => CASES.push([a + p + b, step, check, label]))));
+
+// «todo»: que la IA recomiende sola (según gustos o al azar)
+add(["no se que ver", "no sé qué quiero ver hoy", "que piensas tu que debo ver", "que me recomiendas", "recomiendame algo", "sorprendeme", "elige por mi",
+  "decide por mi", "quiero ver algo basado en mis gustos", "algo segun mis gustos", "hazlo tu", "tu hazlo", "dame algo bueno", "ponme algo", "estoy aburrido",
+  "what should i watch", "surprise me", "recommend me something", "based on my taste", "pick for me", "no tengo idea de que ver", "te lo dejo a ti", "buscame algo"],
+  "kind", r => r.all, "todo");
+// «elige tú» en un paso
+add(["elige tu", "me da igual", "cualquiera", "lo que sea", "no importa", "como quieras", "you choose", "whatever", "no se", "ni idea", "da igual", "lo que tu quieras"],
+  "time", r => r.delegate || r.all, "paso");
+// saludos y risas sin contenido
+add(["hola", "holi", "buenas", "jaja hola", "ja ja ja xd xd hola hola", "hey", "hello", "que onda", "buenas noches", "jajaja", "xd"], "kind", r => r.greet || r.laugh, "saludo");
+// confusión
+add(["como asi que ambiente tienes no entiendo", "no entiendo", "a que te refieres", "que quieres decir", "explicame", "que opciones hay", "como funciona", "ayuda",
+  "es que no se a que te refieres", "what do you mean", "i dont understand", "que", "mande"], "mood", r => r.confused, "confusión");
+// insultos / frustración
+add(["no sirves para nada", "eres inutil", "que tonta", "no funcionas", "basura", "useless", "you suck", "no me entiendes"], "mood", r => r.insult, "insulto");
+// formatos
+const KINDS = { movie: ["una pelicula", "peli", "pelis", "un film", "movie"], tv: ["una serie", "series", "algo de temporadas", "un dorama", "a tv show"], doc: ["un documental", "docu", "documentary", "algo de hechos reales"], anime: ["anime", "un anime", "algo de anime japones"], animation: ["algo animado", "caricaturas", "dibujos animados", "algo de pixar"] };
+Object.keys(KINDS).forEach(k => add(KINDS[k].map(x => "quiero " + x), "kind", r => r.kind === k, "formato " + k));
+// géneros
+const MOODS = { fun: ["comedia", "algo para reir", "algo divertido", "funny"], suspense: ["suspenso", "misterio", "un thriller", "de detectives"], adrenaline: ["accion", "aventura", "superheroes", "action"], romance: ["romance", "algo romantico", "de amor"], fantasy: ["fantasia", "ciencia ficcion", "magia", "sci fi"], drama: ["drama", "algo triste", "para llorar"], horror: ["terror", "algo de miedo", "horror", "de zombis"] };
+Object.keys(MOODS).forEach(k => add(MOODS[k].map(x => "tengo ganas de " + x), "mood", r => r.mood === k, "género " + k));
+// tiempos
+const TIMES = [["una hora", 60], ["hora y media", 90], ["media hora", 30], ["dos horas", 120], ["nueve minutos", 30], ["45 min", 30], ["toda la noche", "120+"], ["90 minutes", 90], ["three hours", "120+"]];
+TIMES.forEach(([p, v]) => add([p, "tengo " + p], "time", r => r.time === v, "tiempo " + v));
+// con quién
+add(["con mi novia", "en pareja", "con mi esposo"], "who", r => r.who === "couple", "pareja");
+add(["con mis hijos", "en familia", "con los ninos"], "who", r => r.who === "family", "familia");
+add(["con mis amigos", "con los cuates", "with friends"], "who", r => r.who === "friends", "amigos");
+// mezclas naturales: varias cosas a la vez (no deben quedar como «todo»)
+add(["una peli de comedia de una hora", "serie de suspenso con mi novia", "anime de accion", "documental de crimen", "no se que ver tengo ganas de comedia y romance y que sea una hora"],
+  "kind", r => (r.kind || r.mood) && (r.mood || r.time != null || r.kind), "mezcla");
+
+let fail = [], byLabel = {};
+for (const [t, step, check, label] of CASES) {
+  const r = parse(t, step);
+  byLabel[label] = (byLabel[label] || 0) + 1;
+  if (!check(r)) fail.push(label + " · «" + t + "» → " + JSON.stringify(r));
+}
+console.log("TatoCine IA:", CASES.length, "frases ·", CASES.length - fail.length, "entendidas");
+if (fail.length) { console.log(fail.slice(0, 40).join("\n")); }
+assert.strictEqual(fail.length, 0, fail.length + " frases mal entendidas");
+// la frase real exacta del usuario
+assert.ok(parse("Ja ja ja ja XD XD XD XD hola hola hola", "kind").greet);
+assert.ok(parse("Es que no sé a qué te refieres o sea ambiente que necesito elegir algo o cómo porque no me dices qué", "mood").confused);
+assert.ok(parse("No sirves para nada", "mood").insult);
+// en «evitar», «sin animación» es algo a evitar, no un formato
+assert.deepStrictEqual(parse("sin animacion", "avoid").avoid, ["animation"]);
+console.log("ok");

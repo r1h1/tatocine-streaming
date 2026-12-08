@@ -1,3 +1,24 @@
+/* 7 dic 2026 · Respaldos para televisores y navegadores de 2017 (Tizen 4 / Chromium 56, webOS 4 / Chromium 53, Fire TV viejos):
+ * IntersectionObserver (Chromium 58), Promise.prototype.finally (63) y String.prototype.padStart (57). Solo se definen si faltan. */
+(function () {
+  if (typeof Promise !== "undefined" && !Promise.prototype.finally) {
+    Promise.prototype.finally = function (fn) { var P = this.constructor || Promise; return this.then(function (v) { return P.resolve(fn && fn()).then(function () { return v; }); }, function (e) { return P.resolve(fn && fn()).then(function () { throw e; }); }); };
+  }
+  if (!String.prototype.padStart) {
+    String.prototype.padStart = function (n, f) { var s = String(this); f = f == null ? " " : String(f); if (!f || s.length >= n) return s; var pad = ""; while (pad.length < n - s.length) pad += f; return pad.slice(0, n - s.length) + s; };
+  }
+  if (typeof window !== "undefined" && !("IntersectionObserver" in window)) {
+    // Sin observador: todo cuenta como visible al momento (carga un poco más, pero nada se queda sin aparecer)
+    window.IntersectionObserver = function (cb) { this._cb = cb; this._t = []; };
+    window.IntersectionObserver.prototype.observe = function (el) {
+      var self = this; if (self._t.indexOf(el) >= 0) return; self._t.push(el);
+      setTimeout(function () { if (self._t.indexOf(el) < 0) return; try { var r = el.getBoundingClientRect(); self._cb([{ target: el, isIntersecting: true, intersectionRatio: 1, boundingClientRect: r, intersectionRect: r, rootBounds: null, time: Date.now() }], self); } catch (e) { } }, 0);
+    };
+    window.IntersectionObserver.prototype.unobserve = function (el) { var i = this._t.indexOf(el); if (i >= 0) this._t.splice(i, 1); };
+    window.IntersectionObserver.prototype.disconnect = function () { this._t = []; };
+    window.IntersectionObserver.prototype.takeRecords = function () { return []; };
+  }
+})();
 /**
  * TatoCine · js/boot.js
  * Se ejecuta en la cabecera, ANTES de pintar nada (por eso es un archivo propio y síncrono, no un script en línea).
