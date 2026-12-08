@@ -89,6 +89,8 @@ add(["me gustaria que te calles", "callate", "ya no hables", "deja de hablar por
 [["me gustaria ver toda la saga de marvel para entenderle a doomsday", "marvel"], ["quiero ver todo marvel antes de ver doomsday", "marvel"], ["quisiera ver todas las peliculas de star wars", "star wars"],
  ["quiero ver la saga del infinito", "infinito"], ["la trilogia de spiderman de sam raimi", "spiderman de sam raimi"], ["quiero ver toda la saga de harry potter desde el principio", "harry potter"]]
   .forEach(([p, want]) => add([p], "kind", r => r.saga === want, "saga con porqué"));
+// «la saga de Doomsday» = todo Marvel (pedido 7 dic 2026)
+add(["quiero ver toda la saga de doomsday", "la saga de doomsday", "que tengo que ver antes de doomsday", "que peliculas debo ver para entender doomsday", "quiero prepararme para avengers doomsday", "todo lo de doomsday"], "kind", r => r.saga === "doomsday", "saga doomsday");
 // abrir secciones de la app y «películas» suelto = preguntar (pedido 7 dic 2026)
 [["quiero que abras anime en tatocine", "anime"], ["anime en tatocine", "anime"], ["abrir anime", "anime"], ["abre anime", "anime"], ["abrir peliculas", "movies"],
  ["abrir pestaña peliculas", "movies"], ["abre la pestaña de series", "series"], ["llevame a series", "series"], ["vamos a la seccion de niños", "kids"], ["abre mi cine", "list"],

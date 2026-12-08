@@ -421,6 +421,8 @@ var TCIA = (function () {
     var tEnd = t2; for (var te = 0; te < 3; te++) tEnd = tEnd.replace(/ (por favor|porfa|pls|please|ya|jaja\w*|ja|gracias|ok|okay|mmm|eh|este|pues|bueno|xd) $/, " ");
     if (/ (saga|sagas|coleccion|trilogia|franquicia|universo|maraton|todas las (peliculas|pelis|partes)|todos los (capitulos|episodios)|toda la serie)( completa| completo| entera)?( de| del)?( la| el| los| las)? $/.test(tEnd) || / (todo|toda|todas|todos) (de |del |lo de )?(la |el |los |las )?$/.test(tEnd) && / (ver|mirar|poner|pon|ponme) /.test(t2)) { if (!sagaQuery(t2)) return { sagaAsk: true }; }
     var sg = out.lang ? null : sagaQuery(t2);
+    // «¿qué tengo que ver antes de Doomsday?», «para entender Doomsday», «prepararme para Avengers Doomsday» = todo Marvel en orden
+    if (!sg && !out.lang && / (antes de|antes del|para entender\w*|entender\w*|para llegar (listo |lista )?a|prepararme para|preparar\w* para|previo a|de cara a) (ver )?(la |el )?(pelicula |estreno )?(de )?(avengers |los vengadores |vengadores )?(do+ms ?d[ae]y|dums ?d[ae]y|dun ?d[ae]y|secret wars) /.test(t2)) sg = "doomsday";
     if (sg) { out.saga = sg; out.q = sg; out.title = true; if (/ (serie|series|capitulos|temporadas|episodios) /.test(t2)) out.sagaTv = true; delete out.topic; delete out.mood; delete out.mood2; }
     var it = intents(t);
     Object.keys(it).forEach(function (k) { out[k] = it[k]; });
@@ -853,7 +855,9 @@ var TCIA = (function () {
   /* 7 dic 2026 · Sagas y sub-sagas como las dice la gente (colecciones de TMDB revisadas a mano). Lo más específico va primero. */
   var SAGA_ALIAS = [
     [/(saga del? (las )?gemas|saga del? infinito|infinity saga|infinito|thanos)/, { mcu: "infinity", name: "Marvel: Saga del Infinito" }],
-    [/(multiverso|multiverse|doomsday|secret wars|kang)/, { mcu: "multiverse", name: "Marvel: Saga del Multiverso" }],
+    // «la saga de Doomsday» = TODO Marvel desde Iron Man (para entender Doomsday hay que verlo todo); solo «multiverso» pide la sub-saga
+    [/(do+ms ?d[ae]y|dums ?d[ae]y|dun ?d[ae]y|doom|secret wars|guerras secretas)/, { mcu: "all", name: "Universo Marvel" }],
+    [/(multiverso|multiverse|kang)/, { mcu: "multiverse", name: "Marvel: Saga del Multiverso" }],
     [/(sam raimi|raimi|tobey|toby|maguire)/, { cols: [556], name: "Spider-Man de Sam Raimi" }],
     [/(andrew garfield|garfield|sorprendente hombre arana|amazing)/, { cols: [125574], name: "El sorprendente Hombre Araña" }],
     [/(miles morales|miles|spider ?verse|aranaverso|un nuevo universo|spider ?man animad[oa])/, { cols: [573436], name: "Spider-Man: Un nuevo universo" }],
@@ -1032,15 +1036,10 @@ var TCIA = (function () {
     o.querySelector('[data-iarec="back"]').textContent = L("Volver a preguntar", "Ask again");
     var more = o.querySelector('[data-iarec="more"]'); more.style.display = "none";
     recPicks = parts;
-    var img = typeof IMG_CARD !== "undefined" ? IMG_CARD : "https://image.tmdb.org/t/p/w300";
-    o.querySelector("#tc-iarec-body").innerHTML = '<ol class="iasaga-list">' + parts.map(function (m, i) {
-      return '<li class="iasaga-row"><span class="iasaga-n">' + (i + 1) + '</span>' + (m.bg ? '<img loading="lazy" decoding="async" alt="" src="' + escapeHTML(img + m.bg) + '">' : '<span class="iasaga-ph"></span>') +
-        '<div class="iasaga-info"><h4 data-i18n="skip">' + escapeHTML(m.title) + '</h4><div class="wiz-meta">' + (m.soon ? escapeHTML(L("Próximamente · estreno ", "Coming soon · ") + soonDate(m.soon)) : (m.year || "") + (m.rating ? " · " + Number(m.rating).toFixed(1) : "")) + '</div></div>' +
-        '<div class="iasaga-btns">' + (m.soon ? "" : '<button type="button" class="wiz-btn primary" data-wiz="play" data-i="' + i + '">' + L("Ver", "Watch") + '</button>') + '<button type="button" class="wiz-btn" data-wiz="info" data-i="' + i + '">Info</button></div></li>';
-    }).join("") + "</ol>";
+    o.querySelector("#tc-iarec-body").innerHTML = '<ol class="iar-grid iar-list">' + parts.map(function (m, i) { return iarCard(m, i, true); }).join("") + "</ol>";
     o.classList.add("iasaga");
     openOverlay("tc-iarec-overlay");
-    setTimeout(function () { var f = o.querySelector('.iasaga-list [data-wiz="play"]'); if (f && typeof IS_TV !== "undefined" && IS_TV) f.focus({ preventScroll: true }); }, 80);
+    setTimeout(function () { var f = o.querySelector('.iar-grid [data-wiz="play"]'); if (f && typeof IS_TV !== "undefined" && IS_TV) f.focus({ preventScroll: true }); }, 80);
   }
 
   /** Lo más popular y mejor valorado (se pide una vez por sesión) y el título que SUENA casi igual a lo dicho (≥ 0,75). */
@@ -1110,20 +1109,29 @@ var TCIA = (function () {
     });
     return o;
   }
+  /* 7 dic 2026 · UNA sola tarjeta para Recomendaciones y Sagas (antes se reusaba la de «¿Qué ver?» y se rompía en Mac, iPhone SE y TV).
+   * Ancho: rejilla de tarjetas verticales (imagen 16:9 arriba). Angosto (< 760 px): fila compacta con imagen a la izquierda y botones debajo. */
+  function iarIco(k) { return typeof WIZ_ICONS !== "undefined" && WIZ_ICONS[k] ? WIZ_ICONS[k] : ""; }
+  function iarCard(m, i, saga) {
+    var img = typeof IMG_CARD !== "undefined" ? IMG_CARD : "https://image.tmdb.org/t/p/w300";
+    var saved = !saga && typeof isSaved === "function" ? !!isSaved(m) : false;
+    var favL = saved ? L("Quitar de favoritos", "Remove from favorites") : L("Agregar a favoritos", "Add to favorites");
+    var meta = m.soon ? '<span class="iar-soon">' + escapeHTML(L("Próximamente · estreno ", "Coming soon · ") + soonDate(m.soon)) + "</span>"
+      : (saga ? "" : (m.type === "tv" ? L("Serie", "Series") : L("Película", "Movie")) + (m.year ? " · " : "")) + (m.year || "") + (m.rating ? " · " + (typeof icons !== "undefined" && icons.star ? icons.star : "") + Number(m.rating).toFixed(1) : "");
+    var tag = saga ? "li" : "article";
+    return "<" + tag + ' class="iar-card' + (m.soon ? " iar-is-soon" : "") + '" data-i="' + i + '">' +
+      '<div class="iar-media">' + (m.bg ? '<img loading="lazy" decoding="async" alt="" src="' + escapeHTML(img + m.bg) + '" data-fb="card">' : "") + (saga ? '<span class="iar-n">' + (i + 1) + "</span>" : "") + "</div>" +
+      '<div class="iar-body"><h4 class="iar-title" data-i18n="skip">' + escapeHTML(m.title) + '</h4><div class="iar-meta">' + meta + "</div>" +
+      (!saga && m._reason ? '<p class="iar-reason">' + escapeHTML(m._reason) + "</p>" : "") + "</div>" +
+      '<div class="iar-btns">' + (m.soon ? "" : '<button type="button" class="iar-btn iar-primary" data-wiz="play" data-i="' + i + '">' + iarIco("play") + "<span>" + L("Ver", "Watch") + "</span></button>") +
+      '<button type="button" class="iar-btn" data-wiz="info" data-i="' + i + '">' + iarIco("info") + "<span>Info</span></button>" +
+      (saga ? "" : '<button type="button" class="iar-btn iar-icon' + (saved ? " active" : "") + '" data-wiz="fav" data-i="' + i + '" aria-pressed="' + saved + '" aria-label="' + favL + '" title="' + favL + '">' + iarIco(saved ? "heartFilled" : "heart") + "</button>") +
+      "</div></" + tag + ">";
+  }
   function paintRecs(picks) {
     recPicks = picks;
     var body = document.getElementById("tc-iarec-body"); if (!body) return;
-    // Se usa el mismo dibujo de tarjetas de «¿Qué ver?» (renderWizardResults) en un contenedor temporal
-    var hold = document.getElementById("tc-wizard-body"); if (!hold) return;
-    var tmp = document.createElement("div"); tmp.id = "tc-wizard-body"; tmp.style.display = "none";
-    hold.id = "tc-wizard-body-ia"; hold.appendChild(tmp);
-    wizardCurrent = picks;
-    renderWizardResults(true, true);
-    tmp.id = ""; hold.id = "tc-wizard-body";
-    var res = tmp.querySelector(".wiz-results");
-    body.innerHTML = "";
-    if (res) body.appendChild(res);
-    tmp.remove();
+    body.innerHTML = '<div class="iar-grid iar-recs">' + picks.map(function (m, i) { return iarCard(m, i, false); }).join("") + "</div>";
   }
   function openRecs(picks, note) {
     var o = recOverlay();
@@ -1135,7 +1143,7 @@ var TCIA = (function () {
     paintRecs(picks);
     openOverlay("tc-iarec-overlay");
     play(["resultados"]);
-    setTimeout(function () { var f = o.querySelector('.wiz-results [data-wiz="play"]'); if (f && typeof IS_TV !== "undefined" && IS_TV) f.focus({ preventScroll: true }); }, 80);
+    setTimeout(function () { var f = o.querySelector('.iar-grid [data-wiz="play"]'); if (f && typeof IS_TV !== "undefined" && IS_TV) f.focus({ preventScroll: true }); }, 80);
   }
   function moreRecs() {
     if (!wizardPool.some(function (x) { return !wizardShown[x.type + ":" + x.id]; })) wizardShown = {};
