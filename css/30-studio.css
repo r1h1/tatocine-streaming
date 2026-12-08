@@ -1049,3 +1049,5 @@ html:not(.tc-br-old) body:not(.rm):not(.hc) .details-backdrop { -webkit-animatio
 @-webkit-keyframes tcTapHint { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,.45); } 50% { box-shadow: 0 0 0 9px rgba(255,255,255,0); } }
 @keyframes tcTapHint { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,.45); } 50% { box-shadow: 0 0 0 9px rgba(255,255,255,0); } }
 #tc-wizard-overlay .ia-mic.tap-hint:not(.listening) { -webkit-animation: tcTapHint 1.6s ease-in-out infinite; animation: tcTapHint 1.6s ease-in-out infinite; }
+/* 8 dic 2026 · paso de «Habla con la IA» a Recomendaciones/Saga sin parpadeo (Safari): la nueva ventana entra ya visible, sin fundido */
+#tc-iarec-overlay.ia-swap, #tc-iarec-overlay.ia-swap .tc-profile-create-dialog, #tc-iarec-overlay.ia-swap .iar-card { -webkit-animation: none !important; animation: none !important; opacity: 1 !important; }

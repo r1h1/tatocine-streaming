@@ -187,7 +187,20 @@ const APPC = [
   [["guardame la saga completa de marvel por favor", "guardame la saga completa de marvel en mi cine por favor vos", "guarda toda la saga de harry potter", "agrega la saga de star wars a mi cine"], r => r.saga && r.sagaSave && !/mi cine/.test(r.saga), "guardar saga"],
   [["quiero ver algo de niños", "algo para niños", "una pelicula infantil", "recomiendame algo para mis hijos"], r => r.kids, "solo niños"],
   [["hola vos eemmm", "hola vos emm", "eemm hola"], r => !r.q && !r.title, "muletillas ≠ título"],
-  [["quiero ver volver al futuro", "volver al futuro", "ponme las de volver al futuro", "quiero ver el padrino", "quiero ver peliculas de creed", "quiero ver rocky"], r => r.saga && !r.mood, "franquicia sola = saga"]
+  [["quiero ver volver al futuro", "volver al futuro", "ponme las de volver al futuro", "quiero ver el padrino", "quiero ver peliculas de creed", "quiero ver rocky"], r => r.saga && !r.mood, "franquicia sola = saga"],
+  // 8 dic 2026 · «iron man uno» daba 6 recomendaciones sin sentido: número de parte → esa parte de la saga
+  [["iron man uno", "quiero ver iron man 1", "ponme iron man uno", "la primera de harry potter", "quiero ver la primera de harry potter", "el hombre de hierro uno"], r => r.title && r.part === 1 && r.partBase, "parte 1"],
+  [["shrek 2", "quiero ver shrek dos", "la segunda de shrek", "el padrino dos", "volver al futuro 2", "quiero ver volver al futuro dos"], r => r.title && r.part === 2 && r.partBase, "parte 2"],
+  [["toy story tres", "toy story 3", "quiero ver la tercera de toy story", "toy story parte 3"], r => r.title && r.part === 3 && /toy story/.test(r.partBase), "parte 3"],
+  [["rapidos y furiosos 7", "rapidos y furiosos siete"], r => r.title && r.part === 7, "parte 7"],
+  [["quiero ver 300", "apollo 13", "quiero ver avengers doomsday"], r => r.title && !r.part, "número que es título"],
+  [["top 1 de peru", "pon la 2", "pon la segunda", "de que trata la segunda"], r => !r.part, "no es número de parte"],
+  // Títulos conocidos que chocan con temas («el rey león» ≠ animales, «karate kid» ≠ acción, «friends» ≠ con amigos)
+  [["el rey leon", "quiero ver el rey leon", "tiburon", "ponme tiburon", "karate kid", "friends", "quiero ver friends", "el juego del calamar", "la casa de papel", "up",
+    "el aro", "la llorona", "el libro de la selva", "el gato con botas", "el club de la pelea", "son como niños", "esposa de mentira", "el diario de una pasion",
+    "dragon ball", "la rosa de guadalupe", "el planeta del tesoro", "el juego del miedo", "quiero ver la momia", "el rey leon del 2019"], r => r.title && r.q && !r.topic && !r.mood && !r.who && !r.saga, "título conocido"],
+  [["quiero ver algo con mis amigos", "una para ver con mi novia", "algo para ver con mi familia"], r => r.who && !r.title, "con quién ≠ título"],
+  [["olvida lo que aprendiste", "borra lo que has aprendido"], r => r.app && r.app.a === "forget", "olvidar lo aprendido"]
 ];
 APPC.forEach(([ph, chk, label]) => add(ph, "kind", chk, label));
 const fail3 = [];

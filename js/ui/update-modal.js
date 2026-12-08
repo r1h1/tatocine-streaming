@@ -9,6 +9,7 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
+    "Nuevo: la IA acierta títulos con número («Iron Man uno», «la segunda de Shrek», «Toy Story 3») y si duda pregunta «¿Se refiere a…?»; aprende lo que usted confirma (se borra en Ajustes).",
     "Nuevo: el buscador entiende temas («películas de boxeo», «series de vampiros», «tiburones») y la IA ya no recomienda caricaturas a adultos si no las piden.",
     "Nuevo: «quiero ver Volver al futuro» o «películas de Creed» muestran toda la saga, «Avengers Doomsday» abre la correcta y al buscar por voz la IA dice «Aquí está el resultado».",
     "Fix: en el iPhone (app instalada) la IA ya no deja de escuchar ni deja el micrófono encendido, entiende «prefiero que me digas señor», arranca al instante y la X cierra al primer toque.",
@@ -35,6 +36,7 @@ var TC_RELEASE_NOTES = {
     "Fix: servidor seguro primero en la web y búsqueda a los resultados."
   ],
   en: [
+    "New: the AI gets numbered titles right (“Iron Man one”, “the second Shrek”, “Toy Story 3”), asks “Do you mean…?” when unsure and learns what you confirm (clear it in Settings).",
     "New: search understands topics (“boxing movies”, “vampire series”, “sharks”) and the AI no longer recommends cartoons to adults unless asked.",
     "New: “Back to the Future” or “Creed movies” show the whole saga, “Avengers Doomsday” opens the right one, and voice search answers “Here's the result” in the AI voice.",
     "Fix: on iPhone (installed app) the AI keeps listening, never leaves the mic stuck on, understands “call me sir” right away, starts instantly and the X closes on the first tap.",

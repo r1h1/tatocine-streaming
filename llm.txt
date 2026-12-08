@@ -22,7 +22,7 @@ No es un servicio de streaming ni de descargas: no aloja películas, no ofrece d
 - Inicio con portada rotativa (Top 10 de la semana), filas por género, estrenos y plataformas.
 - Búsqueda, filtros y fichas («Info») con reparto, sagas, tráiler de YouTube (solo al tocarlo) y recomendados.
 - Mi cine: favoritos con listas, vistas, ver más tarde, calendario de estrenos y estadísticas; «Reanudar» con el avance de cada título.
-- TatoCine IA: asistente por voz o texto en el dispositivo (motor de reglas, sin LLM ni servidores): recomienda, abre sagas completas y las guarda, responde de qué trata una película, quién actúa y cuánto dura, reanuda lo que está a medias, muestra lo más visto por país y explica qué datos guarda (ninguno en servidores).
+- TatoCine IA: asistente por voz o texto en el dispositivo (motor de reglas, sin LLM ni servidores): recomienda, abre sagas completas y las guarda, responde de qué trata una película, quién actúa y cuánto dura, reanuda lo que está a medias, muestra lo más visto por país y explica qué datos guarda (ninguno en servidores). Entiende títulos con número («Iron Man uno», «la segunda de Shrek»); si hay varios con el mismo nombre pregunta «¿Se refiere a…?» y recuerda lo que el usuario confirma solo en su dispositivo (se borra en Ajustes).
 - «¿Qué ver?»: asistente, «Ver en base a tus gustos», recomendaciones por perfil («Porque viste…») y Decidir en pareja.
 - Perfiles (adulto, niño con límites de tiempo, invitado), copia de seguridad cifrada y traspaso por QR.
 - Accesibilidad: tamaños de texto, alto contraste, reducir movimiento, navegación por teclado y mando.
