@@ -1091,8 +1091,9 @@ var TCIA = (function () {
     o.className = "tc-profile-create-overlay"; o.id = "tc-iarec-overlay";
     o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-labelledby", "tc-iarec-title"); o.setAttribute("aria-hidden", "true");
     o.innerHTML = '<section class="tc-profile-create-dialog tc-wizard tc-iarec">' +
-      '<button class="tc-profile-create-close" type="button" data-iarec="close" aria-label="' + L("Cerrar", "Close") + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
-      '<div class="iarec-head"><div class="ia-orb" aria-hidden="true"><span></span><i></i></div><div><h3 id="tc-iarec-title"></h3><p class="iarec-sub" id="tc-iarec-sub"></p></div></div>' +
+      '<div class="modal-header tc-mhead"><h2 class="modal-title" id="tc-iarec-title"></h2>' +
+      '<button class="modal-close" type="button" data-iarec="close" aria-label="' + L("Cerrar", "Close") + '"><svg class="ic-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<p class="iarec-sub" id="tc-iarec-sub"></p>' +
       '<div id="tc-iarec-body"></div>' +
       '<div class="wiz-actions iarec-actions"><button type="button" class="tc-profile-cancel-btn" data-iarec="back"></button><button type="button" class="tc-profile-create-btn" data-iarec="more"></button></div></section>';
     document.body.appendChild(o);
@@ -1126,10 +1127,10 @@ var TCIA = (function () {
   }
   function openRecs(picks, note) {
     var o = recOverlay();
-    o.querySelector("#tc-iarec-title").textContent = L("Recomendaciones de TatoCine IA", "TatoCine AI recommendations");
-    o.querySelector("#tc-iarec-sub").textContent = (note ? note + " " : "") + summary();
+    o.querySelector("#tc-iarec-title").textContent = L("Recomendaciones", "Recommendations");
+    o.querySelector("#tc-iarec-sub").textContent = (note ? note + " " : "") + "TatoCine IA · " + summary();
     o.querySelector('[data-iarec="back"]').textContent = L("Volver a preguntar", "Ask again");
-    o.querySelector('[data-iarec="more"]').textContent = L("Otras recomendaciones", "Other recommendations");
+    o.querySelector('[data-iarec="more"]').textContent = L("Ver otras", "See others");
     o.querySelector('[data-iarec="more"]').style.display = ""; o.classList.remove("iasaga");
     paintRecs(picks);
     openOverlay("tc-iarec-overlay");
