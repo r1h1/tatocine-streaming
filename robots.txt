@@ -8,6 +8,9 @@ Disallow: /config.js
 Disallow: /tests/
 Disallow: /build.json
 Disallow: /sw.js
+Disallow: /sounds/
+Disallow: /tools/
+Disallow: /docs/
 
 # Robots de IA, de marketing y scrapers (30 nov 2026, pedido del dueño): solo gastan la cuota gratuita de Vercel. Los buscadores normales
 # (Google, Bing) siguen permitidos. Es una petición: los robots honestos la respetan; al resto lo frena el Firewall de Vercel

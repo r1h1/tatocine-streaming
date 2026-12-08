@@ -9,7 +9,7 @@
     var KID_MOVIE_CERTS = ["G"];
     var KID_TV_CERTS = ["TV-Y", "TV-Y7", "TV-G"];
     var kidSafeCache = {};
-    function kidsContext() { return isKidProfile() || currentView === "kids"; }
+    function kidsContext() { return isKidProfile() || currentView === "kids" || !!window.tcIaKids; }   // tcIaKids: TatoCine IA buscando «algo de niños» (solo mientras busca)
     // Capa extra: descarta títulos con términos explícitos aunque TMDB los clasifique como aptos.
     var KID_BLOCKED_TERMS = /\bsex|porn|\bxxx|er[oó]tic|hentai|nsfw|fetish|bdsm|desnud|\bnaked|\bnude/i;
     function hasBlockedTerms() {

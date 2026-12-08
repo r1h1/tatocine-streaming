@@ -76,7 +76,9 @@ add(["me gustaria ver toda la saga de", "quiero ver todas las peliculas de", "po
  ["muestrame mis estadisticas", "stats"], ["ponlo en pantalla completa", "fullscreen"], ["pon la letra mas grande", "bigger"], ["letra mas pequena", "smaller"], ["activa alto contraste", "hc"],
  ["quita las animaciones", "rm"], ["haz una copia de seguridad", "backup"], ["muestrame el qr para pasarlo a otro celular", "qr-show"], ["resumen de la semana", "week"], ["decidir en pareja", "couple"]]
   .forEach(([p, v]) => add([p], "kind", r => r.jarvis && (r.jarvis.id === v || r.jarvis.act === v), "jarvis"));
-add(["borra mi historial", "elimina mis favoritos", "limpia la cache", "borra todos mis datos", "resetea la app"], "kind", r => r.jarvis && r.jarvis.act === "nodelete", "jarvis no borra");
+add(["elimina mis favoritos", "limpia la cache", "borra todos mis datos", "resetea la app", "borra mi cine"], "kind", r => r.jarvis && r.jarvis.act === "nodelete", "jarvis no borra");
+// 8 dic 2026 (pedido del dueño): «Continuar viendo» sí se puede borrar por voz, siempre con confirmación y Deshacer
+add(["borra mi historial", "elimina mi historial de vistas completas", "borra continuar viendo", "limpia lo que estaba viendo", "elimina mi historial"], "kind", r => r.app && r.app.a === "clearcont", "borrar continuar viendo");
 add(["que tengo en mi lista", "abre mis favoritos"], "kind", r => r.nav === "list", "jarvis mi cine");
 add(["quiero ver una comedia", "quiero ver stranger things", "toda la saga de harry potter", "abre anime"], "kind", r => !r.jarvis, "no es jarvis");
 // la última / la primera / por descripción (hotfix 7 dic 2026)
@@ -163,3 +165,38 @@ for (const [t, step, check, label] of CASES.slice(-CASES.length)) { const r = pa
 console.log("TatoCine IA (total):", CASES.length, "frases ·", CASES.length - fail2.length, "entendidas");
 if (fail2.length) { const g = {}; fail2.forEach(f => { const k = f.split(" · «")[0]; (g[k] = g[k] || []).push(f); }); Object.keys(g).forEach(k => console.log(g[k].length, g[k][0])); }
 assert.strictEqual(fail2.length, 0, fail2.length + " frases mal entendidas");
+
+// ═══ 8 dic 2026 · órdenes de la app y preguntas sobre TatoCine ═══
+const APPC = [
+  [["guardame mis ultimas peliculas vistas", "guarda lo que he visto", "agrega a mi cine las peliculas que vi", "guardame mis ultimas series vistas"], r => r.app && r.app.a === "savewatched" && r.app.n === 10, "guardar vistas"],
+  [["guardame la ultima pelicula vista", "guarda la ultima pelicula que vi", "guardame la ultima serie vista"], r => r.app && r.app.a === "savewatched" && r.app.n === 1, "guardar la última vista"],
+  [["cambia el servidor predeterminado a opcion 2", "pon el servidor 2 por defecto", "cambia al servidor dos", "quiero usar el servidor 3 como predeterminado", "cambia el servidor por defecto a la opcion tres"], r => r.app && r.app.a === "server" && r.app.n >= 2, "servidor predeterminado"],
+  [["inicia maraton de peliculas", "empieza un maraton", "quiero hacer un maraton de peliculas", "maraton de peliculas de mi cine", "inicia el maraton de mi cine", "pon un maraton"], r => r.app && r.app.a === "marathon", "maratón"],
+  [["quiero ver los terminos legales", "muestrame los terminos y condiciones", "abre la politica de privacidad", "terminos legales", "aviso legal"], r => r.app && r.app.a === "legal", "legal"],
+  [["me roban datos", "que datos recolecta tatocine ia", "que datos guardan de mi", "tatocine es segura", "me espian", "venden mis datos", "que sabes de mi"], r => r.app && r.app.a === "about" && r.app.k === "data", "privacidad"],
+  [["quien es el creador de tatocine", "quien es el fundador de tatocine", "quien hizo tatocine", "quien creo esta app", "quien es el dueño de tatocine", "quien te creo"], r => r.app && r.app.a === "about" && r.app.k === "creator", "creador"],
+  [["con que tecnologias esta construida tatocine", "en que lenguaje esta programada la app", "con que esta hecha tatocine", "que tecnologia usa tatocine"], r => r.app && r.app.a === "about" && r.app.k === "tech", "tecnologías"],
+  [["como funciona el algoritmo", "como me recomiendas", "como funcionan las recomendaciones", "por que me recomiendas eso", "como sabes lo que me gusta"], r => r.app && r.app.a === "about" && r.app.k === "algo", "algoritmo"],
+  [["como funcionas", "como funciona la ia", "eres chatgpt", "usas inteligencia artificial", "como me entiendes", "que eres"], r => r.app && r.app.a === "about" && r.app.k === "ia", "cómo funciona la IA"],
+  [["que puedes hacer", "que sabes hacer", "en que me puedes ayudar", "para que sirves"], r => r.app && r.app.a === "about" && r.app.k === "caps", "capacidades"],
+  [["quiero crear otro perfil", "quiero otro perfil", "crea un perfil nuevo", "agrega un perfil"], r => r.app && r.app.a === "profiles", "crear perfil (manual)"],
+  [["elimina el perfil juan", "borra mi perfil", "edita mi perfil", "quita el perfil de mi hermano", "modifica el perfil"], r => r.app && r.app.a === "noprofile", "perfil: nunca borra ni edita"],
+  [["quiero ver la pelicula mas vista en guatemala ahora", "cual es la pelicula numero 1 en chile", "la serie mas vista en honduras", "top 1 de peru"], r => r.app && r.app.a === "trend" && r.app.one, "top 1 del país"],
+  [["que es lo mas visto en chile", "tendencias de guatemala", "lo mas popular en mexico ahora", "top 10 de costa rica", "lo mas visto ahora"], r => r.app && r.app.a === "trend" && !r.app.one, "tendencias del país"],
+  [["continuemos con lo que estamos viendo", "sigamos con lo que estabamos viendo", "quiero seguir con lo que tengo a medias", "continua con lo que deje"], r => r.jarvis && r.jarvis.act === "resume", "seguir viendo"],
+  [["guardame la saga completa de marvel por favor", "guardame la saga completa de marvel en mi cine por favor vos", "guarda toda la saga de harry potter", "agrega la saga de star wars a mi cine"], r => r.saga && r.sagaSave && !/mi cine/.test(r.saga), "guardar saga"],
+  [["quiero ver algo de niños", "algo para niños", "una pelicula infantil", "recomiendame algo para mis hijos"], r => r.kids, "solo niños"],
+  [["hola vos eemmm", "hola vos emm", "eemm hola"], r => !r.q && !r.title, "muletillas ≠ título"]
+];
+APPC.forEach(([ph, chk, label]) => add(ph, "kind", chk, label));
+const fail3 = [];
+for (const [t, step, check, label] of CASES) { const r = parse(t, step); if (!check(r)) fail3.push(label + " · «" + t + "» → " + JSON.stringify(r)); }
+console.log("TatoCine IA (con órdenes de la app):", CASES.length, "frases ·", CASES.length - fail3.length, "entendidas");
+if (fail3.length) { const g = {}; fail3.forEach(f => { const k = f.split(" · «")[0]; (g[k] = g[k] || []).push(f); }); Object.keys(g).forEach(k => console.log(g[k].length, g[k][0])); }
+assert.strictEqual(fail3.length, 0, fail3.length + " frases mal entendidas");
+// Paciencia al escuchar: lo incompleto NO se responde todavía (la IA sigue escuchando)
+const INC = ["hola vos eemmm", "hola", "oye", "eemm", "quiero ver una de", "ponme una pelicula de", "buenas tardes este", "quiero ver algo con", "mmm"];
+const COMP = ["hola vos ponme una de terror", "quiero ver titanic", "algo de risa", "si", "no", "la segunda", "ponme una pelicula de accion", "gracias"];
+const badInc = INC.filter(t => !IA.incomplete(t)).concat(COMP.filter(t => IA.incomplete(t)));
+console.log("Paciencia al escuchar:", INC.length + COMP.length, "casos ·", badInc.length ? "FALLAN " + badInc.join(" | ") : "ok");
+assert.strictEqual(badInc.length, 0);

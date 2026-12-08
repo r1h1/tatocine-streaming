@@ -36,6 +36,8 @@
     // 1 dic 2026 (pedido del dueño): SIN tráileres (portada y fichas) para bajar la carga de la TV y de Vercel; lo importante es el reproductor.
     // El código sigue en hero-trailer.js / details.js: poner true para volver a activarlos.
     var TC_TRAILERS = false;
+    // 8 dic 2026 (pedido del dueño): tráiler SOLO dentro de «Info» (ficha). Se carga de YouTube únicamente al tocar el botón: no suma carga a la portada.
+    var TC_TRAILERS_INFO = true;
     const SERVERS = [
       {
         name: "OP1",                                  // MovieMaster (moviemaster.lat): latino obligatorio

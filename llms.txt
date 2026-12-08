@@ -2,7 +2,7 @@
 
 > Interfaz web (frontend) de código abierto para explorar el catálogo de TMDB: películas, series y anime. No aloja, almacena ni distribuye contenido audiovisual; solo muestra datos e imágenes de TMDB (themoviedb.org) y funciona como PWA. Licencia GPLv3.
 
-TatoCine es una aplicación estática (HTML, CSS y JavaScript nativos, sin servidor ni cuentas) que consulta la API pública de TMDB desde el navegador. Perfiles, favoritos, estadísticas y recomendaciones se guardan solo en el dispositivo del usuario (localStorage) y no se envían a ningún servidor. Idiomas: español (latino) e inglés, según el idioma del dispositivo. Funciona en celular, tableta, plegable, computadora y televisor (Fire TV, Android TV, Tizen, webOS y cualquier navegador Chromium) y se instala como PWA.
+TatoCine es una aplicación estática (HTML, CSS y JavaScript nativos, sin servidor ni cuentas) que consulta la API pública de TMDB desde el navegador. Perfiles, favoritos, estadísticas y recomendaciones se guardan solo en el dispositivo del usuario (localStorage) y no se envían a ningún servidor. La versión web cuenta visitas de forma anónima y sin cookies (Vercel Web Analytics); la voz usa el reconocimiento del navegador o del sistema. Idiomas: español (latino) e inglés, según el idioma del dispositivo. Funciona en celular, tableta, plegable, computadora y televisor (Fire TV, Android TV, Tizen, webOS y cualquier navegador Chromium) y se instala como PWA.
 
 No es un servicio de streaming ni de descargas: no aloja películas, no ofrece descargas y no es afiliado a TMDB («This product uses the TMDB API but is not endorsed or certified by TMDB»). Los reproductores que se incrustan son de terceros y TatoCine no los controla.
 
@@ -20,8 +20,9 @@ No es un servicio de streaming ni de descargas: no aloja películas, no ofrece d
 ## Funciones principales
 
 - Inicio con portada rotativa (Top 10 de la semana), filas por género, estrenos y plataformas.
-- Búsqueda, filtros y fichas con reparto, sagas, tráileres de YouTube y recomendados.
+- Búsqueda, filtros y fichas («Info») con reparto, sagas, tráiler de YouTube (solo al tocarlo) y recomendados.
 - Mi cine: favoritos con listas, vistas, ver más tarde, calendario de estrenos y estadísticas; «Reanudar» con el avance de cada título.
+- TatoCine IA: asistente por voz o texto en el dispositivo (motor de reglas, sin LLM ni servidores): recomienda, abre sagas completas y las guarda, responde de qué trata una película, quién actúa y cuánto dura, reanuda lo que está a medias, muestra lo más visto por país y explica qué datos guarda (ninguno en servidores).
 - «¿Qué ver?»: asistente, «Ver en base a tus gustos», recomendaciones por perfil («Porque viste…») y Decidir en pareja.
 - Perfiles (adulto, niño con límites de tiempo, invitado), copia de seguridad cifrada y traspaso por QR.
 - Accesibilidad: tamaños de texto, alto contraste, reducir movimiento, navegación por teclado y mando.

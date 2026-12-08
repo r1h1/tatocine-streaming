@@ -1031,3 +1031,20 @@ html body #tc-iarec-overlay.tc-profile-create-overlay .iar-n { left: 5px; top: 5
   @supports (display: grid) { html body #tc-iarec-overlay.tc-profile-create-overlay .iar-card { grid-template-columns: 96px minmax(0, 1fr); } html body #tc-iarec-overlay.tc-profile-create-overlay .iar-btns { padding-left: 0; } }
 }
 html.tc-tv body #tc-iarec-overlay.tc-profile-create-overlay .iar-card:focus-within, body.tv-mode #tc-iarec-overlay.tc-profile-create-overlay .iar-card:focus-within { background: rgba(58,58,60,.95); }
+
+/* 8 dic 2026 (pedido del dueño): movimiento de cámara (parallax) más rápido y un poco más amplio: portada 10→7 s, TV 14→10 s, ficha 16→9 s */
+@-webkit-keyframes tcKen2 { 0% { -webkit-transform: scale(1.02); transform: scale(1.02); } 100% { -webkit-transform: scale(1.08) translate3d(-1.2%, -.9%, 0); transform: scale(1.08) translate3d(-1.2%, -.9%, 0); } }
+@keyframes tcKen2 { 0% { -webkit-transform: scale(1.02); transform: scale(1.02); } 100% { -webkit-transform: scale(1.08) translate3d(-1.2%, -.9%, 0); transform: scale(1.08) translate3d(-1.2%, -.9%, 0); } }
+html:not(.tc-br-old) body:not(.rm):not(.hc) .hero .hero-bg { -webkit-animation-name: tcKen2 !important; animation-name: tcKen2 !important; -webkit-animation-duration: 7s !important; animation-duration: 7s !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero .hero-bg { -webkit-animation-duration: 10s !important; animation-duration: 10s !important; }
+html:not(.tc-br-old) body:not(.rm):not(.hc) .details-backdrop { -webkit-animation-name: tcKen2 !important; animation-name: tcKen2 !important; -webkit-animation-duration: 9s !important; animation-duration: 9s !important; }
+/* 8 dic 2026 · tráiler en «Info»: la ✕ de la ficha (que también cierra el tráiler) queda SIEMPRE encima del video */
+#details-modal .details-close { z-index: 9100 !important; }
+/* 8 dic 2026 · IA en el iPhone: la X de «Habla con la IA» con área de toque grande (48 px) y sin retraso de toque */
+#tc-wizard-overlay .modal-close { position: relative; min-width: 48px; min-height: 48px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; z-index: 5; }
+#tc-wizard-overlay .modal-close::before { content: ""; position: absolute; top: -10px; right: -10px; bottom: -10px; left: -10px; }
+#tc-wizard-overlay .ia-mic, #tc-wizard-overlay .ia-chip { touch-action: manipulation; }
+/* «Toque para hablar» (iPhone, cuando el sistema no deja escuchar solo): el micrófono late suave para invitar a tocarlo */
+@-webkit-keyframes tcTapHint { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,.45); } 50% { box-shadow: 0 0 0 9px rgba(255,255,255,0); } }
+@keyframes tcTapHint { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,.45); } 50% { box-shadow: 0 0 0 9px rgba(255,255,255,0); } }
+#tc-wizard-overlay .ia-mic.tap-hint:not(.listening) { -webkit-animation: tcTapHint 1.6s ease-in-out infinite; animation: tcTapHint 1.6s ease-in-out infinite; }

@@ -258,7 +258,9 @@ var TCIA = (function () {
     if (/ (borra|borrar|borrame|elimina|eliminar|eliminame|limpia|limpiar|resetea|resetear|reinicia|reiniciar|vacia|vaciar|delete|clear|formatea) /.test(t) &&
       / (historial|favoritos|lista|perfil|perfiles|datos|todo|cache|cookies|cine|seguir viendo|cuenta|vistas|progreso|app|aplicacion|sesion|history|favorites|data) /.test(t)) return { act: "nodelete" };
     if (/ (sigue|segui|seguir|continua|continue|continuar|continuemos|reanuda|reanudar|retoma|retomar|resume|keep watching|continue watching)( con| viendo| reproduciendo)? (lo (ultimo )?que (estaba|estabamos|estuve|estaba yo) (viendo|mirando)|lo ultimo|lo de antes|donde me quede|donde lo deje|donde quede|donde nos quedamos|mi (serie|pelicula)|viendo) /.test(t) ||
-      / (lo (ultimo )?que (estaba|estabamos|estuve) (viendo|mirando)|donde me quede|donde lo deje|en que me quede|en que iba|seguir viendo) /.test(t)) return { act: "resume" };
+      / (lo (ultimo )?que (estaba|estabamos|estuve) (viendo|mirando)|donde me quede|donde lo deje|en que me quede|en que iba|seguir viendo) /.test(t) ||
+      / (continu\w*|segui\w*|sigamos|sigue|reanud\w*|retom\w*) (con )?(lo|la|el|las|los) (que|ultimo que) (estoy|estamos|estaba|estabamos|estuve|estuvimos|deje|dejamos) /.test(t) ||
+      / (lo que (tengo|tenemos|deje|dejamos) a medias|las que (tengo|deje) a medias|a medias) /.test(t) && / (continu\w*|segui\w*|sigamos|sigue|ver|pon\w*|cual\w*|que) /.test(t)) return { act: "resume" };
     var C = [
       [/ (ajustes|configuracion|configuraciones|preferencias|opciones de la app|settings) /, "settings"],
       [/ (cambia|cambiar|cambiame|cambiemos|otro|elegir|elige|escoger|ver los|abre los|mostrar los|switch) (de |el |mi |los |a otro )?(perfil|perfiles|usuario|usuarios|profile) |(^| )perfiles $/, "profiles"],
@@ -358,6 +360,7 @@ var TCIA = (function () {
     [/ al tiro /g, " ya "], [/ altiro /g, " ya "], [/ (va pues|vaya pues|dale pues|ya pues) /g, " "], [/ (po|cachai|cachay|weon|wn|hueon|huevon|maje|mae|vos|bro|brother|loco|loca) /g, " "],
     [/ (cabros chicos|cabritos|chiquillos|patojos|patojas|patojitos|cipotes|cipotas|cipotillos|chamacos|chamaquitos|chiquitines) /g, " ninos "],
     [/ (mi polola|mi pololo|mi jana|mi jaña|mi cachito|mi media naranja) /g, " mi pareja "], [/ (la mara|los cuates|los muchachos|los broders|los panas|la gallada|los cabros) /g, " amigos "],
+    [/ (e+m+|e{2,}h*|m{2,}|h+m+|a{2,}h*|u+m+|ehm+|mmm+) /g, " "],
     [/ (bacan|bacanes|chilero|chilera|chileros|chileras|chevere|cheveres|tuanis|macanuda|macanudo|buena onda|filete|cheque) /g, " buena "], [/ (fome|fomes) /g, " aburrida "]
   ];
   function dialect(t) { for (var i = 0; i < DIALECT.length; i++) t = t.replace(DIALECT[i][0], DIALECT[i][1]).replace(DIALECT[i][0], DIALECT[i][1]); return t.replace(/\s+/g, " "); }
@@ -429,11 +432,72 @@ var TCIA = (function () {
     if (ask) out.ask = ask;
     return out;
   }
+  /* 8 dic 2026 · ÓRDENES DE LA APP (pedido del dueño: «que controle todo TatoCine»). Cada una es una acción de una LISTA BLANCA
+   * (appDo) que usa funciones reales de la app; el texto nunca se ejecuta. Perfiles: borrar o editar NUNCA (se hace a mano).
+   * Lo único que borra es «Continuar viendo», y siempre pregunta antes y deja Deshacer. */
+  var COUNTRIES = [["guatemala", "GT"], ["chile", "CL"], ["honduras", "HN"], ["el salvador", "SV"], ["salvador", "SV"], ["nicaragua", "NI"], ["costa rica", "CR"], ["panama", "PA"], ["mexico", "MX"],
+    ["peru", "PE"], ["colombia", "CO"], ["venezuela", "VE"], ["ecuador", "EC"], ["bolivia", "BO"], ["paraguay", "PY"], ["uruguay", "UY"], ["argentina", "AR"], ["republica dominicana", "DO"],
+    ["puerto rico", "PR"], ["estados unidos", "US"], ["usa", "US"], ["eeuu", "US"], ["espana", "ES"], ["brasil", "BR"], ["canada", "CA"], ["reino unido", "GB"], ["francia", "FR"], ["alemania", "DE"],
+    ["italia", "IT"], ["japon", "JP"], ["corea", "KR"], ["india", "IN"], ["australia", "AU"]];
+  var SRVN = { uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9 };
+  function appQuery(t) {
+    var s0 = stripFill(t);
+    // Perfiles: eliminar o editar nunca (manual); crear u otro → se abre el selector de perfiles
+    if (/ (elimin\w*|borr\w*|quit\w*|delete|remove|edit\w*|modific\w*|renombr\w*) (el |la |un |una |mi |este |ese |al |a )?(perfil|perfiles|usuario|usuarios|profile)/.test(t)) return { a: "noprofile" };
+    if (/ (crea\w*|nuevo|nueva|otro|otra|agreg\w*|anad\w*|add|new|hac\w*) (un |una |otro |mi |el )?(perfil|usuario|profile)/.test(t) || / (perfil|usuario) (nuevo|nueva|mas|extra) /.test(t)) return { a: "profiles" };
+    // Borrar «Continuar viendo» (con confirmación)
+    if (/ (borr\w*|elimin\w*|limpi\w*|vaci\w*|quit\w*|delete|clear|resete\w*) /.test(t) && / (historial|continuar viendo|seguir viendo|lo que (estaba|estoy|estabamos) viendo|vistas|visto|vistos|a medias|history|continue watching) /.test(t) &&
+      !/ (favoritos|mi cine|mi lista|perfil|datos|cuenta|todo tatocine|la app|busqueda|busquedas) /.test(t)) return { a: "clearcont" };
+    // Servidor predeterminado: «cambia el servidor predeterminado a opción 2»
+    var sv = t.match(/ (servidor|server|opcion|op|reproductor)( predeterminad[oa]| por defecto| principal| default)? (a |al |en |por |como )?(la |el )?(opcion |op |servidor |numero )?(uno|dos|tres|cuatro|cinco|seis|siete|[1-9]) /);
+    if (sv && / (cambi\w*|pon\w*|usa\w*|us[ae]\w*|dej\w*|establec\w*|configur\w*|predeterminad\w*|por defecto|default|set|elige|elij\w*|quiero) /.test(t) && / (servidor|server|predeterminad\w*|por defecto|default|reproductor) /.test(t))
+      return { a: "server", n: SRVN[sv[6]] || Number(sv[6]) };
+    // Maratón de películas (de Mi cine). «maratón de Harry Potter» es una saga y sigue su camino.
+    var mi = t.indexOf(" maraton "); if (mi < 0) mi = t.indexOf(" marathon ");
+    if (mi >= 0) { var after = stripFill(" " + t.slice(mi + 9)).trim(); if (!after || /^(de |en )?(peliculas|pelis|cine|mi cine|peliculas de mi cine|pelis de mi cine|movies)?( de mi cine| en mi cine)?$/.test(after)) return { a: "marathon" }; }
+    // Guardar lo ya visto: «guárdame mis últimas películas vistas» / «la última película vista»
+    if (/ (guard\w*|agreg\w*|anad\w*|save|mete\w*) /.test(t) && / (vist[ao]s?|que (he|hemos|e) visto|que vi|que vimos|historial|watched) /.test(t)) {
+      var one = / (la|el|lo) ultim[ao] (pelicula |peli |serie |que )?(vist[ao]|que (vi|he visto|vimos))| (la|el) ultim[ao] (pelicula|peli|serie) /.test(t) && !/ ultim[ao]s /.test(t);
+      return { a: "savewatched", n: one ? 1 : 10, type: / (series|serie) /.test(t) ? "tv" : / (peliculas|pelicula|pelis|peli) /.test(t) ? "movie" : "" };
+    }
+    // Lo más visto / tendencias de un país
+    var reg = null, regName = "";
+    for (var c = 0; c < COUNTRIES.length && !reg; c++) if (t.indexOf(" " + COUNTRIES[c][0] + " ") >= 0) { reg = COUNTRIES[c][1]; regName = COUNTRIES[c][0]; }
+    if (!reg && / (mi pais|aqui|aca|en este pais|donde vivo) /.test(t)) reg = "me";
+    if (/ (mas vist[ao]s?|mas popular\w*|tendencia\w*|top ?(1|10|uno|diez)?|numero (uno|1)|lo que (se ve|ven|mas ven|esta de moda)|de moda|trending|most watched|most popular) /.test(t) && (reg || / (ahora|ahorita|hoy|esta semana|en este momento|actualmente) /.test(t))) {
+      return { a: "trend", region: reg === "me" || !reg ? "" : reg, kind: / (serie|series) /.test(t) ? "tv" : "movie",
+        one: / (top ?(1|uno)|numero (uno|1)|la mas vist[ao]|el mas vist[ao]|la (pelicula|peli|serie) mas|el (pelicula|serie) mas|la mas popular|cual es la mas) /.test(t) && !/ (top ?(10|diez)|las mas|los mas|tendencias) /.test(t) };
+    }
+    // Legal
+    if (/ (terminos|condiciones|aviso legal|legales|politica de privacidad|politicas|licencia|privacy policy|terms) /.test(t) && (/ (ver|abr\w*|muestr\w*|mostr\w*|quiero|leer|lee\w*|cuales|donde|que dicen|ensen\w*|open|show|llev\w*) /.test(t) || s0.split(" ").filter(Boolean).length <= 3)) return { a: "legal" };
+    if (/^ (legal|lo legal|la parte legal|seccion legal) $/.test(s0)) return { a: "legal" };
+    // Preguntas sobre TatoCine (respuestas exactas, de ingeniería)
+    if (/ (quien|quienes) (es |son |fue )?(el |la |los |las )?(creador|creadora|creadores|fundador|fundadora|fundadores|dueno|duena|autor|autora|desarrollador\w*|programador\w*|ceo|owner|creator|founder)/.test(t) ||
+      / quien (te |lo |la )?(creo|hizo|invento|fundo|programo|desarrollo|construyo|diseno) (a )?(tatocine|la app|esta app|la aplicacion|esta aplicacion|esto|esta pagina|la pagina)? ?/.test(t) && !/ (pelicula|serie|peli) /.test(t) ||
+      / who (made|created|built|founded|owns) /.test(t)) return { a: "about", k: "creator" };
+    if (/ (tecnologia\w*|lenguaje\w* de programacion|lenguajes|programad[ao] en|en que lenguaje|que lenguaje|con que (esta |estas |fue |es )?(hech[ao]|construid[ao]|programad[ao]|desarrollad[ao])|codigo fuente|framework\w*|stack|hech[ao] con|construid[ao]|desarrollad[ao] con|built with|made with|tech stack) /.test(t) && !/ (pelicula|serie|documental|docu) /.test(t)) return { a: "about", k: "tech" };
+    if (/ (datos|informacion personal|privacidad|espia\w*|rastre\w*|cookies|my data|personal (data|information)|vend\w* (mis|los) datos|roban|robando|robar|roba|robaron|recolect\w*|recopil\w*|que sabe\w* de mi|que guarda\w* de mi|es segur[ao]|me graba\w*|me escucha\w*|privacy|tracking) /.test(t) &&
+      !/ (curios\w*|interesante\w*|fun facts|borr\w*|elimin\w*|limpi\w*|resete\w*|exporta\w*|respaldo|copia de seguridad|backup|qr|moviles|pelicula|serie) /.test(t)) return { a: "about", k: "data" };
+    if (/ (algoritmo|algorithm|como (me )?recomiend\w*|como (eliges|elige|escoges|escoge|decides|decide) (que|lo que|las|los)|por que me recomiend\w*|como funcionan las recomendaciones|como funciona hecho para ti|como sabes lo que me gusta) /.test(t)) return { a: "about", k: "algo" };
+    if (/ (como funcionas|como funciona (la ia|tatocine ia|el asistente|esta ia|la inteligencia|tu cerebro)|como piensas|como me entiendes|como entiendes|como trabajas|eres (chatgpt|una ia|inteligencia artificial|un robot|real|humano|humana|una persona)|usas (chatgpt|inteligencia artificial|ia|internet)|que eres|quien eres|how do you work|what are you|are you (chatgpt|an ai|a robot|human)) /.test(t)) return { a: "about", k: "ia" };
+    if (/ (que (puedes|sabes|podes|puede|sabe) hacer|que mas (puedes|sabes|haces)|para que sirves|en que me (puedes|podes|puede) ayudar|que comandos|what can you do) /.test(t)) return { a: "about", k: "caps" };
+    return null;
+  }
   /** «llámame señora», «soy mujer», «dígame señor»: cómo prefiere que le llame la IA (se guarda en el perfil). */
   function tratoQuery(t, bare) {
     if (/ (llamame|llameme|dime|digame|tratame|trateme|dirigete a mi como|prefiero|soy|me dices|me dice|me llamas|me llama|decime|call me|i am|im) (de |como )?(una |un )?(senora|senorita|dama|mujer|chica|muchacha|ma am|madam|mrs|miss|ms|woman) /.test(t)) return "sra";
     if (/ (llamame|llameme|dime|digame|tratame|trateme|dirigete a mi como|prefiero|soy|me dices|me dice|me llamas|me llama|decime|call me|i am|im) (de |como )?(un |una )?(senor|caballero|hombre|chico|muchacho|sir|mister|mr|man) /.test(t)) return "sr";
+    // «prefiero que me digas señor», «que me llames señora», «me gustaría que me trate de señor»
+    var V = "(que )?(me |a mi me )?(digas|diga|llames|llame|trates|trate|digan|llamen|hables|hable|dirijas|dirija)( a mi)? (de |como )?(un |una |el |la )?";
+    if (new RegExp(" " + V + "(senora|senorita|dama|mujer|madam|mrs|miss) ").test(t)) return "sra";
+    if (new RegExp(" " + V + "(senor|caballero|hombre|sir|mister|mr) ").test(t)) return "sr";
     if (bare) {
+      // 8 dic 2026 (prueba real en producción): al preguntar el trato, CUALQUIER frase con solo una de las dos palabras vale
+      // («prefiero que me digas señor», «que señor», «señor por favor vos»); si dice las dos, se vuelve a preguntar
+      var fem = / (senora|senorita|dama|mujer|femenino|madam|mrs|miss|ms|woman|ma am) /.test(t), mas = / (senor|caballero|hombre|masculino|sir|mister|mr|man) /.test(t);
+      if (/ (senor|senora|senores) (de|del) (los|las|la|el) /.test(t)) fem = mas = false;   // «El señor de los anillos» es un título
+      if (fem && !mas) return "sra";
+      if (mas && !fem) return "sr";
       t = stripFill(t);
       if (/^ (la |el )?(senora|senorita|dama|mujer|sra|madam|ma am|mrs|ms|miss|femenino)( por favor| porfa| gracias)? $/.test(t)) return "sra";
       if (/^ (el |la )?(senor|caballero|hombre|sr|sir|mister|mr|masculino)( por favor| porfa| gracias)? $/.test(t)) return "sr";
@@ -511,6 +575,7 @@ var TCIA = (function () {
     if (tq && out.year) tq = tq.replace(/ ?(de|del)? (19|20)\d\d$/, "").trim() || null;
     if (tq && (/ (se llama|se llamaba|llamad[oa]|titulad[oa]|called|titled) /.test(t2) || out.year || (!out.mood && !tp))) { out.q = tq; out.title = true; delete out.topic; delete out.mood; delete out.mood2; }
     else if (!out.mood && !tp && !out.lang && step !== "done") { var fq = freeQuery(t2, words); if (fq) out.q = fq; }
+    var ap = appQuery(t2); if (ap) return { app: ap };
     var jv = jarvisQuery(t2);
     var cx0 = ctxQuery(t2); if (cx0 && cx0.strong && !(jv && cx0.idx === "sel")) { out.ctx = cx0; return out; }   // «ponlo en pantalla completa» es una orden de la app
     var tr0 = tratoQuery(t, step === "trato"); if (tr0) return { trato: tr0 };
@@ -534,7 +599,8 @@ var TCIA = (function () {
     }
     // «¿qué tengo que ver antes de Doomsday?», «para entender Doomsday», «prepararme para Avengers Doomsday» = todo Marvel en orden
     if (!sg && !out.lang && / (antes de|antes del|para entender\w*|entender\w*|para llegar (listo |lista )?a|llegar (listo |lista |preparado |preparada )?a|prepararme para|preparar\w* para|previo a|de cara a) (ver )?(la |el )?(pelicula |estreno )?(de )?(avengers |los vengadores |vengadores )?(do+ms ?d[ae]y|dums ?d[ae]y|dun ?d[ae]y|secret wars) /.test(t2)) sg = "doomsday";
-    if (sg) { out.saga = sg; out.q = sg; out.title = true; if (/ (serie|series|capitulos|temporadas|episodios) /.test(t2)) out.sagaTv = true; delete out.topic; delete out.mood; delete out.mood2; }
+    if (sg) sg = sg.replace(/ (en|a|para) (mi cine|mi lista|mis favoritos|favoritos|una lista|mi coleccion)( .*)?$/, "").replace(/ (por favor|porfa|vos|po|ya|gracias)$/, "").trim() || sg;
+    if (sg) { out.saga = sg; out.q = sg; out.title = true; if (/ (guard\w*|agreg\w*|anad\w*|save) /.test(t2)) out.sagaSave = true; if (/ (serie|series|capitulos|temporadas|episodios) /.test(t2)) out.sagaTv = true; delete out.topic; delete out.mood; delete out.mood2; }
     var it = intents(t);
     Object.keys(it).forEach(function (k) { out[k] = it[k]; });
     // Solo un nombre («Stranger Things»): si no se entendió nada más, se busca como título (prueba real 7 dic 2026)
@@ -554,6 +620,10 @@ var TCIA = (function () {
         return !/^(de|del|la|el|una|un|uno|algo|y|o|ver|quiero|ponme|pon|buena|bueno|nueva|nuevas)$/.test(x);
       });
       if (!qw.length) { delete out.q; delete out.title; if (/ (elige|elije|elegi|escoge|decide|elija|escoja|decida) /.test(t2)) out.all = true; }
+    }
+    // «quiero ver algo de niños / para niños / infantil»: solo contenido apto (mismas reglas que la pestaña Niños)
+    if (/ (de|para) (ninos|ninas|nenes|peques|pequenos|chiquitos|bebes|mi hijo|mi hija|mis hijos|mis hijas|ninos chiquitos) | infantil(es)? | apt[ao]s? para (ninos|menores|todo publico)| for kids | kids /.test(t2)) {
+      out.kids = true; if (out.q && /^(ninos|ninas|infantil\w*|para ninos|de ninos|kids)$/.test(out.q)) { delete out.q; delete out.title; }
     }
     var cx = ctxQuery(t2); if (cx) out.ctx = cx;
     var tr = tratoQuery(t, step === "trato"); if (tr) out.trato = tr;
@@ -629,21 +699,59 @@ var TCIA = (function () {
     antiguas: { es: "Claro, le busco clásicos.", en: "Sure, looking for classics.", clip: "antiguas" },
     guardada: { es: "Listo, la guardé en Mi cine.", en: "Done, I saved it in My cinema.", clip: "guardada" },
     yaguardada: { es: "Esa ya está en Mi cine.", en: "That one is already in My cinema.", clip: "yaguardada" },
-    nohay: { es: "Esa opción no está en la lista. Dígame otro número.", en: "That option isn't on the list. Tell me another number.", clip: "nohay" }
+    nohay: { es: "Esa opción no está en la lista. Dígame otro número.", en: "That option isn't on the list. Tell me another number.", clip: "nohay" },
+    // 8 dic 2026 · órdenes de la app y preguntas sobre TatoCine
+    sagaguardada: { es: "Listo, guardé la saga completa en Mi cine.", en: "Done, I saved the whole saga in My cinema.", clip: "sagaguardada" },
+    vistasguardadas: { es: "Listo, guardé lo que ha visto en Mi cine.", en: "Done, I saved what you've watched in My cinema.", clip: "vistasguardadas" },
+    nadavisto: { es: "Todavía no tiene nada visto para guardar.", en: "You haven't watched anything to save yet.", clip: "nadavisto" },
+    cualseguir: { es: "Tiene varias a medias. ¿Con cuál seguimos?", en: "You have several in progress. Which one shall we continue?", clip: "cualseguir" },
+    confirmaborrar: { es: "¿Seguro que quiere borrar todo Continuar viendo? Diga sí o toque Borrar.", en: "Are you sure you want to clear all of Continue watching? Say yes or tap Clear.", clip: "confirmaborrar" },
+    borrado: { es: "Listo, borré Continuar viendo. Si fue un error toque Deshacer.", en: "Done, I cleared Continue watching. If it was a mistake tap Undo.", clip: "borrado" },
+    noborrado: { es: "Perfecto, no borré nada.", en: "Okay, I didn't delete anything.", clip: "noborrado" },
+    noperfil: { es: "Por seguridad, eliminar o editar perfiles se hace a mano. Le abro los perfiles.", en: "For safety, deleting or editing profiles is done by hand. I'll open your profiles.", clip: "noperfil" },
+    perfiles: { es: "Claro, le abro los perfiles. Ahí puede crear uno nuevo.", en: "Sure, I'll open your profiles. You can create a new one there.", clip: "perfiles" },
+    servidor: { es: "Listo, cambié su servidor predeterminado.", en: "Done, I changed your default server.", clip: "servidor" },
+    noservidor: { es: "Ese servidor no existe en este dispositivo. Dígame otro número.", en: "That server doesn't exist on this device. Tell me another number.", clip: "noservidor" },
+    maraton: { es: "Claro, empieza el maratón de películas.", en: "Sure, the movie marathon is starting.", clip: "maraton" },
+    legal: { es: "Claro, le abro la información legal.", en: "Sure, I'll open the legal information.", clip: "legal" },
+    top1: { es: "Esta es la más popular ahora mismo.", en: "This is the most popular one right now.", clip: "top1" },
+    tops: { es: "Esto es lo más popular ahora mismo.", en: "This is what's most popular right now.", clip: "tops" },
+    ninos: { es: "Claro, solo cosas para niños.", en: "Sure, only things for kids.", clip: "ninos" },
+    ab_creator: { es: "TatoCine lo creó el ingeniero Daniel Rivas, de Guatemala. Es un proyecto de código abierto, gratuito y sin fines de lucro, publicado en GitHub.",
+      en: "TatoCine was created by Daniel Rivas, an engineer from Guatemala. It's an open source project, free and non profit, published on GitHub.", clip: "ab-creator" },
+    ab_tech: { es: "TatoCine está hecho con HTML, CSS y JavaScript puro, sin frameworks, para que cargue rápido incluso en teléfonos y televisores antiguos. Es una aplicación web progresiva con service worker, así funciona y guarda caché sin conexión. El catálogo viene de la API de TMDB. Las apps de Android y Google TV están hechas en Java, la de Mac y iPhone en Swift y la de Windows con Electron, y todas llevan la misma web por dentro. Yo y el algoritmo de recomendaciones somos motores de reglas en JavaScript que corren en su dispositivo.",
+      en: "TatoCine is built with plain HTML, CSS and JavaScript, with no frameworks, so it loads fast even on old phones and TVs. It's a progressive web app with a service worker, so it works and caches offline. The catalog comes from the TMDB API. The Android and Google TV apps are written in Java, the Mac and iPhone app in Swift and the Windows app with Electron, and they all carry the same web inside. I and the recommendation algorithm are rule engines in JavaScript that run on your device.", clip: "ab-tech" },
+    ab_data: { es: "TatoCine IA no recolecta sus datos. Sus perfiles, listas, historial y gustos se guardan solo en este dispositivo y nunca se envían a un servidor de TatoCine. No hay cuentas, correos ni contraseñas. Para mostrar el catálogo se consulta a TMDB. La versión web cuenta visitas de forma anónima y sin cookies, como el país y el tipo de dispositivo. El micrófono usa el reconocimiento de voz de su navegador o de su teléfono, y los reproductores externos tienen sus propias políticas.",
+      en: "TatoCine AI doesn't collect your data. Your profiles, lists, history and tastes are stored only on this device and are never sent to a TatoCine server. There are no accounts, emails or passwords. TMDB is queried to show the catalog. The web version counts visits anonymously and without cookies, such as country and device type. The microphone uses the speech recognition of your browser or phone, and external players have their own policies.", clip: "ab-data" },
+    ab_algo: { es: "El algoritmo de recomendaciones también vive en su dispositivo. Suma señales de lo que usted termina de ver, marca como visto, guarda o le gusta, y esas señales pierden peso con el tiempo. Resta lo que abandona a los pocos minutos o le disgusta. Calcula su afinidad por género, idioma, década, actores, directores y estudios, y mezcla las recomendaciones de TMDB de lo que ya vio. Luego reparte la variedad para no repetir sagas ni géneros, y aprende qué recomendaciones abre y termina para ajustar sus pesos solo.",
+      en: "The recommendation algorithm also lives on your device. It adds signals from what you finish, mark as watched, save or like, and those signals lose weight over time. It subtracts what you abandon after a few minutes or dislike. It computes your affinity for genre, language, decade, actors, directors and studios, and mixes in TMDB recommendations of what you watched. Then it spreads variety so sagas and genres don't repeat, and it learns which recommendations you open and finish to tune its own weights.", clip: "ab-algo" },
+    ab_ia: { es: "Soy TatoCine IA y funciono dentro de su dispositivo, sin ChatGPT ni servidores de inteligencia artificial. Primero normalizo lo que usted dice: quito tildes y muletillas y entiendo el voseo y las palabras de su país. Luego un motor de reglas reconoce la intención, como recomendar, abrir una sección o preguntar por una película. Recuerdo lo último que le mostré durante veinte minutos para entender frases como pon la segunda. Solo ejecuto acciones de una lista cerrada de funciones de la app, y me probaron con más de setenta mil frases.",
+      en: "I'm TatoCine AI and I run inside your device, with no ChatGPT and no artificial intelligence servers. First I normalize what you say: I remove accents and filler words and understand local slang. Then a rule engine recognizes the intent, like recommending, opening a section or asking about a movie. I remember the last thing I showed you for twenty minutes, to understand phrases like play the second one. I only run actions from a closed list of app functions, and I was tested with more than seventy thousand phrases.", clip: "ab-ia" },
+    ab_caps: { es: "Puedo recomendarle películas, series, anime y documentales, mostrarle sagas completas y guardarlas en Mi cine, contarle de qué trata una película, quién actúa o cuánto dura, ponerla, buscar algo parecido, seguir lo que estaba viendo, abrir secciones y ajustes, cambiar el servidor predeterminado, iniciar un maratón y mostrarle lo más visto en su país.",
+      en: "I can recommend movies, series, anime and documentaries, show you whole sagas and save them in My cinema, tell you what a movie is about, who stars in it or how long it is, play it, find something similar, continue what you were watching, open sections and settings, change the default server, start a marathon and show you what's most watched in your country.", clip: "ab-caps" }
   };
   var audio = null, speakTimer = 0, playToken = 0, clipURL = {}, sayWords = [], lastSpoke = 0, innerPause = false;
   // Sube este número cada vez que se regeneran las voces: los .mp3 se guardan en caché hasta un año (la app de Mac seguía con la voz vieja)
-  var CLIP_V = "12";
+  var CLIP_V = "13";
   function iaLang() { return typeof UI_LANG !== "undefined" && UI_LANG === "en" ? "en" : "es"; }
   /** 7 dic 2026 · Las frases se descargan al abrir: entre una y otra no hay espera (se sentía «pausada» y robótica). */
   function preloadClips() {
     if (!window.fetch || !window.URL || !URL.createObjectURL) return;
-    var lang = iaLang();
-    Object.keys(SAY).forEach(function (k) {
-      var key = lang + "-" + SAY[k].clip; if (clipURL[key]) return;
+    // 8 dic 2026 (PWA: «la IA cuesta que comience»): antes se pedían los ~90 clips de golpe y el saludo esperaba en la fila.
+    // Ahora primero el saludo y lo que se dice al empezar; el resto de a 4, después. Las explicaciones largas, solo al usarse.
+    var lang = iaLang(), first = ["trato", greetKey(), "kind", "repeat", "here", "search", "found", "saga", "recs"];
+    function one(k, cb) {
+      var key = lang + "-" + SAY[k].clip; if (clipURL[key]) { if (cb) cb(); return; }
       clipURL[key] = "sounds/ia/" + key + ".mp3?v=" + CLIP_V;
-      fetch(clipURL[key]).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { if (b) clipURL[key] = URL.createObjectURL(b); }).catch(function () { });
-    });
+      fetch(clipURL[key]).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { if (b) clipURL[key] = URL.createObjectURL(b); }).catch(function () { }).then(function () { if (cb) cb(); });
+    }
+    first.forEach(function (k) { if (SAY[k]) one(k); });
+    var rest = Object.keys(SAY).filter(function (k) { return first.indexOf(k) < 0 && !/^ab_/.test(k); });
+    setTimeout(function () {
+      var i = 0;
+      function lane() { if (i < rest.length) one(rest[i++], lane); }
+      lane(); lane(); lane(); lane();
+    }, 2500);
   }
   function speakingNow() { var o = document.querySelector("#tc-wizard-overlay .ia-orb"); return !!(o && o.classList.contains("speaking")); }
   function muted() { try { return localStorage.getItem(profileStorageKey(MUTE_KEY)) === "1"; } catch (e) { return false; } }
@@ -676,9 +784,14 @@ var TCIA = (function () {
         rec.__discard = true; try { rec.abort(); } catch (e) { }
         var pp = audio.play(); if (pp && pp.catch) pp.catch(done);
       };      // 7 dic 2026: mismo elemento siempre (antes uno nuevo por frase y el iPhone callaba los errores)
-      var guard = setTimeout(function () { if (my === playToken && !audio.ended) { try { audio.pause(); } catch (e) { } next(); } }, 9000);   // iPhone: si el audio no termina nunca, no se queda «hablando» para siempre
-      audio.onended = function () { clearTimeout(guard); next(); };
-      audio.onerror = function () { clearTimeout(guard); done(); };
+      var guardFn = function () { if (my === playToken && !audio.ended) { try { audio.pause(); } catch (e) { } next(); } };
+      var guard = setTimeout(guardFn, 9000);
+      audio.onloadedmetadata = function () { if (audio.duration && isFinite(audio.duration) && audio.duration > 7) { clearTimeout(guard); guard = setTimeout(guardFn, (audio.duration + 3) * 1000); } };   // iPhone: si el audio no termina nunca, no se queda «hablando» para siempre
+      // 8 dic 2026 (PWA del iPhone: «la IA cuesta que comience»): si el audio ya cargó pero iOS no lo hace sonar en 2,5 s, se sigue
+      // sin voz (queda el texto) en vez de esperar 9 s con el micrófono apagado
+      var stall = setTimeout(function () { if (my === playToken && !audio.ended && audio.currentTime === 0 && audio.readyState >= 2) { clearTimeout(guard); try { audio.pause(); } catch (e) { } next(); } }, 2500);
+      audio.onended = function () { clearTimeout(guard); clearTimeout(stall); next(); };
+      audio.onerror = function () { clearTimeout(guard); clearTimeout(stall); done(); };
       setSpeaking(true);
       var p = audio.play();
       if (p && p.catch) p.catch(done);     // sin permiso de audio (autoplay) o reemplazado por otro: queda solo el texto
@@ -793,6 +906,7 @@ var TCIA = (function () {
   /** Aplica lo entendido. Devuelve true si entendió algo útil. */
   function apply(r) {
     var kids = kidsContext(), got = false;
+    if (r.kids) { wizardState.kids = true; got = true; }
     if (r.kind) { wizardState.kind = r.kind; wizardState.kindSub = r.kindSub || null; got = true; if (r.kind === "anime" || r.kind === "animation") wizardState.avoid = (wizardState.avoid || []).filter(function (a) { return a !== "animation"; }); }
     if (r.mood === "any") { wizardState.mood = "any"; wizardState.mood2 = null; got = true; }
     else if (r.mood && kids && WIZARD_OPTIONS.kidMoods.indexOf(r.mood) < 0) { r.kidBlocked = true; }   // perfil Niño: terror, suspenso, romance… nunca
@@ -865,7 +979,25 @@ var TCIA = (function () {
       else { renderChips(); botSay(["tratook_" + r.trato]); }
       focusFirst(); return;
     }
-    if (step === "trato") { step = "kind"; renderChips(); }                  // no contestó: se sigue sin guardar nada (se pregunta la próxima vez)
+    if (step === "trato") { step = "kind"; renderChips(); }
+    // Confirmación pendiente (borrar Continuar viendo): «sí» borra con Deshacer; cualquier otra cosa cancela
+    if (pendingConfirm) {
+      var pc = pendingConfirm; pendingConfirm = null;
+      var yes = r.confirm === "yes" || (!r.confirm && /^ (si|sip|simon|claro|dale|de una|ok|okay|va|vale|yes|yep|confirmo|hazlo|borra\w*|borrar|si borra\w*|si por favor|por favor si|si claro)( por favor| porfa| ya| todo)? $/.test(" " + stripFill(norm(text)).trim() + " "));
+      if (pc === "clearcont" && yes) {
+        var backup = ((typeof continueWatching !== "undefined" && continueWatching) || []).slice();
+        try { safeStorageRemove(profileStorageKey("tatoContinue")); continueWatching = []; if (typeof switchView === "function" && typeof currentView !== "undefined") switchView(currentView, false); } catch (e) { }
+        renderChips(); botSay(["borrado"]);
+        if (typeof showToastAction === "function") showToastAction(L("Continuar viendo borrado", "Continue watching cleared"), L("Deshacer", "Undo"), function () {
+          continueWatching = backup; safeStorageSet(profileStorageKey("tatoContinue"), JSON.stringify(backup)); if (typeof switchView === "function") switchView(currentView, false);
+        }, 9000);
+        return;
+      }
+      renderChips(); botSay(["noborrado"]); if (r.confirm) return;
+      if (/^ (no|nop|nel|cancela\w*|mejor no|no gracias|dejalo|nada) /.test(" " + stripFill(norm(text)).trim() + " ")) return;
+    }
+    if (r.app) { pendingAmb = null; pendingSaga = false; appDo(r.app); return; }
+    if (r.resumeIdx != null && CTX.raw) { var ri = CTX.raw[r.resumeIdx]; if (ri) { botSay(["seguimos"]); afterSpeech(closeAll(function () { resumeItem(ri); })); } return; }                  // no contestó: se sigue sin guardar nada (se pregunta la próxima vez)
     // Memoria de la conversación: «pon la segunda», «¿de qué trata?», «ponla», «otra», «más reciente», «algo parecido»
     if (r.ctx && !pendingAmb && !pendingSaga && (r.ctx.strong || ((step === "kind" || step === "done") && !r.kind && !r.mood && !r.topic && !r.saga && !r.latest && !r.desc))) {
       ctxDo(r.ctx); return;
@@ -935,12 +1067,13 @@ var TCIA = (function () {
     var hold = document.getElementById("tc-wizard-body");
     var tmp = document.createElement("div"); tmp.id = "tc-wizard-body"; tmp.style.display = "none";
     hold.id = "tc-wizard-body-ia"; hold.appendChild(tmp);
+    window.tcIaKids = !!wizardState.kids;                              // «algo de niños»: mismas reglas que la pestaña Niños, solo durante esta búsqueda
     runWizard();                                                       // misma búsqueda de «¿Qué ver?» (con relajación de filtros)
     var tries = 0;
     (function wait() {
       var done = tmp.querySelector(".wiz-results .wiz-title, .wiz-empty");
       if (done || tries++ > 400) {
-        tmp.id = ""; hold.id = "tc-wizard-body"; busy = false;
+        tmp.id = ""; hold.id = "tc-wizard-body"; busy = false; window.tcIaKids = false;
         var picks = tmp.__picks || [], note = tmp.querySelector(".wiz-note");
         tmp.remove();
         // Pidió un título por su nombre y lo encontramos: se abre directo («no me la puedes poner ahí»)
@@ -974,7 +1107,8 @@ var TCIA = (function () {
   function jarvisDo(j) {
     if (j.act === "nodelete") { botSay(["noborro"]); return; }
     if (j.act === "resume") {
-      var list = []; try { list = (typeof continueWatching !== "undefined" && continueWatching) || []; } catch (e) { }
+      var list = visibleContinue();
+      if (list.length > 1 && !j.one) { appDo({ a: "resume" }); return; }   // varias a medias: pregunta cuál (8 dic 2026)
       var last = list[0];
       if (!last) { botSay(["nadamedias"]); return; }
       bubble("bot", escapeHTML(last.title + (last.season ? " · T" + last.season + " E" + last.episode : "")));
@@ -1128,7 +1262,14 @@ var TCIA = (function () {
     }).catch(function () { return null; }).then(function (hit) {
       busy = false;
       if (hit && hit.kind === "kids") { botSay(["kidsno"]); focusFirst(); return; }
-      if (hit && hit.kind === "list") { botSay(["saga"]); afterSpeech(function () { closeWizard(); openSaga(hit.name, hit.parts, hit.ordered); }); return; }
+      if (hit && hit.kind === "list") {
+        botSay([r.sagaSave ? "sagaguardada" : "saga"]);
+        afterSpeech(function () {
+          closeWizard(); openSaga(hit.name, hit.parts, hit.ordered);
+          if (r.sagaSave) { var sb = document.querySelector('#tc-iarec-overlay [data-iarec="save"]'); if (sb && sb.style.display !== "none") saveSaga(sb); }   // «guárdame la saga de Marvel»
+        });
+        return;
+      }
       if (hit && (hit.kind === "tv" || hit.kind === "movie")) { botSay([hit.kind === "tv" ? "serie" : "found"]); afterSpeech(function () { closeWizard(); if (typeof openDetails === "function") openDetails(hit.id, hit.kind); }); return; }
       // No es una saga: se busca como título normal
       var r2 = {}; Object.keys(r).forEach(function (k) { if (k !== "saga") r2[k] = r[k]; });
@@ -1229,6 +1370,10 @@ var TCIA = (function () {
     var needItem = cx.act === "play" || cx.act === "open" || cx.act === "save" || cx.act === "ask" || cx.act === "similar";
     if (needItem && !m) { botSay([cx.idx != null && cx.idx !== "sel" && ctxAlive() ? "nohay" : "noctx"]); focusFirst(); return; }
     if (m) { CTX.sel = m; CTX.at = Date.now(); }
+    if ((cx.act === "play" || cx.act === "open") && CTX.src === "resume" && CTX.raw) {
+      var rr = CTX.raw.filter(function (x) { return String(x.id) === String(m.id) && x.type === m.type; })[0];
+      if (rr) { botSay(["seguimos"]); afterSpeech(closeAll(function () { resumeItem(rr); })); return; }
+    }
     if (cx.act === "play") {
       botSay([m.type === "tv" ? "abro" : "pongo"]);
       afterSpeech(function () { stopHandsFree(); stopAudio(); closeWizard(); closeRecs(); if (m.type === "tv") openDetails(m.id, "tv"); else openPlayer(m.id, "movie", m.title, null, null, m.bg); });
@@ -1254,6 +1399,114 @@ var TCIA = (function () {
       else if (cx.act === "old") { wizardState.year = null; wizardState.since = null; wizardState.until = 2005; }
       else { var tt = typeof wizardState.time === "number" ? wizardState.time : 120; wizardState.time = Math.max(30, tt - 30); }
       botSay([cx.act === "recent" ? "recientes" : cx.act === "old" ? "antiguas" : "cortas"]); step = "done"; search();
+    }
+  }
+  /* ── Ejecutor de órdenes de la app (lista blanca). Cada caso usa una función que ya existe en TatoCine. ── */
+  var pendingConfirm = null;
+  function closeAll(fn) { return function () { stopHandsFree(); stopAudio(); closeWizard(); closeRecs(); if (fn) try { fn(); } catch (e) { } }; }
+  function visibleContinue() {
+    var list = []; try { list = (typeof continueWatching !== "undefined" && continueWatching) || []; } catch (e) { }
+    return list.filter(function (m) { return m && m.id && !(m.type === "movie" && (m.pct || 0) >= 92); });
+  }
+  function resumeItem(last) {
+    if (!last) return;
+    var card = document.querySelector('.continue-card[data-id="' + String(last.id) + '"]');
+    if (card) { card.click(); return; }
+    if (typeof openPlayer === "function") openPlayer(last.id, last.type, last.title, last.season, last.episode, last.bg);
+  }
+  function addToMiCine(items) {
+    var added = 0;
+    items.forEach(function (m) {
+      if (!m || !m.id || !(m.type === "movie" || m.type === "tv")) return;
+      var it = { id: Number(m.id), type: m.type, title: String(m.title || "").slice(0, 200), bg: m.bg || "", rating: m.rating || 0, year: m.year || "" };
+      if (myList.some(function (x) { return Number(x.id) === it.id && x.type === it.type; })) return;
+      myList.push(it); added++;
+    });
+    if (added) { try { saveMyList(); } catch (e) { } if (typeof currentView !== "undefined" && currentView === "list" && typeof switchView === "function") switchView("list", false); }
+    return added;
+  }
+  function aboutText(k) {
+    var extra = "";
+    if (k === "creator") extra = L(" Más detalles en Ajustes, Legal, Créditos.", " More details in Settings, Legal, Credits.");
+    bubble("bot", escapeHTML(q("ab_" + k) + extra));
+    sayWords = norm(q("ab_" + k)).trim().split(" ");
+    play([SAY["ab_" + k].clip]);
+    var box = document.getElementById("ia-chips");
+    if (box) box.innerHTML = (k === "data" || k === "creator" ? chip(L("Ver Legal", "See Legal"), "app:legal") : "") + (k !== "ia" ? chip(L("¿Cómo funcionas?", "How do you work?"), "app:about-ia") : "") +
+      (k !== "algo" ? chip(L("¿Cómo funciona el algoritmo?", "How does the algorithm work?"), "app:about-algo") : "") + (k !== "data" ? chip(L("¿Qué datos guardan?", "What data is kept?"), "app:about-data") : "") +
+      '<span class="ia-quick-break"></span>' + chip(L("Recomiéndeme algo", "Recommend me something"), "cmd:all");
+  }
+  function appDo(ap) {
+    var kidP = typeof isKidProfile === "function" && isKidProfile();
+    var guest = typeof isGuestProfile === "function" && isGuestProfile();
+    if (ap.a === "about") { aboutText(ap.k); return; }
+    if (ap.a === "noprofile") { botSay(["noperfil"]); afterSpeech(closeAll(function () { var c = cmdList.filter(function (x) { return x.id === "profiles"; })[0]; if (c) c.run(); })); return; }
+    if (ap.a === "profiles") { botSay(["perfiles"]); afterSpeech(closeAll(function () { var c = cmdList.filter(function (x) { return x.id === "profiles"; })[0]; if (c) c.run(); })); return; }
+    if (ap.a === "legal") { botSay(["legal"]); afterSpeech(closeAll(function () { openLegalHub(); })); return; }
+    if (ap.a === "marathon") {
+      if (kidP || guest) { botSay(["kidsno"]); return; }
+      botSay(["maraton"]); afterSpeech(closeAll(function () { startMarathon(); })); return;
+    }
+    if (ap.a === "server") {
+      var vis = SERVERS.filter(function (sv) { return serverAvail(sv, "movie") && !(kidP && sv.adultAds); });
+      var pick = vis[ap.n - 1];
+      if (!pick) { bubble("bot", escapeHTML(L("Hay " + vis.length + " servidores: del 1 al " + vis.length + ".", "There are " + vis.length + " servers: 1 to " + vis.length + "."))); botSay(["noservidor"]); return; }
+      setPreferredServer(pick.name);
+      botSay(["servidor"], L("Ahora es ", "It's now ") + serverLabel(pick.name, "movie") + ".");
+      return;
+    }
+    if (ap.a === "resume") {
+      var list = visibleContinue();
+      if (!list.length) { botSay(["nadamedias"]); return; }
+      if (list.length === 1) { jarvisDo({ act: "resume", one: true }); return; }
+      list = list.slice(0, 6);
+      remember(list, "resume"); CTX.raw = list;
+      bubble("bot", list.map(function (m, i) { return (i + 1) + ". " + escapeHTML(m.title + (m.season ? " · T" + m.season + " E" + m.episode : "")); }).join("<br>"));
+      botSay(["cualseguir"]);
+      var box = document.getElementById("ia-chips");
+      if (box) box.innerHTML = list.map(function (m, i) { return chip((i + 1) + ". " + String(m.title).slice(0, 28), "resume:" + i); }).join("");
+      return;
+    }
+    if (ap.a === "clearcont") {
+      if (kidP) { botSay(["kidsno"]); return; }
+      if (!visibleContinue().length && !(continueWatching || []).length) { botSay(["nadamedias"]); return; }
+      pendingConfirm = "clearcont";
+      var bx = document.getElementById("ia-chips");
+      if (bx) bx.innerHTML = chip(L("Sí, borrar", "Yes, clear"), "confirm:yes") + chip(L("No, cancelar", "No, cancel"), "confirm:no");
+      botSay(["confirmaborrar"]);
+      return;
+    }
+    if (ap.a === "savewatched") {
+      var seen = (typeof watchedList === "function" ? watchedList() : []).slice();
+      if (!seen.length) seen = ((typeof continueWatching !== "undefined" && continueWatching) || []).slice();
+      if (ap.type) seen = seen.filter(function (m) { return m.type === ap.type; });
+      seen = seen.slice(0, ap.n);
+      if (!seen.length) { botSay(["nadavisto"]); return; }
+      var n = addToMiCine(seen);
+      bubble("bot", escapeHTML(seen.map(function (m) { return m.title; }).join(" · ")));
+      botSay(n ? ["vistasguardadas"] : ["yaguardada"]);
+      if (n && typeof showToast === "function") showToast(L("Mi cine · ", "My cinema · ") + n + L(n === 1 ? " título guardado" : " títulos guardados", n === 1 ? " title saved" : " titles saved"));
+      return;
+    }
+    if (ap.a === "trend") {
+      busy = true; botSay(["search"]);
+      var region = ap.region || (typeof tcUserRegion === "function" ? tcUserRegion() : "GT");
+      var name = typeof tcRegionName === "function" ? tcRegionName(region) : region;
+      fetchTMDB("/discover/" + ap.kind, "&watch_region=" + region + "&with_watch_monetization_types=flatrate|free|ads|rent|buy&sort_by=popularity.desc&include_adult=false&page=1").then(function (d) {
+        var raw = ((d && d.results) || []).filter(function (x) { return !x.adult && (x.backdrop_path || x.poster_path); });
+        raw.forEach(function (x) { x._t = ap.kind; });
+        return kidsOk(raw).then(function (ok) {
+          busy = false;
+          if (ok) { var keep = {}; ok.forEach(function (x) { keep[x.id] = 1; }); raw = raw.filter(function (x) { return keep[x.id]; }); }
+          if (!raw.length) { botSay(["empty"]); return; }
+          if (ap.one) { var top = raw[0]; showOne(top, "top1", L("N.º 1 en ", "No. 1 in ") + name + " · " + (top.title || top.name)); return; }
+          var picks = raw.slice(0, 6).map(function (x) { return ap.kind === "tv" ? mapTvResult(x) : mapMovieResult(x); });
+          wizardPool = picks.slice(); wizardShown = {};
+          botSay(["tops"]);
+          afterSpeech(function () { stopHandsFree(); closeWizard(); openRecs(picks, L("Lo más popular ahora en ", "Most popular now in ") + name + ".", true); });
+        });
+      }).catch(function () { busy = false; botSay(["focus"]); });
+      return;
     }
   }
   function hasSearch() { return !!(wizardState && (wizardState.kind || wizardState.mood || wizardState.topic || wizardState.q || wizardState.time || wizardState.who)); }
@@ -1494,19 +1747,45 @@ var TCIA = (function () {
   function relisten() {
     clearTimeout(relistenTimer);
     if (!handsFree) return;
+    if (tapMode) { stopHandsFree(); micState(false); return; }
+    var w0 = Date.now();
     relistenTimer = setTimeout(function wait() {
       if (!handsFree || !overlayOpen()) { stopHandsFree(); return; }
+      if (Date.now() - w0 > 25000) { stopHandsFree(); listening = false; micState(false); return; }   // nunca queda «encendido» esperando
       var orb = document.querySelector("#tc-wizard-overlay .ia-orb");
       if (busy || listening || (!canBarge() && orb && orb.classList.contains("speaking"))) { relistenTimer = setTimeout(wait, 80); return; }
       var since = Date.now() - lastSpoke, gap = Math.max(60, 350 - since);   // 0,35 s tras su voz: no se oye a sí misma
       relistenTimer = setTimeout(function () { if (handsFree && !listening && overlayOpen() && !speakingNow()) startRec(); }, gap);
     }, 40);
   }
+  /* 8 dic 2026 (prueba real: «hola vos eemmm…» y 5 s pensando → la IA recomendaba algo sin sentido). Si lo dicho está INCOMPLETO
+   * (solo saludo o muletillas, o termina en «de», «una», «que», «eemm»…), no se responde: se guarda y se sigue escuchando hasta
+   * ~9 s más; lo nuevo se suma a lo anterior. Si ya no dice nada, se responde a lo que alcanzó a decir. Sirve para niños y mayores. */
+  var pendingSpeech = "", pendingWaits = 0;
+  var HES_RE = /^(e+m+|e{2,}h*|m+|h+m+|a{2,}h*|u+m+|ehm+|eh|ah|em|este+|osea|o|y|pues|bueno|mira|oye)$/;
+  var SOFT = { hola: 1, holi: 1, vos: 1, oye: 1, buenas: 1, buenos: 1, dias: 1, tardes: 1, noches: 1, hey: 1, tatocine: 1, ia: 1, mira: 1, fijate: 1, sabes: 1, que: 1, quiero: 1, quisiera: 1, me: 1,
+    gustaria: 1, ver: 1, una: 1, un: 1, algo: 1, de: 1, la: 1, el: 1, a: 1, con: 1, para: 1, ok: 1, bueno: 1, pues: 1, este: 1, y: 1, o: 1, po: 1, mae: 1, maje: 1, hello: 1, hi: 1, i: 1, want: 1, to: 1, watch: 1, the: 1 };
+  function incomplete(text) {
+    var w = norm(text).trim().split(" ").filter(Boolean);
+    if (!w.length) return true;
+    if (!w.some(function (x) { return !HES_RE.test(x) && !SOFT[x]; })) return true;       // solo saludo, muletillas o «quiero ver una de»
+    return HES_RE.test(w[w.length - 1]) || /^(de|del|la|el|los|las|una|un|que|con|para|sobre|mas|muy|como|al|pero|tipo|en|of|a|the|with)$/.test(w[w.length - 1]);
+  }
   function heard(text) {
     quietTries = 0;
-    var box = document.getElementById("ia-text"); if (box) box.value = "";
-    answer(text);
+    var box = document.getElementById("ia-text");
+    var all = (pendingSpeech ? pendingSpeech + " " : "") + String(text || "").trim();
+    if (handsFree && !tapMode && pendingWaits < 2 && incomplete(all)) {
+      pendingSpeech = all.trim(); pendingWaits++;
+      if (box) box.value = pendingSpeech + "…";
+      relisten(); return;
+    }
+    pendingSpeech = ""; pendingWaits = 0;
+    if (box) box.value = "";
+    answer(all);
   }
+  /** No dijo nada más tras dudar: se responde a lo que alcanzó a decir. */
+  function flushPending() { if (!pendingSpeech) return false; var t = pendingSpeech; pendingSpeech = ""; pendingWaits = 9; heard(t); pendingWaits = 0; return true; }
   function listen() {                                                  // toque al micrófono
     if (listening) {                                                   // escuchando: tocarlo lo apaga
       stopHandsFree();
@@ -1515,7 +1794,8 @@ var TCIA = (function () {
       return;
     }
     stopHandsFree(); handsFree = true; quietTries = 0;                 // no escuchando: tocarlo SIEMPRE lo enciende (y sigue en manos libres)
-    nextIsTap = true; startRec();
+    var keepTap = tapMode; tapMode = false;
+    nextIsTap = true; startRec(); tapMode = keepTap;
   }
   var nextIsTap = false;
   // 7 dic 2026 · iPhone (PWA y Safari): la primera vez escuchaba y después ya no, o tras una falla quedaba «escuchando» sin
@@ -1523,7 +1803,20 @@ var TCIA = (function () {
   // (se reutiliza), una frase por turno, se suelta el audio de la voz antes de escuchar y, si en 3 s no arranca de verdad,
   // se rehace desde cero una vez; si tampoco, el micrófono se apaga limpio para que un toque lo vuelva a encender.
   var IOS_SR = /iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1);
-  var srShared = null, srRetry = 0, srEver = false;
+  var srShared = null, srRetry = 0, srEver = false, srDead = false, tapMode = false;
+  /* 8 dic 2026 (prueba real en la PWA del iPhone: la 1.ª frase se entendía y después el micrófono ya no oía nada, o quedaba
+   * encendido sin escribir nada). Causa: al sonar la voz de la IA, iOS cambia la sesión de audio a «solo reproducir» y el
+   * reconocimiento ya no recibe sonido. Arreglo en capas:
+   *  1) mientras la IA está abierta, la sesión de audio queda en «reproducir y grabar» (navigator.audioSession, iOS 17+);
+   *  2) si un turno no recibió nada, el siguiente usa un reconocimiento NUEVO (no el compartido);
+   *  3) si aun así un turno automático no oye nada, pasa a «toque para hablar» (sin volver a hablar, que es lo que lo rompe);
+   *  4) ningún turno dura más de 20 s: pase lo que pase, el micrófono se apaga y se usa lo que alcanzó a oír. */
+  function audioSessionFor(on) { try { if (IOS_SR && navigator.audioSession) navigator.audioSession.type = on ? "play-and-record" : "auto"; } catch (e) { } }
+  function tapToTalk() {
+    stopHandsFree(); micState(false); tapMode = true;
+    var mb = document.querySelector("#tc-wizard-overlay .ia-mic"); if (mb) mb.classList.add("tap-hint");
+    var box = document.getElementById("ia-text"); if (box) box.placeholder = L("Toque el micrófono para responder…", "Tap the mic to answer…");
+  }
   function startRec() {
     var userTap = nextIsTap; nextIsTap = false;
     if (userTap || !canBarge()) stopAudio();                            // tocar el micrófono la interrumpe; en llamada sigue hablando
@@ -1539,16 +1832,31 @@ var TCIA = (function () {
     if (!SR) { stopHandsFree(); return; }
     var finalT = "", interimT = "", silence = 0, failed = false, box = document.getElementById("ia-text");
     if (IOS_SR && audio && !speakingNow()) { try { audio.onerror = audio.onended = audio.onpause = null; audio.pause(); audio.removeAttribute("src"); audio.load(); } catch (e) { } }   // suelta la sesión de audio
+    if (IOS_SR && (srDead || userTap)) { try { if (srShared) { srShared.onend = srShared.onresult = srShared.onerror = srShared.onstart = srShared.onaudiostart = null; srShared.abort(); } } catch (e) { } srShared = null; }
+    audioSessionFor(true);
+    var mb0 = document.querySelector("#tc-wizard-overlay .ia-mic"); if (mb0) mb0.classList.remove("tap-hint");
+    var gotAny = false;
     var me = rec = IOS_SR ? (srShared || (srShared = new SR())) : new SR(); rec.lang = UI_LANG === "en" ? "en-US" : "es-MX";   // español latino (con es-ES «anime» salía «dime»)
     // 7 dic 2026 · En el iPhone el reconocimiento a veces queda «escuchando» para siempre sin entregar nada ni terminar:
     // si en 9 s no llega nada se aborta, y si tras parar no termina en 1,8 s se cierra a mano (se usa lo que se alcanzó a oír).
     var ended = false, stuckDog = 0, base = 0, quietDog = 0, skipTxt = "";
-    (function armQuiet() { quietDog = setTimeout(function () { if (ended) return; if (speakingNow()) { armQuiet(); return; } try { me.abort(); } catch (e) { } stuckDog = setTimeout(function () { if (!ended) me.onend(); }, 1200); }, 9000); })();
+    var qTries = 0;
+    (function armQuiet() { quietDog = setTimeout(function () { if (ended) return; if (speakingNow() && ++qTries < 3) { armQuiet(); return; } try { me.abort(); } catch (e) { } stuckDog = setTimeout(function () { if (!ended && typeof me.onend === "function") me.onend(); }, 1200); }, 9000); })();
     // Escucha frases largas con pausas («bueno… hoy no sé qué ver…»): termina tras 1,6 s de silencio
     rec.continuous = !IOS_SR; rec.interimResults = true;
     var started = false, startDog = 0;
     rec.onstart = rec.onaudiostart = function () { started = true; srEver = true; srRetry = 0; clearTimeout(startDog); };
+    var hardDog = setTimeout(function () {                              // nunca más de 20 s «escuchando»
+      if (ended) return;
+      var t = (finalT + interimT).trim();
+      ended = true; clearTimeout(quietDog); clearTimeout(stuckDog); clearTimeout(silence); clearTimeout(startDog);
+      try { me.onend = me.onresult = me.onerror = me.onstart = me.onaudiostart = null; me.abort(); } catch (e) { }
+      srShared = null; srDead = !t; if (rec === me) rec = null;
+      listening = false; micState(false);
+      if (t) heard(t); else if (IOS_SR) tapToTalk(); else { stopHandsFree(); botSay(["here"]); }
+    }, 20000);
     rec.onresult = function (ev) {
+      gotAny = true;
       finalT = ""; interimT = "";
       for (var i = base; i < ev.results.length; i++) {
         var piece = (ev.results[i][0].transcript || "").trim(); if (!piece) continue;
@@ -1574,7 +1882,8 @@ var TCIA = (function () {
       try { localStorage.setItem("tatoVoiceOk", "1"); } catch (e) { }
       clearTimeout(silence);
       clearTimeout(quietDog);
-      silence = setTimeout(function () { try { me.stop(); } catch (e) { } stuckDog = setTimeout(function () { if (!ended) me.onend(); }, 1500); }, 1700);   // 1,7 s de silencio: deja hacer pausas normales al hablar
+      // 8 dic 2026: 2,2 s de silencio; si va a medias («quiero ver una de…», «eemm»), espera 4,5 s a que termine la idea
+      silence = setTimeout(function () { try { me.stop(); } catch (e) { } stuckDog = setTimeout(function () { if (!ended && typeof me.onend === "function") me.onend(); }, 1500); }, incomplete((pendingSpeech ? pendingSpeech + " " : "") + finalT) ? 4500 : 2200);
     };
     rec.onerror = function (ev) {
       var err = ev && ev.error;
@@ -1593,7 +1902,8 @@ var TCIA = (function () {
       botSay(["here"]);                                                 // falla pasajera (red, servicio): con calma, se puede volver a intentar
     };
     rec.onend = function () {
-      if (ended) return; ended = true; clearTimeout(quietDog); clearTimeout(stuckDog); clearTimeout(startDog);
+      if (ended) return; ended = true; clearTimeout(quietDog); clearTimeout(stuckDog); clearTimeout(startDog); clearTimeout(hardDog);
+      srDead = IOS_SR && !gotAny;
       if (rec !== me && rec) return;                                    // ya hay otro reconocimiento en marcha
       var discard = !!me.__discard;
       clearTimeout(silence); micState(false, handsFree && !failed && overlayOpen()); rec = null;   // en conversación el micrófono no «parpadea» entre frases
@@ -1601,7 +1911,9 @@ var TCIA = (function () {
       if (discard) { relisten(); return; }
       var text = (finalT + interimT).trim();
       if (text) { heard(text); return; }
+      if (flushPending()) return;
       if (!handsFree || !overlayOpen()) return;
+      if (IOS_SR && !userTap) { tapToTalk(); return; }                // iPhone: un turno automático que no oyó nada → «toque para hablar»
       if (speakingNow() || Date.now() - lastSpoke < 4000) { relisten(); return; }   // mientras hablaba la IA no cuenta como silencio
       // Silencio: sigue escuchando un par de veces; luego se pausa y avisa
       // Silencio: la 2.ª vez pide con cariño que lo repitas (y vuelve a escuchar cuando termina de hablar); si sigue sin oír, se pausa y lo dice
@@ -1610,7 +1922,7 @@ var TCIA = (function () {
       botSay(["here"]);
     };
     function giveUp() {
-      ended = true; clearTimeout(quietDog); clearTimeout(stuckDog); clearTimeout(silence);
+      ended = true; clearTimeout(quietDog); clearTimeout(stuckDog); clearTimeout(silence); clearTimeout(hardDog); srDead = true;
       try { me.onend = me.onresult = me.onerror = me.onstart = me.onaudiostart = null; me.abort(); } catch (e) { }
       srShared = null; if (rec === me) rec = null;
       if (srRetry++ < 1 && overlayOpen()) { setTimeout(function () { nextIsTap = userTap; startRec(); }, 350); return; }   // otro intento desde cero
@@ -1633,6 +1945,7 @@ var TCIA = (function () {
       window.__tciaListening = false; micState(false);
       var box = document.getElementById("ia-text"); if (box) box.value = "";
       if (text) heard(String(text));
+      else if (flushPending()) { }
       else if (handsFree && ++quietTries <= 3) { if (quietTries === 2) botSay(["repeat"]); relisten(); }
       else { stopHandsFree(); botSay(["here"]); }
     };
@@ -1644,6 +1957,7 @@ var TCIA = (function () {
       if (type === "denied") { window.__tciaListening = false; micState(false); stopHandsFree(); if (origEv) origEv.apply(this, arguments); return; }
       if (type === "error") {                                           // no oyó nada / no entendió: como un silencio, sin avisos del buscador
         window.__tciaListening = false; micState(false);
+        if (flushPending()) return;
         if (handsFree && ++quietTries <= 3) { if (quietTries === 2) botSay(["repeat"]); relisten(); } else { stopHandsFree(); botSay(["here"]); }
       }
     };
@@ -1653,9 +1967,10 @@ var TCIA = (function () {
   function start(restart) {
     var body = document.getElementById("tc-wizard-body"); if (!body) return;
     var ttl = document.getElementById("tc-wizard-title"); if (ttl) ttl.textContent = L("Habla con la IA", "Talk to the AI");
-    stopAudio(); busy = false; pendingAmb = null; pendingSaga = false;
+    tapMode = false; srDead = false; audioSessionFor(true);
+    stopAudio(); busy = false; pendingAmb = null; pendingSaga = false; pendingConfirm = null; pendingSpeech = ""; pendingWaits = 0; window.tcIaKids = false;
     wizardRandom = false;
-    wizardState = { kindSub: null, since: null, until: null, kind: null, mood: null, time: null, who: null, avoid: [], avoidAsked: false, topic: null, q: null, lang: null, year: null, title: false };
+    wizardState = { kids: false, kindSub: null, since: null, until: null, kind: null, mood: null, time: null, who: null, avoid: [], avoidAsked: false, topic: null, q: null, lang: null, year: null, title: false };
     body.innerHTML = frame();
     log = document.getElementById("ia-log");
     step = "kind"; fails = 0;
@@ -1672,6 +1987,15 @@ var TCIA = (function () {
   // Delegación de eventos del chat (el resto de botones de los resultados los sigue manejando discover-wizard.js)
   (function bind() {
     var ov = document.getElementById("tc-wizard-overlay"); if (!ov) return;
+    // 8 dic 2026 (PWA del iPhone: «al dar X cuesta que se cierre»): la X cierra al levantar el dedo, sin esperar al «click»
+    // (que iOS retrasa o pierde mientras el micrófono o la voz están activos). El click que llega después ya no hace nada.
+    var xDown = null;
+    ov.addEventListener("touchstart", function (e) { var x = e.target.closest && e.target.closest('[data-wiz="close"]'); xDown = x ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+    ov.addEventListener("touchend", function (e) {
+      var x = e.target.closest && e.target.closest('[data-wiz="close"]'); if (!x || !xDown) return;
+      var t = e.changedTouches && e.changedTouches[0]; if (t && (Math.abs(t.clientX - xDown.x) > 24 || Math.abs(t.clientY - xDown.y) > 24)) return;
+      xDown = null; e.preventDefault(); if (ov.classList.contains("open")) closeWizard();
+    }, { passive: false });
     ov.addEventListener("click", function (e) {
       var el = e.target.closest && e.target.closest("[data-ia]"); if (!el) return;
       var a = el.getAttribute("data-ia");
@@ -1679,6 +2003,9 @@ var TCIA = (function () {
         var v = el.getAttribute("data-value").split(":"), slot = v[0], val = v.slice(1).join(":"), r = {};
         if (slot === "cmd") r.cmd = val;
         else if (slot === "ctx") r.ctx = { act: val, idx: "sel", strong: true };
+        else if (slot === "confirm") r.confirm = val;
+        else if (slot === "resume") r.resumeIdx = Number(val);
+        else if (slot === "app") r.app = /^about-/.test(val) ? { a: "about", k: val.slice(6) } : { a: val };
         else if (slot === "avoid") r.avoid = val === "none" ? [] : (wizardState.avoidAsked ? wizardState.avoid : []).concat([val]).filter(function (x, i, arr) { return arr.indexOf(x) === i; });
         else if (val === "any") { r = { delegate: true }; }
         else r[slot] = slot === "time" && val !== "120+" ? Number(val) : val;
@@ -1706,7 +2033,14 @@ var TCIA = (function () {
     decorate("openWizard", function (original) {
       return function () { var r = original.apply(this, arguments); start(false); return r; };
     });
-    decorate("closeWizard", function (original) { return function () { stopAudio(); stopHandsFree(); if (listening && rec) { try { rec.abort(); } catch (e) { } } return original.apply(this, arguments); }; });
+    decorate("closeWizard", function (original) { return function () {
+      var r0 = original.apply(this, arguments);                        // primero se cierra (al instante), luego se limpia
+      stopAudio(); stopHandsFree(); tapMode = false;
+      var rr = rec; rec = null; listening = false; micState(false);
+      if (rr) setTimeout(function () { try { rr.onend = rr.onresult = rr.onerror = null; rr.abort(); } catch (e) { } srShared = null; }, 0);
+      setTimeout(function () { audioSessionFor(false); }, 300);
+      return r0;
+    }; });
     // Tras guardar un favorito, discover-wizard vuelve a pintar los resultados en #tc-wizard-body: en el chat se reemplaza solo la última tarjeta de resultados
     decorate("renderWizardResults", function (original) {
       return function (ok, reuse) {
@@ -1728,6 +2062,6 @@ var TCIA = (function () {
     });
   }
   if (typeof i18nAdd === "function") i18nAdd({ "TatoCine IA": "TatoCine AI" });
-  return { parse: parse, norm: norm, dedupe: dedupe, intents: intents };
+  return { parse: parse, norm: norm, dedupe: dedupe, intents: intents, incomplete: incomplete };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = TCIA;

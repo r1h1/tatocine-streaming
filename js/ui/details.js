@@ -171,7 +171,7 @@ function openDetails(id, type) {
             .join("");
         }
         var trailerBtn = $("details-trailer-btn");
-        if (trailer && typeof TC_TRAILERS !== "undefined" && TC_TRAILERS) {          // tráileres desactivados (config.js)
+        if (trailer && ((typeof TC_TRAILERS !== "undefined" && TC_TRAILERS) || (typeof TC_TRAILERS_INFO !== "undefined" && TC_TRAILERS_INFO))) {   // tráiler solo en la ficha (config.js)
           trailerBtn.style.display = "inline-flex";
           trailerBtn.onclick = function () {
             var t = $("details-trailer");
@@ -279,7 +279,7 @@ function openDetails(id, type) {
         var endpoint = type === "tv" ? "/tv/" + id : "/movie/" + id;
         fetchTMDB(
           endpoint,
-          "&append_to_response=credits,videos,similar,recommendations",
+          "&append_to_response=credits,videos,similar,recommendations&include_video_language=" + (UI_EN ? "en,null" : "es,en,null"),   // sin tráiler en español → el original
         )
           .then(function (data) {
             if ($detailsModal.dataset.mediaKey !== key) return;

@@ -9,6 +9,9 @@
  */
 var TC_RELEASE_NOTES = {
   es: [
+    "Fix: en el iPhone (app instalada) la IA ya no deja de escuchar ni deja el micrófono encendido, entiende «prefiero que me digas señor», arranca al instante y la X cierra al primer toque.",
+    "Nuevo: la IA habla más fluido y espera si duda («eemm…»); guarda sagas y lo visto, sigue lo que tiene a medias, borra Continuar viendo, cambia el servidor y muestra lo más visto por país.",
+    "Nuevo: tráiler dentro de «Info», portada con movimiento más rápido y la IA explica cómo funciona, qué datos guarda (ninguno en servidores) y quién creó TatoCine.",
     "Nuevo: TatoCine IA le saluda según la hora («Buenas noches, señor Stark») y recuerda lo que muestra: «pon la segunda», «¿de qué trata?», «ponla», «algo parecido».",
     "Recomendaciones en lista compacta (caben más en el celular) y «película de animación» ya solo trae animación.",
     "Al ver una película, a los 3 segundos sin mover nada se oculta todo (controles, servidores y el mouse), también en pantalla completa.",
@@ -30,6 +33,9 @@ var TC_RELEASE_NOTES = {
     "Fix: servidor seguro primero en la web y búsqueda a los resultados."
   ],
   en: [
+    "Fix: on iPhone (installed app) the AI keeps listening, never leaves the mic stuck on, understands “call me sir” right away, starts instantly and the X closes on the first tap.",
+    "New: the AI speaks more fluently and waits if you hesitate; it saves sagas and watched titles, resumes, clears Continue watching, changes the server and shows top titles by country.",
+    "New: trailer inside “Info”, faster hero motion, and the AI explains how it works, what data it keeps (none on servers) and who created TatoCine.",
     "New: TatoCine AI greets you by time of day (“Good evening, Mr. Stark”) and remembers what it showed: “play the second one”, “what's it about?”, “something similar”.",
     "Recommendations now show as a compact list (more fit on your phone), and “animated movie” only brings animation.",
     "While watching, after 3 seconds without moving everything hides (controls, servers and the mouse), also in full screen.",
