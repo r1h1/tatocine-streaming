@@ -1089,7 +1089,7 @@ async function main() {
     ok(en.label[0] === "Recommendations" && /Top genres: Action/.test(en.sum) && !/Géneros|títulos/.test(en.sum), "Ajustes en inglés: " + JSON.stringify(en));
     await c2.close();
   });
-  await test("Mi cine: cabecera con resumen, filtro por tipo, orden (se recuerdan) y «Continuar viendo» arriba con su barra de avance", async (page) => {
+  await test("Mi cine: cabecera con resumen, filtro por tipo, orden (se recuerdan) y SIN «Continuar viendo» (8 dic 2026: solo en el Inicio)", async (page) => {
     await enter(page);
     await page.evaluate(() => {
       [["movie", 11, "Zeta", 9, 2001], ["tv", 12, "Alfa", 7, 2020], ["movie", 13, "Beta", 8.5, 1999], ["tv", 14, "Omega", 6, 2023]].forEach((a) => myList.push({ id: a[1], type: a[0], title: a[2], bg: "/a.jpg", rating: a[3], year: a[4] })); saveMyList();
@@ -1099,7 +1099,7 @@ async function main() {
     const titles = () => page.evaluate(() => [...document.querySelectorAll(".fav-section .card")].map((c) => c.getAttribute("aria-label")).join(","));
     eq(await page.locator(".fav-summary").innerText(), "4 títulos · 2 películas · 2 series", "resumen:");
     eq(await titles(), "Omega,Beta,Alfa,Zeta", "orden «Recientes» (lo último primero):");
-    ok(await page.evaluate(() => { const o = [...document.querySelectorAll("#rows-container > *")].map((e) => e.className.split(" ")[0]); return o.indexOf("row") > -1 && o.indexOf("row") < o.indexOf("fav-section") && !!document.querySelector(".continue-row .continue-progress"); }), "«Continuar viendo» no está arriba o no tiene barra de avance");
+    ok(await page.evaluate(() => !document.querySelector("#rows-container .continue-row")), "«Continuar viendo» no debe salir en Mi cine (solo en el Inicio)");
     await page.click('[data-act="fav-sort"][data-v="az"]'); await page.waitForTimeout(250); eq(await titles(), "Alfa,Beta,Omega,Zeta", "orden A–Z:");
     await page.click('[data-act="fav-sort"][data-v="rating"]'); await page.waitForTimeout(250); eq(await titles(), "Zeta,Beta,Alfa,Omega", "orden por valoración:");
     await page.click('[data-act="fav-sort"][data-v="year"]'); await page.waitForTimeout(250); eq(await titles(), "Omega,Alfa,Zeta,Beta", "orden por año:");

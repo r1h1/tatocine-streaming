@@ -199,7 +199,7 @@
       $heroMeta.innerHTML = pieces.join("");
       renderHeroTags(m, details);
     }
-    /** 5.43 · Sobre el título: «🔥 En tendencia» (portada de Inicio = Top de la semana) y hasta 2 géneros en píldoras de vidrio (nombres de TMDB en el idioma de la app). */
+    /** 5.43 · Sobre el título: «En tendencia» (portada de Inicio = Top de la semana) y hasta 2 géneros en píldoras de vidrio (nombres de TMDB en el idioma de la app). */
     function renderHeroTags(m, details) {
       var box = document.getElementById("hero-tags");
       if (!box) {
@@ -209,7 +209,14 @@
       var tags = [];
       if (typeof currentView !== "undefined" && currentView === "home" && !m.isUpcoming) tags.push('<span class="hero-tag hero-tag-hot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>' + L("Tendencia", "Trending") + "</span>");
       var gs = (details && details.genres) || [];
-      gs.slice(0, 2).forEach(function (g) { if (g && g.name) tags.push('<span class="hero-tag">' + escapeHTML(String(g.name).replace(/ & .*$/, "")) + "</span>"); });
+      // 8 dic 2026: TMDB deja sin traducir los géneros de SERIES («Action & Adventure», «Sci-Fi & Fantasy»…): salía «Action» junto a «Misterio»
+      var TV_G = { 10759: ["Acción", "Action"], 10762: ["Infantil", "Kids"], 10763: ["Noticias", "News"], 10764: ["Reality", "Reality"], 10765: ["Ciencia ficción", "Sci-Fi"],
+        10766: ["Telenovela", "Soap"], 10767: ["Entrevistas", "Talk"], 10768: ["Bélica", "War"] };
+      gs.slice(0, 2).forEach(function (g) {
+        if (!g || !g.name) return;
+        var nm = TV_G[g.id] ? L(TV_G[g.id][0], TV_G[g.id][1]) : String(g.name).replace(/ & .*$/, "");
+        tags.push('<span class="hero-tag">' + escapeHTML(nm) + "</span>");
+      });
       box.innerHTML = tags.join("");
       box.hidden = !tags.length;
     }

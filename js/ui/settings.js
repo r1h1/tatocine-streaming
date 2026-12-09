@@ -15,12 +15,12 @@
       $settingsModal.classList.remove("open");
     }
     function clearFavorites() {
-      if (confirm("¿Borrar toda tu lista de favoritos?")) {
+      tcConfirm({ title: L("¿Borrar todos tus favoritos?", "Delete all your favorites?"), text: L("Se borran todos los títulos guardados y sus listas quedan vacías.", "All saved titles are removed and your lists become empty.") }, function () {
         safeStorageRemove(profileStorageKey("tatoList"));
         myList = [];
         updateHeroSaveButton(currentHeroMedia);
         closeSettings();
         switchView(currentView, false);
         showToast("Lista borrada");
-      }
+      });
     }

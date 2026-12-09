@@ -123,22 +123,23 @@
       };
     }
     /* «Borrar todo» de General: primer toque pide confirmar (el botón cambia a «¿Borrar N?»), el segundo borra; con «Deshacer». */
-    function clearGeneralFavorites(btn) {
+    function clearGeneralFavorites() {
       var n = favCount(null);
       if (!n) return;
-      if (!btn.classList.contains("armed")) {
-        btn.classList.add("armed"); btn.lastChild.textContent = L("¿Borrar " + n + "?", "Delete " + n + "?");
-        clearTimeout(btn._t); btn._t = setTimeout(function () { if (btn.isConnected) { btn.classList.remove("armed"); btn.lastChild.textContent = L("Borrar todo", "Delete all"); } }, 4000);
-        return;
-      }
-      var copy = myList.slice();
-      myList = myList.filter(function (m) { return m.list && favListById(m.list); });
-      saveMyList();
-      if (typeof currentHeroMedia !== "undefined") updateHeroSaveButton(currentHeroMedia);
-      renderFavoritesView();
-      var msg = L("General vacío · " + n + (n === 1 ? " título borrado" : " títulos borrados"), "General emptied · " + n + " removed");
-      if (typeof showToastAction === "function") showToastAction(msg, L("Deshacer", "Undo"), function () { myList = copy; saveMyList(); if (typeof currentHeroMedia !== "undefined") updateHeroSaveButton(currentHeroMedia); if (currentView === "list") renderFavoritesView(); }, 7000);
-      else showToast(msg);
+      // 8 dic 2026: modal de confirmación de verdad (antes pedía un segundo toque en el mismo botón)
+      tcConfirm({ title: L("¿Vaciar General?", "Empty General?"),
+        text: L("Se borrarán " + (n === 1 ? "el título" : "los " + n + " títulos") + " de General. Tus listas no se tocan. Podrás deshacerlo justo después.",
+          (n === 1 ? "The title" : "The " + n + " titles") + " in General will be removed. Your lists stay as they are. You can undo it right after."),
+        ok: L("Sí, borrar " + n, "Yes, delete " + n) }, function () {
+        var copy = myList.slice();
+        myList = myList.filter(function (m) { return m.list && favListById(m.list); });
+        saveMyList();
+        if (typeof currentHeroMedia !== "undefined") updateHeroSaveButton(currentHeroMedia);
+        renderFavoritesView();
+        var msg = L("General vacío · " + n + (n === 1 ? " título borrado" : " títulos borrados"), "General emptied · " + n + " removed");
+        if (typeof showToastAction === "function") showToastAction(msg, L("Deshacer", "Undo"), function () { myList = copy; saveMyList(); if (typeof currentHeroMedia !== "undefined") updateHeroSaveButton(currentHeroMedia); if (currentView === "list") renderFavoritesView(); }, 9000);
+        else showToast(msg);
+      });
     }
     function submitFavNew() {
       var l = createFavListNamed($("tc-fav-new-name").value);
@@ -203,7 +204,9 @@
         (listId && favFilter === listId ? '<button type="button" class="fav-close-btn" data-act="fav-filter" data-v="all" aria-label="Cerrar lista" title="Cerrar lista"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg><span>Cerrar lista</span></button>' : "") +
         (!listId && items.length ? '<button type="button" class="fav-close-btn fav-clear-btn" data-act="fav-clear-general" aria-label="' + L("Borrar todos los títulos de General", "Delete everything in General") + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg><span>' + L("Borrar todo", "Delete all") + '</span></button>' : "") +
         (editable ? '<button type="button" class="fav-edit-btn" title="Editar lista" aria-label="Editar lista" data-act="open-list" data-id="' + escapeHTML(listId) + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>' : "") + "</div>";
-      if (!items.length) return '<section class="fav-section">' + head + '<p class="fav-empty">Esta lista aún no tiene títulos. Usa el corazón en cualquier título y elige esta lista.</p></section>';
+      // 8 dic 2026: estado vacío con acción (explorar) en vez de solo texto
+      if (!items.length) return '<section class="fav-section">' + head + '<p class="fav-empty">Esta lista aún no tiene títulos. Usa el corazón en cualquier título y elige esta lista.</p>' +
+        '<p class="fav-empty-act"><button type="button" class="genre-chip chip-primary" data-act="go-movies">' + L("Explorar películas", "Explore movies") + "</button></p></section>";
       if (!shown.length) return '<section class="fav-section">' + head + favNoMatch() + "</section>";
       return '<section class="fav-section">' + head + '<div class="grid-container">' + shown.slice(0, favLimit).map(getCardHTML).join("") + "</div></section>" + (shown.length > favLimit ? markFavTruncated(shown.length - favLimit) : "");
     }
@@ -303,14 +306,8 @@
         ? '<div class="fav-controls" aria-label="' + L("Filtrar y ordenar", "Filter and sort") + '">' +
           seg("fav-type", favPrefs.type, [["all", L("Todo", "All")], ["movie", L("Películas", "Movies")], ["tv", L("Series", "Series")]]) +
           seg("fav-sort", favPrefs.sort, [["recent", L("Recientes", "Recent")], ["az", "A–Z"], ["rating", L("Mejor valoradas", "Top rated")], ["year", L("Más nuevas", "Newest")]]) + "</div>" : "";
-      $rowsContainer.innerHTML = head + toolbar + controls + cards + body;
-      // «Seguir viendo» arriba de todo (lo que dejaste a medias, con su barra de avance), solo en la vista principal
-      if (favFilter === "all" && !isKidProfile() && typeof renderContinueRow === "function") {
-        var lastBefore = $rowsContainer.lastElementChild;
-        renderContinueRow();
-        var cr = $rowsContainer.lastElementChild, anchor = $rowsContainer.querySelector(".fav-controls") || $rowsContainer.querySelector(".fav-toolbar");
-        if (cr && cr !== lastBefore && cr.classList.contains("continue-row") && anchor) anchor.parentNode.insertBefore(cr, anchor.nextSibling);
-      }
+      $rowsContainer.innerHTML = head + toolbar + cards + controls + body;   // 8 dic 2026: «Mis listas» siempre arriba
+      // 8 dic 2026 (pedido del dueño): «Continuar viendo» ya NO sale en Mi cine, solo en el Inicio.
       $rowsContainer.querySelectorAll(".list-card").forEach(function (el) {
         var l = favListById(el.getAttribute("data-list"));
         if (!l) return;
@@ -355,15 +352,29 @@
     function deleteListFromModal() {
       var l = favListById(editingListId);
       if (!l) return;
-      var moved = 0;
-      myList.forEach(function (m) { if (m.list === l.id) { delete m.list; moved++; } });   // los favoritos pasan a General
-      favLists = favLists.filter(function (x) { return x.id !== l.id; });
-      saveMyList();
-      saveFavLists();
-      if (favFilter === l.id) favFilter = "all";
-      closeListModal();
-      showToast("Lista eliminada" + (moved ? " · " + moved + " favorito" + (moved === 1 ? "" : "s") + " pasaron a General" : ""));
-      if (currentView === "list") renderFavoritesView();
+      var n = favCount(l.id);
+      // 8 dic 2026 (pedido del dueño): borrar la lista se lleva sus títulos (antes pasaban a General). Con confirmación y «Deshacer».
+      tcConfirm({ title: L("¿Borrar la lista «" + l.name + "»?", "Delete the list “" + l.name + "”?"),
+        text: n ? L("Se borrará la lista con " + (n === 1 ? "su título" : "sus " + n + " títulos") + ". Podrás deshacerlo justo después.",
+          "The list and its " + n + (n === 1 ? " title" : " titles") + " will be removed. You can undo it right after.")
+          : L("La lista está vacía.", "The list is empty."),
+        ok: L("Sí, borrar", "Yes, delete") }, function () {
+        var before = { list: myList.slice(), lists: favLists.slice() };
+        myList = myList.filter(function (m) { return m.list !== l.id; });
+        favLists = favLists.filter(function (x) { return x.id !== l.id; });
+        saveMyList(); saveFavLists();
+        if (favFilter === l.id) favFilter = "all";
+        closeListModal();
+        if (typeof currentHeroMedia !== "undefined") updateHeroSaveButton(currentHeroMedia);
+        if (currentView === "list") renderFavoritesView();
+        var msg = L("Lista «" + l.name + "» borrada" + (n ? " · " + n + (n === 1 ? " título" : " títulos") : ""), "List “" + l.name + "” deleted" + (n ? " · " + n + " titles" : ""));
+        if (typeof showToastAction === "function") showToastAction(msg, L("Deshacer", "Undo"), function () {
+          myList = before.list; favLists = before.lists; saveMyList(); saveFavLists();
+          if (typeof currentHeroMedia !== "undefined") updateHeroSaveButton(currentHeroMedia);
+          if (currentView === "list") renderFavoritesView();
+        }, 9000);
+        else showToast(msg);
+      });
     }
 
 registerAction("fav-filter", function (el) { setFavFilter(el.dataset.v || "all"); });

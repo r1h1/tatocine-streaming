@@ -1243,13 +1243,17 @@ var TCIA = (function () {
       (tv ? "" : '<input type="text" id="ia-text" maxlength="120" placeholder="' + L("Escriba o toque una opción…", "Type or tap an option…") + '" aria-label="' + L("Tu respuesta", "Your answer") + '">') +
       (voiceAvailable() ? '<button type="button" class="ia-mic" data-ia="mic" aria-label="' + L("Hablar", "Speak") + '">' + ICON_MIC + "</button>" : "") +
       (tv ? "" : '<button type="submit" class="ia-send" aria-label="' + L("Enviar", "Send") + '">' + ICON_SEND + "</button>") +
-      "</form></div>";
+      "</form>" +
+      // 8 dic 2026 (pedido del dueño, como el aviso de ChatGPT o Claude)
+      '<p class="ia-disclaimer">' + L("TatoCine IA puede cometer errores. TatoCine no se hace responsable de sus recomendaciones ni de su funcionamiento.",
+        "TatoCine AI can make mistakes. TatoCine is not responsible for its recommendations or how it works.") + "</p></div>";
   }
   function bubble(who, html) {
     if (!log) return;
     var d = document.createElement("div");
     d.className = "ia-msg " + (who === "bot" ? "bot" : "me");
     d.innerHTML = html;
+    if (d.querySelector(".wiz-results")) d.className += " has-results";
     log.appendChild(d);
     log.scrollTop = log.scrollHeight;
     return d;
@@ -1609,6 +1613,7 @@ var TCIA = (function () {
   }
   var guess = null;   // { phrase, list, i, asks, hint }
   function openFound(m, phrase) {
+    micOff();
     if (phrase) learn(phrase, m);
     guess = null; renderChips();
     botSay([m.type === "tv" ? "serie" : "found"]);
@@ -2403,6 +2408,7 @@ var TCIA = (function () {
   }
   /** Modal con TODA la saga en orden de estreno (Ver / Info en cada una). */
   function openSaga(name, parts, ordered, subText) {
+    micOff();
     var o = recOverlay();
     o.querySelector("#tc-iarec-title").textContent = name;
     var out = parts.filter(function (m) { return !m.soon; }).length, soonN = parts.length - out;
@@ -2492,7 +2498,7 @@ var TCIA = (function () {
       var el = e.target.closest && e.target.closest("[data-iarec], [data-wiz]"); if (!el) return;
       var a = el.getAttribute("data-iarec"), w = el.getAttribute("data-wiz"), m = recPicks[Number(el.getAttribute("data-i"))];
       if (a === "close") closeRecs();
-      else if (a === "back") { closeRecs(); if (typeof openWizard === "function") openWizard(); }
+      else if (a === "back") { closeRecs(); iaNoAutoMic = true; if (typeof openWizard === "function") openWizard(); iaNoAutoMic = false; }
       else if (a === "more") { (recPicks || []).forEach(function (x) { iaSignal(x, -0.12); }); moreRecs(); }
       else if (a === "save") { saveSaga(el); }
       else if (w === "play" && m) { iaSignal(m, 0.8); closeRecs(); openPlayer(m.id, m.type, m.title, null, null, m.bg); }
@@ -2534,6 +2540,7 @@ var TCIA = (function () {
     return picks;
   }
   function openRecs(picks, note, noSum) {
+    micOff();
     picks = fillSix(picks);
     var o = recOverlay();
     o.querySelector("#tc-iarec-title").textContent = L("Recomendaciones", "Recommendations");
@@ -2598,7 +2605,7 @@ var TCIA = (function () {
       swapping = false;                                                  // «ia-swap» se queda hasta cerrar: quitarlo reinicia el fundido en Safari
     }); }); }); });
   }
-  function closeRecs() { stopAudio(); var o = document.getElementById("tc-iarec-overlay"); if (o && o.classList.contains("open")) closeOverlay("tc-iarec-overlay"); if (o) setTimeout(function () { if (!o.classList.contains("open")) o.classList.remove("ia-swap"); }, 50); }
+  function closeRecs() { micLock = false; stopAudio(); var o = document.getElementById("tc-iarec-overlay"); if (o && o.classList.contains("open")) closeOverlay("tc-iarec-overlay"); if (o) setTimeout(function () { if (!o.classList.contains("open")) o.classList.remove("ia-swap"); }, 50); }
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape" && e.key !== "GoBack" && e.key !== "BrowserBack") return;
     var o = document.getElementById("tc-iarec-overlay");
@@ -2611,8 +2618,19 @@ var TCIA = (function () {
   // Modo manos libres (como ChatGPT): con un toque al micrófono se queda escuchando toda la conversación; vuelve a
   // escuchar solo cuando la IA termina de hablar, hasta que salen las recomendaciones. Otro toque o cerrar lo apaga.
   var handsFree = false, quietTries = 0, relistenTimer = 0;
-  function overlayOpen() { var o = document.getElementById("tc-wizard-overlay"); return !!(o && o.classList.contains("open") && document.getElementById("ia-log")); }
+  function overlayOpen() { var o = document.getElementById("tc-wizard-overlay"); return !!(o && o.classList.contains("open") && document.getElementById("ia-log")) && !resultsOpen() && !micLock; }
   function stopHandsFree() { handsFree = false; quietTries = 0; clearTimeout(relistenTimer); if (!listening) micState(false); }
+  /* 8 dic 2026 (pedido del dueño: «luego de mostrar el modal de recomendaciones el micrófono sigue abierto o se abre solo»).
+   * Al abrir CUALQUIER ventana de resultados de la IA (Recomendaciones, Saga, «¿Es alguna de estas?», listas) o una ficha, el
+   * micrófono se apaga del todo (manos libres, reconocimiento en curso y reintentos) y no vuelve a abrirse solo. */
+  var micLock = false, iaNoAutoMic = false;
+  function micOff() {
+    micLock = true; stopHandsFree(); pendingSpeech = ""; pendingWaits = 0;
+    try { if (rec) { rec.__discard = true; rec.abort(); } } catch (e) { }
+    try { if (window.TatoNative && TatoNative.voiceCancel) TatoNative.voiceCancel(window.__tcNT || ""); else if (window.TatoNative && TatoNative.voiceStop) TatoNative.voiceStop(window.__tcNT || ""); } catch (e) { }
+    window.__tciaListening = false; listening = false; micState(false);
+  }
+  function resultsOpen() { var o = document.getElementById("tc-iarec-overlay"); return !!(o && o.classList.contains("open")); }
   /* 7 dic 2026 · Como una llamada: en computadora y Android el micrófono queda abierto MIENTRAS la IA habla; si le hablas,
    * se calla y te escucha (lo que se oye de su propia voz se descarta comparándolo con lo que está diciendo).
    * En iPhone el sistema baja o corta el audio al grabar: ahí se turna, pero el micrófono se abre al instante. */
@@ -2710,6 +2728,8 @@ var TCIA = (function () {
   }
   function startRec() {
     var userTap = nextIsTap; nextIsTap = false;
+    if (resultsOpen() || (micLock && !userTap)) { micState(false); return; }
+    if (userTap) micLock = false;
     if (userTap || !canBarge()) stopAudio();                            // tocar el micrófono la interrumpe; en llamada sigue hablando
     var nat = false;
     try { nat = !!(window.TatoNative && TatoNative.hasVoice && TatoNative.hasVoice()); } catch (e) { }
@@ -2833,6 +2853,7 @@ var TCIA = (function () {
     var orig = window.tcNativeVoice, origEv = window.tcNativeVoiceEvent;
     if (typeof orig !== "function" || orig.__tcia) return;
     var mine = function (text) {
+      if (micLock || resultsOpen()) { window.__tciaListening = false; micState(false); return; }   // llegó tarde: ya hay resultados, se descarta
       if (!window.__tciaListening && !overlayOpen()) return orig.apply(this, arguments);
       window.__tciaListening = false; micState(false);
       var box = document.getElementById("ia-text"); if (box) box.value = "";
@@ -2843,6 +2864,7 @@ var TCIA = (function () {
     };
     mine.__tcia = true; window.tcNativeVoice = mine;
     window.tcNativeVoiceEvent = function (type, text) {
+      if ((micLock || resultsOpen()) && window.__tciaListening === false && type !== "denied") return;
       if (!window.__tciaListening && !overlayOpen()) return origEv && origEv.apply(this, arguments);
       if (type === "start" || type === "ready") { stopAudio(); micState(true); window.__tciaListening = true; return; }   // botón del mando
       if (type === "partial") { var box = document.getElementById("ia-text"); if (box && text) box.value = text; return; }
@@ -2872,8 +2894,8 @@ var TCIA = (function () {
     focusFirst();
     // Conversación por voz desde que se abre: habla la IA (micrófono apagado) → se abre el micrófono → hablas → se cierra
     // y contesta la IA… hasta dar la recomendación. Se puede apagar tocando el micrófono.
-    stopHandsFree();
-    if (voiceAvailable()) { handsFree = true; relisten(); }
+    stopHandsFree(); micLock = false;
+    if (voiceAvailable() && !iaNoAutoMic) { handsFree = true; relisten(); }   // al volver de los resultados no se abre solo (toque al micrófono)
   }
 
   // Delegación de eventos del chat (el resto de botones de los resultados los sigue manejando discover-wizard.js)
@@ -2949,7 +2971,7 @@ var TCIA = (function () {
         var r = original.apply(this, arguments);
         tmp.id = ""; body.id = "tc-wizard-body"; body.__picks = tmp.__picks || body.__picks;
         var fresh = tmp.querySelector(".wiz-results"), all = body.querySelectorAll("#ia-log .wiz-results"), last = all[all.length - 1];
-        if (fresh && last) last.parentNode.replaceChild(fresh, last);
+        if (fresh && last) { last.parentNode.replaceChild(fresh, last); var pm = fresh.parentNode; while (pm && pm !== body && !/\bia-msg\b/.test(pm.className || "")) pm = pm.parentNode; if (pm && pm !== body && !/has-results/.test(pm.className)) pm.className += " has-results"; }
         tmp.remove();
         return r;
       };

@@ -623,7 +623,7 @@ body.tv-mode .tc-app-dl:focus { box-shadow: 0 0 0 3px rgba(255,255,255,.5); -web
 .ia-msg.bot .wiz-results { margin-top: 10px; }
 .ia-note { margin: 8px 0 0; font-size: calc(13px * var(--ts, 1) - var(--fd, 0px)); color: rgba(235,235,245,.65); }
 .ia-msg.bot { max-width: 100%; }
-.ia-msg.bot:not(:has(.wiz-results)) { max-width: 86%; }
+.ia-msg.bot { max-width: 86%; }   /* sin el selector has (TV con Chromium < 105): la burbuja con resultados lleva .has-results */
 .ia-chips { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 4px 0 10px; }
 .ia-chips .ia-chip { margin: 0 8px 8px 0; }
 .ia-input { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; padding: 6px; border-radius: 999px; background: rgba(118,118,128,.22); }
@@ -638,7 +638,7 @@ html.tc-tv .ia-input, body.tv-mode .ia-input { -webkit-box-pack: center; -webkit
 @supports not (width: min(1px, 2px)) { .ia-log { max-height: 50vh; } }
 /* TatoCine IA · burbujas al tamaño del texto y recomendaciones compactas dentro de la conversación */
 .ia-msg { width: -webkit-fit-content; width: -moz-fit-content; width: fit-content; }
-.ia-msg.bot:has(.wiz-results) { width: 100%; }
+.ia-msg.bot.has-results { width: 100%; max-width: none; }
 #tc-wizard-overlay .ia-msg .wiz-results { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; margin-top: 10px; grid-template-columns: none !important; }
 #tc-wizard-overlay .ia-msg .wiz-result { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: stretch; -webkit-align-items: stretch; align-items: stretch; margin: 0 0 8px; padding: 0 !important;
   border-radius: 14px; overflow: hidden; background: rgba(0,0,0,.28) !important; min-height: 0 !important; height: auto !important; -webkit-box-orient: horizontal !important; -webkit-flex-direction: row !important; flex-direction: row !important; }
@@ -1079,3 +1079,43 @@ html body .hero-content .search-wrap.tc-sb-pinned { position: fixed !important; 
 .fav-more-wrap { display: flex; justify-content: center; margin: 18px 0 30px; }
 .fav-more-btn { padding: 12px 26px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 .fav-more-btn:hover, .fav-more-btn:focus-visible { background: rgba(255,255,255,.16); }
+
+/* 8 dic 2026 · Mi cine (pedido del dueño): con el mouse o con el control de la TV, las píldoras de filtros SIEMPRE con letra blanca.
+   Antes, al enfocar con el control la letra se volvía oscura sobre fondo oscuro y no se leía. Fondo más claro + anillo blanco en TV. */
+html body .fav-toolbar .genre-chip:not(.active):hover,
+html body .fav-toolbar .genre-chip:not(.active):focus,
+html body .fav-toolbar .genre-chip:not(.active):focus-visible,
+html body .fav-controls .fav-seg .fav-seg-btn:not(.active):hover,
+html body .fav-controls .fav-seg .fav-seg-btn:focus,
+html body .fav-controls .fav-seg .fav-seg-btn:focus-visible { background: rgba(255,255,255,.28) !important; color: #fff !important; text-shadow: none !important; }
+html body .fav-toolbar .genre-chip:not(.active):hover svg, html body .fav-toolbar .genre-chip:not(.active):focus svg { color: #fff !important; stroke: currentColor; }
+html.tc-tv .fav-toolbar .genre-chip:focus, body.tv-mode .fav-toolbar .genre-chip:focus,
+html.tc-tv .fav-controls .fav-seg .fav-seg-btn:focus, body.tv-mode .fav-controls .fav-seg .fav-seg-btn:focus { outline: 0 !important; box-shadow: 0 0 0 3px #fff, 0 8px 22px rgba(0,0,0,.45) !important; transform: scale(1.06); }
+html body .fav-toolbar .genre-chip.active:focus, html body .fav-controls .fav-seg .fav-seg-btn.active:focus { color: #000 !important; }
+
+/* ═══ 8 dic 2026 · Ventana de TatoCine IA rediseñada (pedido del dueño: «se ve como cortada, tienes más espacio») ═══
+   Columna CENTRADA que usa todo el alto (antes quedaba pegada a la izquierda y en TV/iPad sobraba media pantalla abajo).
+   Computadora: 940 px · iPad: casi todo el ancho · TV: 1240 px con letra más grande · Teléfono: igual que antes. */
+html body #tc-wizard-overlay.tc-profile-create-overlay .tc-profile-create-dialog.tc-wizard { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; height: 100vh; height: 100dvh; max-height: none; }
+html body #tc-wizard-overlay.tc-profile-create-overlay .tc-profile-create-dialog.tc-wizard > h3 { width: 100%; max-width: 940px; margin-left: auto !important; margin-right: auto !important; padding-right: 64px; box-sizing: border-box; }
+html body #tc-wizard-overlay.tc-profile-create-overlay #tc-wizard-body { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; padding-left: 24px; padding-right: 24px; }
+html body #tc-wizard-overlay.tc-profile-create-overlay .ia-wrap { width: 100%; max-width: 940px !important; margin: 0 auto; -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
+html body #tc-wizard-overlay .ia-wrap .ia-log { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 120px; overflow-y: auto; }
+#tc-wizard-overlay .ia-disclaimer { margin: 10px auto 0; max-width: 640px; text-align: center; font-size: calc(11.5px * var(--ts, 1) - var(--fd, 0px)); line-height: 1.4; color: rgba(235,235,245,.42); }
+@media (min-width: 700px) and (max-width: 1100px) {
+  html body #tc-wizard-overlay.tc-profile-create-overlay .ia-wrap, html body #tc-wizard-overlay.tc-profile-create-overlay .tc-profile-create-dialog.tc-wizard > h3 { max-width: none !important; }
+  html body #tc-wizard-overlay.tc-profile-create-overlay #tc-wizard-body { padding-left: 32px; padding-right: 32px; }
+  #tc-wizard-overlay .ia-msg { font-size: calc(16px * var(--ts, 1) - var(--fd, 0px)); }
+}
+/* TV: columna ancha y todo más grande para verse a 3 metros */
+html.tc-tv body #tc-wizard-overlay.tc-profile-create-overlay .ia-wrap, body.tv-mode #tc-wizard-overlay.tc-profile-create-overlay .ia-wrap,
+html.tc-tv body #tc-wizard-overlay.tc-profile-create-overlay .tc-profile-create-dialog.tc-wizard > h3, body.tv-mode #tc-wizard-overlay.tc-profile-create-overlay .tc-profile-create-dialog.tc-wizard > h3 { max-width: 1240px !important; }
+html.tc-tv #tc-wizard-overlay .ia-msg, body.tv-mode #tc-wizard-overlay .ia-msg { font-size: 22px; line-height: 1.45; padding: 14px 20px; }
+html.tc-tv #tc-wizard-overlay .ia-id strong, body.tv-mode #tc-wizard-overlay .ia-id strong { font-size: 24px; }
+html.tc-tv #tc-wizard-overlay .ia-id small, body.tv-mode #tc-wizard-overlay .ia-id small { font-size: 17px; }
+html.tc-tv #tc-wizard-overlay .ia-chip, body.tv-mode #tc-wizard-overlay .ia-chip { font-size: 19px !important; min-height: 50px !important; padding: 0 22px !important; }
+html.tc-tv #tc-wizard-overlay .ia-disclaimer, body.tv-mode #tc-wizard-overlay .ia-disclaimer { font-size: 15px; max-width: 900px; }
+@media (max-width: 699px) { #tc-wizard-overlay .ia-disclaimer { font-size: 10.5px; margin-top: 8px; } }
+/* 8 dic 2026 · estados vacíos de Mi cine con acción */
+.fav-empty-act { margin: 12px 0 4px; }
+.fav-empty-act .genre-chip { display: inline-flex; align-items: center; height: 40px; padding: 0 20px !important; }

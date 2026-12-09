@@ -120,12 +120,7 @@
         });
     }
     function clearLocalAnalytics() {
-      if (
-        !confirm(
-          "¿Borrar el historial local que utiliza TatoCine para personalizar las recomendaciones?",
-        )
-      )
-        return;
+      tcConfirm({ title: L("¿Borrar tu historial?", "Delete your history?"), text: L("Se borra el historial local que TatoCine usa para personalizar tus recomendaciones («Hecho para ti», TatoCine IA).", "The local history TatoCine uses to personalize your recommendations is deleted.") }, function () {
       localAnalytics = { items: [] };
       safeStorageRemove(profileStorageKey(LOCAL_ANALYTICS_KEY));
       document.querySelectorAll(".personalized-row").forEach(function (row) {
@@ -134,4 +129,5 @@
       updateLocalAnalyticsUI();
       closeSettings();
       showToast("Preferencias locales borradas");
+      });
     }

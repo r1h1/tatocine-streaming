@@ -9,6 +9,9 @@ const ROOT = path.resolve(__dirname, "..");
 function walk(dir, ext, out = []) {
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
     if (["node_modules", ".git", "tests", "docs", "tools", "dist"].includes(f.name)) continue;
+    // copias generadas del paquete dentro de las apps (gitignored) y el worker de Cloudflare (módulo ES, no corre en el navegador)
+    const relp = path.relative(ROOT, path.join(dir, f.name)).split(path.sep).join("/");
+    if (["ios/TatoCine/site", "windows/site", "_worker.js"].includes(relp)) continue;
     const p = path.join(dir, f.name);
     if (f.isDirectory()) walk(p, ext, out); else if (p.endsWith(ext)) out.push(p);
   }

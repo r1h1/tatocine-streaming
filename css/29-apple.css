@@ -154,7 +154,7 @@ html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .card img.loaded { transitio
 /* ═══════════════════════════════════════════════════════════════════════════════════════════════
    5.43 · Ideas de «inspirationtatocine» adaptadas a TatoCine (sin cambiar su estructura)
    ═══════════════════════════════════════════════════════════════════════════════════════════════ */
-/* etiquetas sobre el título de la portada: «🔥 En tendencia» y géneros en píldoras de vidrio */
+/* etiquetas sobre el título de la portada: «En tendencia» y géneros en píldoras de vidrio */
 .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 12px; }
 .hero-tags[hidden] { display: none !important; }
 .hero-tag { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; font-size: calc(13px - var(--fd, 0px)); font-weight: 600; letter-spacing: -.005em;

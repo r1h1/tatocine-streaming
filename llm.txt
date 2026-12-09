@@ -8,7 +8,7 @@ No es un servicio de streaming ni de descargas: no aloja películas, no ofrece d
 
 ## Sitio y código
 
-- [TatoCine (sitio)](https://tatocine.netlify.app/): la aplicación web.
+- [TatoCine (sitio)](https://tatocine.vercel.app/): la aplicación web.
 - [Código fuente en GitHub](https://github.com/r1h1/tatocine-streaming): repositorio público, licencia GPLv3.
 - [Licencia GPLv3](https://github.com/r1h1/tatocine-streaming/blob/main/LICENSE): términos de uso, copia y modificación.
 
@@ -30,10 +30,10 @@ No es un servicio de streaming ni de descargas: no aloja películas, no ofrece d
 ## Para desarrolladores
 
 - [Pruebas y publicación](https://github.com/r1h1/tatocine-streaming/blob/main/README.md): `node tests/*.test.js`, `tests/e2e/run.js` (Playwright) y `node tools/package.js` para el paquete de producción.
-- [Mapa del sitio](https://tatocine.netlify.app/sitemap.xml): páginas indexables.
+- [Mapa del sitio](https://tatocine.vercel.app/sitemap.xml): páginas indexables.
 
 ## Optional
 
-- [Política de rastreo (robots.txt)](https://tatocine.netlify.app/robots.txt): reglas para rastreadores.
+- [Política de rastreo (robots.txt)](https://tatocine.vercel.app/robots.txt): reglas para rastreadores.
 
 - TatoCine IA (8 dic 2026): descubrimiento — «parecida a X» (similitud por temas), décadas, clásicos, joyas poco conocidas, «antes de dormir», «que me haga pensar», saga para el fin de semana, búsqueda por descripción de la trama y por personajes. Todo en ES5 (funciona en TV y navegadores viejos).

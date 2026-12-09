@@ -616,6 +616,13 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() { @Override public void run() { stopVoice(); } });
         }
 
+        /** 8 dic 2026: cancela la escucha SIN entregar resultado (al abrir las recomendaciones de la IA el micrófono se apaga del todo). */
+        @android.webkit.JavascriptInterface
+        public void voiceCancel(String t) {
+            if (!ok(t)) return;
+            runOnUiThread(new Runnable() { @Override public void run() { stopRecognizer(); } });
+        }
+
         /** VIM (vimeos, 30 nov 2026): busca la película en hackstore.is y devuelve su reproductor de vimeos a window.__tcHsDone(id, url).
          *  Solo la página principal (token). Corre en otro hilo: nunca traba la interfaz. */
         @android.webkit.JavascriptInterface
@@ -887,12 +894,12 @@ public class MainActivity extends Activity {
     // (resultados parciales) y al terminar se busca. Antes se abría la ventana de voz de Google como actividad y no devolvía el texto a la app.
     private android.speech.SpeechRecognizer recognizer;
     private String voiceLang = "es-419";
-    private boolean voiceFallbackTried;
+    private boolean voiceFallbackTried, busyRetried;
     static final int REQ_MIC = 42;
 
     void startVoice(String lang) {
         voiceLang = lang != null && lang.startsWith("en") ? "en-US" : "es-419";
-        voiceFallbackTried = false;
+        voiceFallbackTried = false; busyRetried = false;
         if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[] { android.Manifest.permission.RECORD_AUDIO }, REQ_MIC);   // la ventana de permiso de Android
             return;
@@ -940,6 +947,11 @@ public class MainActivity extends Activity {
                     stopRecognizer();
                     if (code == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { voiceEvent("denied", null); return; }
                     if (code == android.speech.SpeechRecognizer.ERROR_NO_MATCH || code == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { voiceResult(""); return; }
+                    // 8 dic 2026 (TV: «no reconoce bien el micrófono»): el servicio de Google suele decir «ocupado» (8) o «cliente» (5) si se
+                    // vuelve a abrir muy rápido tras hablar la IA; antes eso saltaba a la ventana de voz del sistema. Se reintenta una vez en 400 ms.
+                    if ((code == android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY || code == android.speech.SpeechRecognizer.ERROR_CLIENT) && !busyRetried) {
+                        busyRetried = true; web.postDelayed(new Runnable() { @Override public void run() { startRecognizer(); } }, 400); return;
+                    }
                     if (!voiceFallbackTried) { voiceFallbackTried = true; startVoiceActivity(); return; }   // el servicio falló: ventana de voz del sistema
                     voiceEvent("error", String.valueOf(code));
                 }
@@ -951,6 +963,9 @@ public class MainActivity extends Activity {
             i.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
             i.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1);
             i.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+            // 8 dic 2026: más paciencia con las pausas («quiero ver… eh… una de risa») antes de cortar
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1400L);
             recognizer.startListening(i);
         } catch (Throwable t) {
             stopRecognizer();

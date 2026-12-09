@@ -1,5 +1,5 @@
 /* Dominio canónico: los despliegues espejo (netlify, vercel…) apuntan al principal para no competir entre sí en buscadores. */
-var SEO_ORIGIN = "https://tatocine.netlify.app";
+var SEO_ORIGIN = "https://tatocine.vercel.app";
 /**
  * TatoCine · js/core/seo.js
  * SEO dinámico: metaetiquetas, datos estructurados y título por pantalla.

@@ -24,6 +24,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     private var web: WKWebView!
     private let speech = SpeechBridge()                                  // micrófono del buscador y de TatoCine IA (SpeechBridge.swift)
+    private let haptics = HapticBridge()                                 // 8 dic 2026: vibración suave al tocar botones (js/ui/haptics.js)
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
@@ -40,6 +41,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         cfg.preferences.javaScriptCanOpenWindowsAutomatically = false
         cfg.applicationNameForUserAgent = "Version/26.0 Safari/605.1.15 TatoCineMac/1.0"   // la web la trata como Safari (mismas animaciones que el navegador)
         cfg.userContentController.add(speech, name: "tcSpeech")
+        cfg.userContentController.add(haptics, name: "tcHaptic")
         cfg.userContentController.addUserScript(WKUserScript(source: SpeechBridge.polyfill, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         web = WKWebView(frame: view.bounds, configuration: cfg)
         speech.web = web
@@ -133,4 +135,23 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     // Si iOS cierra el motor de la página (poca memoria), se vuelve a cargar sola
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.load(URLRequest(url: home)) }
+}
+
+/// 8 dic 2026 · Vibración del iPhone (Taptic Engine), como en las apps nativas. Solo la página principal puede pedirla (nunca los reproductores).
+///   "select" → toque de botón · "success" → guardado · "warning" → confirmar un borrado
+final class HapticBridge: NSObject, WKScriptMessageHandler {
+    private let selection = UISelectionFeedbackGenerator()
+    private let notice = UINotificationFeedbackGenerator()
+    private let light = UIImpactFeedbackGenerator(style: .light)
+    private var last = Date.distantPast
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame else { return }
+        let now = Date(); if now.timeIntervalSince(last) < 0.05 { return }; last = now      // nunca un zumbido continuo
+        switch (message.body as? String) ?? "select" {
+        case "success": notice.notificationOccurred(.success)
+        case "warning": notice.notificationOccurred(.warning)
+        case "light": light.impactOccurred()
+        default: selection.selectionChanged()
+        }
+    }
 }
