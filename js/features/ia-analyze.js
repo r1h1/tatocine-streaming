@@ -323,7 +323,7 @@ function iaAnalyzeSetup(data, type, id, title) {
 }
 
 function iaAnalyzeRun(base, type, id, title, toggle) {
-  var btn = $("details-ia-btn"), box = $("details-ia"), key = type + "_" + id;
+  var btn = $("details-ia-btn"), box = $("details-ia"), key = type + "_" + id + "_" + (typeof UI_LANG !== "undefined" ? UI_LANG : "es");   // 11 dic 2026: por idioma (al cambiar el perfil a inglés no queda el análisis en español)
   if (!btn || !box) return;
   var lbl = btn.querySelector("span");
   if (toggle && !box.hidden && box.getAttribute("data-key") === key) {

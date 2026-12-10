@@ -59,7 +59,7 @@
     //  · nítidas: antes usaban el tamaño de tarjeta (w300, o w185) estirado a 340×191 → en pantallas 2× se veía borroso.
     //    Ahora w1280 en pantallas de alta densidad, w780 en TV y el resto, w300 solo con ahorro de datos.
     //  · con sentido: cada plataforma muestra su título MÁS POPULAR de los últimos 2 años (película, serie o documental),
-    //    en su versión SIN texto encima (no choca con el nombre de la plataforma) y con «En tendencia: título» abajo.
+    //    con «En tendencia: título» abajo (una sola llamada por plataforma).
     //  · sin logos de las marcas (son marcas registradas): solo el nombre en texto.
     //  · se renueva cada 7 días para seguir lo que está en tendencia.
     function brandImgBase() {          // se calcula al usarla: performance.js (ahorro de datos) carga después de este archivo
@@ -89,13 +89,6 @@
       var who = b.provider ? "&with_watch_providers=" + b.provider + "&watch_region=US&with_watch_monetization_types=flatrate" : "&with_companies=" + b.company;
       return who + date + "&sort_by=popularity.desc&vote_count.gte=40&page=1";
     }
-    /** El fondo SIN texto del título (TMDB images con include_image_language=null); si no hay, el fondo normal. */
-    function textlessBackdrop(kind, id, fallback) {
-      return fetchTMDB("/" + kind + "/" + id + "/images", "&include_image_language=null").then(function (d) {
-        var bs = ((d && d.backdrops) || []).filter(function (x) { return x.width >= 1280; }).sort(function (x, y) { return (y.vote_average || 0) - (x.vote_average || 0); });
-        return bs.length ? bs[0].file_path : fallback;
-      }).catch(function () { return fallback; });
-    }
     var brandTaken = {};
     Object.keys(brandBgStore.m).forEach(function (k) { var i = brandBgStore.m[k]; if (i && i.k) brandTaken[i.k] = k; });
     function loadBrandImages(row) {
@@ -105,25 +98,23 @@
         var key = tile.getAttribute("data-key"), b = BRANDS.find(function (x) { return x.key === key; });
         if (!b || tile.__bgBusy) return;
         tile.__bgBusy = true;
-        Promise.all([fetchTMDB("/discover/movie", brandTrendQuery(b, "movie")), fetchTMDB("/discover/tv", brandTrendQuery(b, "tv"))].map(function (p) { return p.catch(function () { return null; }); })).then(function (r) {
-          var all = [];
-          ((r[0] && r[0].results) || []).forEach(function (x) { if (x.backdrop_path) all.push({ kind: "movie", id: x.id, p: x.backdrop_path, t: x.title || x.original_title, pop: x.popularity || 0 }); });
-          ((r[1] && r[1].results) || []).forEach(function (x) { if (x.backdrop_path) all.push({ kind: "tv", id: x.id, p: x.backdrop_path, t: x.name || x.original_name, pop: x.popularity || 0 }); });
-          if (!all.length) return fetchTMDB("/discover/movie", brandQuery(b, 1)).then(function (d) {      // estudio sin estrenos recientes: su más popular
-            var x = ((d && d.results) || []).find(function (y) { return y.backdrop_path; });
+        // UNA sola llamada por plataforma (antes 3: películas + series + imagen sin texto → 30 llamadas al abrir el inicio):
+        // plataformas de streaming → su SERIE más popular reciente (lo que más se ve ahí); estudios → su PELÍCULA más popular.
+        var kind = b.provider ? "tv" : "movie";
+        fetchTMDB("/discover/" + kind, brandTrendQuery(b, kind)).then(function (d) {
+          var list = ((d && d.results) || []).filter(function (x) { return x.backdrop_path; }).map(function (x) { return { kind: kind, id: x.id, p: x.backdrop_path, t: x.name || x.title || x.original_name || x.original_title }; });
+          if (!list.length) return fetchTMDB("/discover/movie", brandQuery(b, 1)).then(function (d2) {      // sin estrenos recientes: su más popular
+            var x = ((d2 && d2.results) || []).find(function (y) { return y.backdrop_path; });
             return x ? { kind: "movie", id: x.id, p: x.backdrop_path, t: x.title } : null;
           });
-          all.sort(function (x, y) { return y.pop - x.pop; });
           // sin repetir: Disney+ y Hulu (o un estudio y su plataforma) comparten catálogo → la siguiente más popular
-          var pick = all.find(function (x) { return !brandTaken[x.kind + x.id]; }) || all[0];
+          var pick = list.find(function (x) { return !brandTaken[x.kind + x.id]; }) || list[0];
           brandTaken[pick.kind + pick.id] = b.key;
           return pick;
         }).then(function (top) {
           if (!top) { tile.__bgBusy = false; return; }
-          return textlessBackdrop(top.kind, top.id, top.p).then(function (path) {
-            var info = { p: path, t: top.t, k: top.kind + top.id, ts: Date.now() };
-            brandBgStore.m[b.key] = info; applyBrandBg(tile, info); save();
-          });
+          var info = { p: top.p, t: top.t, k: top.kind + top.id, ts: Date.now() };
+          brandBgStore.m[b.key] = info; applyBrandBg(tile, info); save();
         }).catch(function () { tile.__bgBusy = false; });
       }
       var tiles = row.querySelectorAll(".brand-tile"), io = null;

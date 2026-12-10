@@ -58,3 +58,30 @@ html.tcw-open body { overflow: hidden; }
 #tcw.tcw-tv .tcw-frame { max-height: none; }
 #tcw.tcw-tv .tcw-dots { padding: 1.2vh 0 .4vh; }
 #tcw .tcw-hint { text-align: center; color: #a1a1a8; font-size: calc(14px - var(--fd, 0px)); padding-bottom: .6vh; }
+
+/* 11 dic 2026 · «Tu mes en TatoCine» en computadora: aprovecha la pantalla como las demás ventanas (Mi cine, Ajustes):
+   fondo = la tarjeta actual difuminada a pantalla completa, cabecera a todo el ancho con título grande, tarjeta tan alta como
+   se pueda y flechas ‹ › a los lados. Celular y TV quedan igual. */
+#tcw .tcw-bgimg, #tcw .tcw-nav { display: none; }
+@media (min-width: 900px) {
+  #tcw:not(.tcw-tv) { background: #000; overflow: hidden; }
+  #tcw:not(.tcw-tv) .tcw-bgimg { display: block; position: absolute; top: -60px; right: -60px; bottom: -60px; left: -60px; z-index: 0; background-size: cover; background-position: center;
+    -webkit-filter: blur(56px) saturate(1.35) brightness(.42); filter: blur(56px) saturate(1.35) brightness(.42); opacity: 0; -webkit-transition: opacity .5s ease; transition: opacity .5s ease; pointer-events: none; }
+  #tcw:not(.tcw-tv) .tcw-bgimg.on { opacity: 1; }
+  #tcw:not(.tcw-tv) > *:not(.tcw-bgimg) { position: relative; z-index: 1; }
+  #tcw:not(.tcw-tv) .tcw-top { max-width: none !important; margin: 0 !important; padding: 26px 4vw 14px !important; -webkit-flex-wrap: nowrap; flex-wrap: nowrap; }
+  #tcw:not(.tcw-tv) .tcw-title { font-size: calc(34px - var(--fd, 0px)); letter-spacing: -.02em; margin-left: 14px; -webkit-flex: 0 1 auto; flex: 0 1 auto; }
+  #tcw:not(.tcw-tv) .tcw-sels { width: auto; margin: 0 0 0 auto; }
+  #tcw:not(.tcw-tv) .tcw-sels select { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .16); }
+  #tcw:not(.tcw-tv) .tcw-frame { max-height: none; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); border-color: rgba(255, 255, 255, .12); }
+  #tcw:not(.tcw-tv) .tcw-dots { padding: 14px 0 12px; }
+  #tcw:not(.tcw-tv) .tcw-acts { padding-bottom: 26px; }
+  #tcw:not(.tcw-tv) .tcw-nav { display: -webkit-flex; display: flex; position: absolute; top: 50%; z-index: 2; width: 56px; height: 56px; margin-top: -28px; border-radius: 50%; border: 0;
+    align-items: center; justify-content: center; color: #fff; cursor: pointer; background: rgba(20, 20, 24, .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 10px 26px rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; -webkit-transition: opacity .2s ease, -webkit-transform .2s ease; transition: opacity .2s ease, transform .2s ease; }
+  #tcw:not(.tcw-tv) .tcw-nav.on { opacity: 1; pointer-events: auto; }
+  #tcw:not(.tcw-tv) .tcw-nav:hover { -webkit-transform: scale(1.07); transform: scale(1.07); background: rgba(40, 40, 46, .85); }
+  #tcw:not(.tcw-tv) .tcw-prev { left: calc(50% - 360px); }
+  #tcw:not(.tcw-tv) .tcw-next { right: calc(50% - 360px); }
+}
+@media (min-width: 900px) and (max-width: 1100px) { #tcw:not(.tcw-tv) .tcw-prev { left: 3vw; } #tcw:not(.tcw-tv) .tcw-next { right: 3vw; } }

@@ -300,6 +300,9 @@
         }
 
         $heroTitle.textContent = m.title || "Sin título";
+        // 11 dic 2026 (pedido del dueño): títulos largos («La Ley y el Orden: Unidad de Víctimas Especiales») agrandaban la portada
+        // más allá de la pantalla. Ahora el texto usa más ancho hacia la derecha y una letra algo menor, así la portada queda a su alto.
+        (function (n) { var h = $heroTitle.closest(".hero"); if (!h) return; h.classList.toggle("hero-tl-l", n > 24 && n <= 38); h.classList.toggle("hero-tl-xl", n > 38); })(String(m.title || "").length);
 
         $heroYear.textContent = m.year || "Año no disponible";
 

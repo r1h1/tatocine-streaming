@@ -34,7 +34,7 @@
       var help = document.getElementById("tc-kind-help");
       if (help) { help.textContent = KIND_HELP[profileFormKind]; help.hidden = !KIND_HELP[profileFormKind]; }
     }
-    var profileFormLang = "es";
+    var profileFormLang = (typeof deviceLang === "function" ? deviceLang() : "es");   // 11 dic 2026: perfil nuevo en el idioma del dispositivo
     function setProfileFormLang(lang) {
       profileFormLang = lang === "en" ? "en" : "es";
       document.querySelectorAll("#tc-profile-create-overlay .tc-lang-btn").forEach(function (b) {

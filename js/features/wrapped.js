@@ -260,6 +260,18 @@ function openWrapped(y, m) {
     '' +
     '<div class="tcw-acts"><button type="button" class="tc-profile-cancel-btn" id="tcw-all">' + L("Compartir todas", "Share all") + '</button><button type="button" class="tc-profile-create-btn" id="tcw-one">' + L("Compartir", "Share") + "</button></div>";
   document.body.appendChild(tcwEl); document.documentElement.classList.add("tcw-open");
+  // 11 dic 2026 (pedido del dueño: «está pequeño, no aprovecha la pantalla como las otras ventanas»): en computadora, fondo
+  // con la tarjeta actual difuminada a pantalla completa, flechas ‹ › para el mouse y la tarjeta tan grande como permite el alto.
+  if (!TCW_TV) {
+    var bgl = document.createElement("i"); bgl.className = "tcw-bgimg"; bgl.setAttribute("aria-hidden", "true"); tcwEl.insertBefore(bgl, tcwEl.firstChild);
+    var stage = tcwEl.querySelector("#tcw-pager");
+    ["prev", "next"].forEach(function (dir) {
+      var bt = document.createElement("button"); bt.type = "button"; bt.className = "tcw-nav tcw-" + dir; bt.setAttribute("aria-label", dir === "prev" ? L("Anterior", "Previous") : L("Siguiente", "Next"));
+      bt.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + (dir === "prev" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7") + '"/></svg>';
+      bt.onclick = function () { tcwGo(tcwState.i + (dir === "prev" ? -1 : 1)); };
+      stage.parentNode.insertBefore(bt, stage.nextSibling);
+    });
+  }
   var ySel = tcwEl.querySelector("#tcw-year"), mSel = tcwEl.querySelector("#tcw-month");
   function fillMonths() {
     var yy = Number(ySel.value), html = "";
@@ -274,11 +286,28 @@ function openWrapped(y, m) {
   tcwEl.querySelector("#tcw-one").onclick = function () { tcwShare(false, this); };
   tcwEl.querySelector("#tcw-all").onclick = function () { tcwShare(true, this); };
   var pager = tcwEl.querySelector("#tcw-pager");
-  pager.addEventListener("scroll", function () { var i = Math.round(pager.scrollLeft / Math.max(1, pager.clientWidth)); if (i !== tcwState.i) { tcwState.i = i; tcwDots(); } }, { passive: true });
+  var snapT = 0;
+  pager.addEventListener("scroll", function () {
+    var i = Math.round(pager.scrollLeft / Math.max(1, pager.clientWidth)); if (i !== tcwState.i) { tcwState.i = i; tcwDots(); }
+    // con mouse/trackpad la fila no usa el desplazamiento del sistema (no-hbar.js): al soltar se centra la tarjeta más cercana
+    clearTimeout(snapT); snapT = setTimeout(function () { if (tcwEl && Math.abs(pager.scrollLeft - tcwState.i * pager.clientWidth) > 2) tcwGo(tcwState.i); }, 180);
+  }, { passive: true });
   tcwLoad(Number(ySel.value), Number(mSel.value));
   if (TCW_TV) setTimeout(function () { if (tcwEl) pager.focus({ preventScroll: true }); }, 60);
 }
-function tcwDots() { var el = tcwEl && tcwEl.querySelector("#tcw-dots"); if (el) el.innerHTML = tcwState.list.map(function (s, i) { return '<i class="' + (i === tcwState.i ? "on" : "") + '"></i>'; }).join(""); }
+function tcwDots() {
+  var el = tcwEl && tcwEl.querySelector("#tcw-dots"); if (el) el.innerHTML = tcwState.list.map(function (s, i) { return '<i class="' + (i === tcwState.i ? "on" : "") + '"></i>'; }).join("");
+  tcwSyncBg();
+}
+/** Fondo difuminado = la tarjeta que se ve; flechas solo si hay hacia dónde ir. */
+function tcwSyncBg() {
+  if (!tcwEl) return;
+  var bg = tcwEl.querySelector(".tcw-bgimg"), img = tcwEl.querySelector('.tcw-slide[data-i="' + tcwState.i + '"] img');
+  if (bg && img && bg.getAttribute("data-src") !== img.src) { bg.setAttribute("data-src", img.src); bg.style.backgroundImage = "url('" + img.src + "')"; bg.classList.add("on"); }
+  var n = tcwState.list.length, p = tcwEl.querySelector(".tcw-prev"), x = tcwEl.querySelector(".tcw-next");
+  if (p) p.classList.toggle("on", n > 1 && tcwState.i > 0);
+  if (x) x.classList.toggle("on", n > 1 && tcwState.i < n - 1);
+}
 function tcwLoad(y, m) {
   var pager = tcwEl.querySelector("#tcw-pager"), d = wrappedData(y, m);
   if (tcwState.io) tcwState.io.disconnect();
@@ -297,7 +326,7 @@ function tcwLoad(y, m) {
     var s = tcwState.list[i]; if (!s) return;
     var fr = pager.querySelector('.tcw-slide[data-i="' + i + '"] .tcw-frame'); if (!fr || fr.getAttribute("data-done")) return;
     fr.setAttribute("data-done", "1");
-    tcwRender(s, d).then(function (b) { if (!tcwEl || tcwState.d !== d) return; var u = URL.createObjectURL(b); tcwState.urls.push(u); fr.classList.remove("skeleton"); fr.innerHTML = '<img alt="' + s.label() + '" src="' + u + '">'; })
+    tcwRender(s, d).then(function (b) { if (!tcwEl || tcwState.d !== d) return; var u = URL.createObjectURL(b); tcwState.urls.push(u); fr.classList.remove("skeleton"); fr.innerHTML = '<img alt="' + s.label() + '" src="' + u + '">'; if (i === tcwState.i) tcwSyncBg(); void 0; })
       .catch(function () { fr.classList.remove("skeleton"); fr.textContent = L("No se pudo dibujar esta tarjeta.", "Could not draw this card."); });
   }
   if (window.IntersectionObserver) {

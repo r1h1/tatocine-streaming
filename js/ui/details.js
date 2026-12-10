@@ -233,6 +233,17 @@ function openDetails(id, type) {
           };
         }
 
+        // 11 dic 2026 (pedido del dueño: «The Grammys no aparece en ningún servidor; ¿se puede avisar antes?»): los servidores son
+        // páginas de terceros y no se puede consultar qué tienen; pero las galas y premiaciones, noticieros y programas de
+        // entrevistas casi nunca están. Se avisa antes de abrir (sin bloquear: se puede intentar igual).
+        (function () {
+          var note = $("details-avail-note");
+          var why = isAvailable ? tcLikelyUnavailable(data, type, title) : "";
+          if (!why) { if (note) note.remove(); return; }
+          if (!note && playBtn && playBtn.parentNode) { note = document.createElement("p"); note.id = "details-avail-note"; note.className = "details-avail-note"; playBtn.parentNode.parentNode.insertBefore(note, playBtn.parentNode.nextSibling); }
+          if (note) note.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><span>' + escapeHTML(why) + "</span>";
+        })();
+
         var detailsShareButton = $("details-share-btn");
         if (detailsShareButton) {
           detailsShareButton.type = "button";
@@ -407,3 +418,17 @@ registerAction("close-trailer", function () { closeDetailsTrailer(); });
   w.id = "details-scroll"; w.className = "details-scroll";
   c.insertBefore(w, bd); w.appendChild(bd); w.appendChild(body);
 })();
+
+/** ¿Es un tipo de título que los servidores casi nunca tienen? Devuelve el aviso (o «» si no). 11 dic 2026. */
+var TC_GALA_RE = /\b(grammy|grammys|oscars?|academy awards|emmys?|golden globes?|globos de oro|premios?|awards?|ceremon(y|ia|ía)|gala|met gala|bafta|billboard music|latin grammy|mtv vma|video music awards|super bowl halftime|halftime show|miss universe|miss universo|eurovision|teletón|teleton)\b/i;
+function tcLikelyUnavailable(data, type, title) {
+  data = data || {};
+  var name = String(title || data.title || data.name || "") + " " + String(data.original_title || data.original_name || "");
+  var g = (data.genres || []).map(function (x) { return x.id; }).concat(data.genre_ids || []);
+  if (TC_GALA_RE.test(name))
+    return L("Es probable que ningún servidor lo tenga: las galas y premiaciones casi nunca están disponibles. Puedes intentarlo igual.", "No server is likely to have it: award shows and galas are almost never available. You can still try.");
+  if (type === "tv" && (/^(News|Talk Show)$/i.test(data.type || "") || g.indexOf(10763) >= 0 || g.indexOf(10767) >= 0))
+    return L("Es probable que ningún servidor lo tenga: los noticieros y programas de entrevistas casi nunca están disponibles. Puedes intentarlo igual.", "No server is likely to have it: news and talk shows are almost never available. You can still try.");
+  return "";
+}
+window.tcLikelyUnavailable = tcLikelyUnavailable;

@@ -1236,3 +1236,34 @@ html.mouse-rows body .no-hbar, html.mouse-rows body .row-scroll, html.mouse-rows
 .row-scroll .brand-tile .brand-now { position: relative; z-index: 2; display: block; max-width: 100%; box-sizing: border-box; padding: 3px 14px 12px; color: rgba(255,255,255,.78);
   font-size: calc(12.5px * var(--ts, 1) - var(--fd, 0px)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
 .row-scroll .brand-tile .brand-bg { image-rendering: auto; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+
+/* 11 dic 2026 · títulos largos en la portada: más ancho hacia la derecha, letra algo menor y como mucho 3 líneas
+   (antes «La Ley y el Orden: Unidad de Víctimas Especiales» hacía la portada más alta que la pantalla) */
+.hero.hero-tl-l .hero-content, .hero.hero-tl-xl .hero-content { max-width: min(78%, 1060px) !important; }
+@media (max-width: 768px) { .hero.hero-tl-l .hero-content, .hero.hero-tl-xl .hero-content { max-width: 100% !important; } }
+.hero.hero-tl-l .hero-title, .hero.hero-tl-xl .hero-title { line-height: 1.04 !important; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; text-wrap: balance; }
+@media (min-width: 1100px) {
+  .hero.hero-tl-l .hero-title { font-size: calc(clamp(38px, calc(4.1vw - 4px), 64px) - var(--fd, 0px)) !important; }
+  .hero.hero-tl-xl .hero-title { font-size: calc(clamp(34px, calc(3.4vw - 4px), 54px) - var(--fd, 0px)) !important; }
+}
+@media (min-width: 601px) and (max-width: 1099px) {
+  .hero.hero-tl-l .hero-title { font-size: calc(clamp(28px, calc(4.4vw - 4px), 46px) * var(--ts, 1) - var(--fd, 0px)) !important; }
+  .hero.hero-tl-xl .hero-title { font-size: calc(clamp(25px, calc(3.8vw - 4px), 40px) * var(--ts, 1) - var(--fd, 0px)) !important; }
+}
+@media (max-width: 600px) {
+  .hero.hero-tl-l .hero-title { font-size: calc(24px * var(--ts, 1) - var(--fd, 0px)) !important; }
+  .hero.hero-tl-xl .hero-title { font-size: calc(21px * var(--ts, 1) - var(--fd, 0px)) !important; }
+}
+
+/* 11 dic 2026 · aviso «probablemente ningún servidor lo tiene» en la ficha (galas, premiaciones, noticieros, entrevistas) */
+.details-avail-note { display: -webkit-flex; display: flex; align-items: flex-start; gap: 8px; max-width: 640px; margin: 12px 0 0; padding: 10px 14px; border-radius: 12px;
+  background: rgba(255, 196, 0, .1); border: 1px solid rgba(255, 196, 0, .28); color: #ffe08a; font-size: calc(14px * var(--ts, 1) - var(--fd, 0px)); line-height: 1.4; }
+.details-avail-note svg { -webkit-flex: none; flex: none; margin-top: 2px; }
+
+/* 11 dic 2026 · Buscando: la portada se reduce a la barra de búsqueda, pegada bajo el encabezado, y los resultados van justo
+   debajo sin que la pantalla se mueva (js/features/search.js → tcSearchMode). En TV no aplica. */
+body.tc-searching:not(.tv-mode) .hero { min-height: 0 !important; height: auto !important; padding-top: calc(var(--tc-nav-b, 84px) + 10px) !important; padding-bottom: 18px !important; background: transparent !important; }
+body.tc-searching:not(.tv-mode) .hero > :not(.hero-content), body.tc-searching:not(.tv-mode) .hero::before, body.tc-searching:not(.tv-mode) .hero::after { display: none !important; }
+body.tc-searching:not(.tv-mode) .hero-content > :not(.search-wrap):not(.back-home-btn) { display: none !important; }
+body.tc-searching:not(.tv-mode) .hero-content { max-width: 100% !important; padding-bottom: 0 !important; margin: 0 !important; }
+body.tc-searching:not(.tv-mode) .hero-content .search-wrap { margin: 0 !important; }

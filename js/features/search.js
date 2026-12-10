@@ -85,16 +85,29 @@
     function sbSchedule() { if (!sbPin.raf) sbPin.raf = (window.requestAnimationFrame || setTimeout)(sbUpdate); }
     window.addEventListener("scroll", sbSchedule, { passive: true });
     window.addEventListener("resize", sbSchedule);
-    if ($searchInput) $searchInput.addEventListener("input", function () { if (!$searchInput.value.trim()) { sbPin.active = false; sbUnpin(); } });
+    function tcSearchMode(on) {
+      var nav = document.querySelector(".top-nav");
+      if (on && nav) document.documentElement.style.setProperty("--tc-nav-b", Math.round(Math.max(0, nav.getBoundingClientRect().bottom)) + "px");
+      document.body.classList.toggle("tc-searching", !!on);
+      if (!on) { sbPin.active = false; sbUnpin(); }
+    }
+    window.tcSearchMode = tcSearchMode;
+    if ($searchInput) $searchInput.addEventListener("input", function () { if (!$searchInput.value.trim()) { tcSearchMode(false); } });
     // switchView se carga después (views.js): se decora cuando ya están todos los scripts
     document.addEventListener("DOMContentLoaded", function () {
-      if (typeof decorate === "function" && typeof window.switchView === "function") decorate("switchView", function (original) { return function () { sbPin.active = false; sbUnpin(); return original.apply(this, arguments); }; });
+      if (typeof decorate === "function" && typeof window.switchView === "function") decorate("switchView", function (original) { return function () { tcSearchMode(false); return original.apply(this, arguments); }; });
     });
     function revealSearchResults(q, n) {
       try {
         var row = $rowsContainer.querySelector(".row");
         var tvMode = typeof IS_TV !== "undefined" && IS_TV;
-        if (row && !tvMode && sbDesktop()) {
+        // 11 dic 2026 (pedido del dueño, explícito: «la barra se queda en el header hasta arriba, que no baje nada»): mientras hay
+        // una búsqueda la portada se reduce a la barra, justo bajo el encabezado, y los resultados quedan debajo SIN mover la
+        // pantalla. Al borrar la búsqueda o cambiar de sección vuelve la portada. En TV sigue igual (se navega con el control).
+        if (row && !tvMode) {
+          tcSearchMode(true);
+          window.scrollTo(0, 0);
+        } else if (false && row && !tvMode && sbDesktop()) {
           // Barra fija bajo el encabezado y «Resultados para…» justo debajo de ella
           sbPin.active = true;
           var w0 = sbWrap(), y1 = window.pageYOffset || document.documentElement.scrollTop || 0;

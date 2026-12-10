@@ -27,7 +27,7 @@
       // Tipo de perfil (adulto/niño) y PIN opcional; los perfiles antiguos pasan a "adulto" sin PIN.
       stored.forEach(function (p) {
         if (p.kind !== "kid") p.kind = "adult";
-        if (p.lang !== "en") p.lang = "es";
+        if (p.lang !== "en" && p.lang !== "es") p.lang = deviceLang();   // 11 dic 2026: sin idioma guardado → el del dispositivo (todo lo que no sea español = inglés)
         if (p.id === "main" && p.name === "Yo") p.name = "Mi perfil";       // el perfil principal de usuarios anteriores se llamaba «Yo»: ahora se llama igual que el de los nuevos
         if (!p.pin || typeof p.pin.h !== "string" || typeof p.pin.s !== "string") delete p.pin;
       });

@@ -410,6 +410,9 @@
       updateFullscreenButton();
     }
     window.openPlayer = function (i, t, ti, season, episode, bg) {
+      // 11 dic 2026: al abrir desde la portada, una fila o «Seguir viendo» (sin pasar por la ficha) también se avisa si es una gala,
+      // premiación, noticiero o programa de entrevistas (casi nunca están en los servidores). Solo un aviso: se reproduce igual.
+      try { var tcWhy = window.tcLikelyUnavailable ? window.tcLikelyUnavailable({ title: ti }, t, ti) : ""; if (tcWhy && typeof showToast === "function") showToast(tcWhy); } catch (e) { }
       currentMedia = {
         id: i,
         type: t,
