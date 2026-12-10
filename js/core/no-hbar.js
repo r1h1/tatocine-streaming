@@ -7,7 +7,8 @@
   var pending = false;
   function scan() {
     pending = false;
-    var all = document.body ? document.body.getElementsByTagName('*') : [];
+    // fluidez (11 dic 2026, 3.ª): solo contenedores que pueden ser filas, no toda la página en cada cambio
+    var all = document.querySelectorAll('.row-scroll, .details-cast, .genre-filters, .fav-seg, .ep-seasons, [class*="row"], [class*="carousel"], [class*="chips"]');
     for (var i = 0; i < all.length; i += 1) {
       var e = all[i];
       if (e.className && typeof e.className === 'string' && e.className.indexOf('no-hbar') >= 0) continue;
@@ -16,7 +17,7 @@
       if (ox === 'auto' || ox === 'scroll' || (e.classList.contains('row-scroll') || e.classList.contains('details-cast') || e.classList.contains('genre-filters'))) e.classList.add('no-hbar');
     }
   }
-  function later() { if (pending) return; pending = true; setTimeout(scan, 400); }
+  function later() { if (pending || document.hidden) return; pending = true; setTimeout(scan, 900); }
   /* 11 dic 2026 (2.ª): en la app de Mac el sistema ignoraba scrollbar-width y seguía dibujando la barra. Con mouse o
      trackpad las filas ya no usan el desplazamiento del sistema (html.mouse-rows → overflow-x: hidden): se mueven con
      las flechas de la fila y aquí con el trackpad (deslizar de lado) o Mayús + rueda, con tope en los extremos (sin
