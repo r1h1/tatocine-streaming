@@ -65,9 +65,16 @@ function tcwBg(c, img) {
   var g = c.createLinearGradient(0, 0, TCW_W, TCW_H); g.addColorStop(0, "#1b1b22"); g.addColorStop(1, "#050506");
   c.fillStyle = g; c.fillRect(0, 0, TCW_W, TCW_H);
   if (img) {
-    var tiny = document.createElement("canvas"); tiny.width = 24; tiny.height = 36; tiny.getContext("2d").drawImage(img, 0, 0, 24, 36);
-    var mid = document.createElement("canvas"); mid.width = 240; mid.height = 360; var mc = mid.getContext("2d"); mc.imageSmoothingEnabled = true; mc.drawImage(tiny, 0, 0, 240, 360);
-    c.save(); c.globalAlpha = 0.95; c.imageSmoothingEnabled = true; var sc = Math.max(TCW_W / 240, TCW_H / 360) * 1.2; c.drawImage(mid, (TCW_W - 240 * sc) / 2, (TCW_H - 360 * sc) / 2, 240 * sc, 360 * sc); c.restore();
+    // 11 dic 2026 (pedido del dueño: «el fondo se ve súper pixeleado, el blur se ve pixeleado»): antes 24×36 → 240×360 de un
+    // salto y luego ×5 más: salían cuadros. Ahora se reduce por mitades (promedia bien los colores) y se vuelve a agrandar POR
+    // PASOS ×2 con suavizado alto hasta 384×576: el último estirón es ×3 y queda un desenfoque parejo, sin cuadros.
+    var mk = function (w, h) { var k = document.createElement("canvas"); k.width = w; k.height = h; var x = k.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; return [k, x]; };
+    var a = mk(192, 288); a[1].drawImage(img, 0, 0, 192, 288);
+    var cur = a[0];
+    [[96, 144], [48, 72], [24, 36]].forEach(function (sz) { var n = mk(sz[0], sz[1]); n[1].drawImage(cur, 0, 0, sz[0], sz[1]); cur = n[0]; });
+    [[48, 72], [96, 144], [192, 288], [384, 576]].forEach(function (sz) { var n = mk(sz[0], sz[1]); n[1].drawImage(cur, 0, 0, sz[0], sz[1]); cur = n[0]; });
+    c.save(); c.globalAlpha = 0.95; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+    var sc = Math.max(TCW_W / 384, TCW_H / 576) * 1.12; c.drawImage(cur, (TCW_W - 384 * sc) / 2, (TCW_H - 576 * sc) / 2, 384 * sc, 576 * sc); c.restore();
   }
   var v = c.createLinearGradient(0, 0, 0, TCW_H); v.addColorStop(0, "rgba(0,0,0,.36)"); v.addColorStop(0.5, "rgba(0,0,0,.5)"); v.addColorStop(1, "rgba(0,0,0,.8)");
   c.fillStyle = v; c.fillRect(0, 0, TCW_W, TCW_H);
@@ -97,10 +104,16 @@ function tcwTiles(c, list, y, cols) {
     c.fillText(tcwFit(c, t[0], "800 " + fs + "px " + F, tw - 60), x + 32, yy + 78); c.fillStyle = TCW_INK2; c.font = "600 30px " + F; c.fillText(t[1], x + 32, yy + 122); });
   return y + Math.ceil(list.length / cols) * (th + gap);
 }
+/* 11 dic 2026 (pedido del dueño): la firma lleva el ícono REAL de TatoCine (la palomera), no un botón de «play». */
+var TCW_LOGO = null, tcwLogoImg = null;
+function tcwLogoLoad() {
+  if (!TCW_LOGO) TCW_LOGO = new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = "icons/palomera2/icon-192.png"; });
+  return TCW_LOGO;
+}
 function tcwBrand(c) {
-  var F = tcwFont(), x = TCW_X, y = 1585;
-  c.beginPath(); c.arc(x + 30, y + 30, 30, 0, Math.PI * 2); c.fillStyle = "#fff"; c.fill();
-  c.beginPath(); c.moveTo(x + 22, y + 16); c.lineTo(x + 44, y + 30); c.lineTo(x + 22, y + 44); c.closePath(); c.fillStyle = "#000"; c.fill();
+  var F = tcwFont(), x = TCW_X, y = 1585, S = 60;
+  if (tcwLogoImg) { c.save(); tcwRR(c, x, y, S, S, 14); c.clip(); c.drawImage(tcwLogoImg, x, y, S, S); c.restore(); }
+  else { c.fillStyle = "#1c1c1e"; tcwRR(c, x, y, S, S, 14); c.fill(); }
   c.fillStyle = TCW_INK; c.font = "700 38px " + F; c.fillText("TatoCine", x + 78, y + 44);
 }
 function tcwTypeLabel(t) { return t.cat === "anime" ? "Anime" : t.cat === "doc" ? L("Documental", "Documentary") : t.type === "tv" ? L("Serie", "Series") : L("Película", "Movie"); }
@@ -205,7 +218,7 @@ function tcwPoster(t) {
   tcwPosterCache[k] = fetchTMDB("/" + (t.type === "tv" ? "tv" : "movie") + "/" + t.id).catch(function () { return null; }).then(function (info) {
     var path = (info && info.poster_path) || t.bg;
     if (!path) return null;
-    return new Promise(function (res) { var img = new Image(); img.crossOrigin = "anonymous"; img.onload = function () { res(img); }; img.onerror = function () { res(null); }; setTimeout(function () { res(null); }, 8000); img.src = "https://image.tmdb.org/t/p/w500" + path; });
+    return new Promise(function (res) { var img = new Image(); img.crossOrigin = "anonymous"; img.onload = function () { res(img); }; img.onerror = function () { res(null); }; setTimeout(function () { res(null); }, 8000); img.src = "https://image.tmdb.org/t/p/w780" + path; });
   });
   return tcwPosterCache[k];
 }
@@ -213,7 +226,8 @@ var tcwCache = {};
 function tcwRender(s, d) {
   var k = s.id + "|" + d.key + "|" + Math.round(d.secs / 60) + "|" + d.top.map(function (t) { return t.id; }).join(",") + "|" + (UI_EN ? "en" : "es");
   if (tcwCache[k]) return tcwCache[k];
-  tcwCache[k] = Promise.all((s.pics(d) || []).map(tcwPoster)).then(function (imgs) {
+  tcwCache[k] = Promise.all([tcwLogoLoad()].concat((s.pics(d) || []).map(tcwPoster))).then(function (all) {
+    tcwLogoImg = all[0]; var imgs = all.slice(1);
     var cv = document.createElement("canvas"); cv.width = TCW_W; cv.height = TCW_H; var c = cv.getContext("2d"); c.textBaseline = "alphabetic";
     tcwBg(c, imgs[0] || null);
     s.draw(c, d, imgs);

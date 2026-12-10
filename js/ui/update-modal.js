@@ -8,13 +8,16 @@
  * tools/fp.js al estampar/empaquetar; aquí se calcula con el mismo algoritmo.
  */
 var TC_RELEASE_NOTES = {
+  // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "Fix: mejora en TatoCine IA.",
-    "Mejoras para los perfiles de niños e integración con IA adecuada."
+    "Buscar: la barra se queda arriba y los resultados salen debajo.",
+    "«Tu mes en TatoCine» a pantalla completa y con fondo nítido.",
+    "Plataformas en HD con lo que está en tendencia."
   ],
   en: [
-    "Fix: TatoCine AI improvements.",
-    "Improvements for kids profiles with a suitable AI integration."
+    "Search: the bar stays on top and results appear below.",
+    "“Your month in TatoCine” in full screen with a sharp background.",
+    "Platforms in HD with what's trending."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

@@ -1267,3 +1267,8 @@ body.tc-searching:not(.tv-mode) .hero > :not(.hero-content), body.tc-searching:n
 body.tc-searching:not(.tv-mode) .hero-content > :not(.search-wrap):not(.back-home-btn) { display: none !important; }
 body.tc-searching:not(.tv-mode) .hero-content { max-width: 100% !important; padding-bottom: 0 !important; margin: 0 !important; }
 body.tc-searching:not(.tv-mode) .hero-content .search-wrap { margin: 0 !important; }
+
+/* 11 dic 2026 (pedido del dueño: «el parallax está muy rápido, bájale un poquito»): portada 9 → 15 s, TV 12 → 18 s, ficha 12 → 16 s */
+html:not(.tc-br-old) body:not(.rm):not(.hc) .hero .hero-bg { -webkit-animation-duration: 15s !important; animation-duration: 15s !important; }
+html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero .hero-bg { -webkit-animation-duration: 18s !important; animation-duration: 18s !important; }
+html:not(.tc-br-old) body:not(.rm):not(.hc) .details-backdrop { -webkit-animation-duration: 16s !important; animation-duration: 16s !important; }

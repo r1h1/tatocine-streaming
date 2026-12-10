@@ -323,7 +323,11 @@ function iaAnalyzeSetup(data, type, id, title) {
 }
 
 function iaAnalyzeRun(base, type, id, title, toggle) {
-  var btn = $("details-ia-btn"), box = $("details-ia"), key = type + "_" + id + "_" + (typeof UI_LANG !== "undefined" ? UI_LANG : "es");   // 11 dic 2026: por idioma (al cambiar el perfil a inglés no queda el análisis en español)
+  var btn = $("details-ia-btn"), box = $("details-ia"), key = type + "_" + id;
+  // 11 dic 2026: la caché va por idioma (al cambiar el perfil a inglés no queda el análisis en español), pero la clave que se
+  // compara con la ficha abierta ($detailsModal.dataset.mediaKey = tipo_id) NO lleva idioma: mezclarlas dejaba el análisis
+  // colgado en «Leyendo reseñas del público…» (no se pintaba nunca).
+  var cacheKey = key + "_" + (typeof UI_LANG !== "undefined" ? UI_LANG : "es");
   if (!btn || !box) return;
   var lbl = btn.querySelector("span");
   if (toggle && !box.hidden && box.getAttribute("data-key") === key) {
@@ -338,7 +342,7 @@ function iaAnalyzeRun(base, type, id, title, toggle) {
     if (typeof tcHaptic === "function") tcHaptic("success");
     if (typeof window.tcIaSpeak === "function") window.tcIaSpeak("analisis");
   }
-  if (IAA_CACHE[key]) { show(IAA_CACHE[key]); iaaScroll(box); return; }
+  if (IAA_CACHE[cacheKey]) { show(IAA_CACHE[cacheKey]); iaaScroll(box); return; }
   var stepI = 0;
   box.innerHTML = head + '<div class="iaa-loading" role="status"><span class="iaa-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="iaa-step">' + escapeHTML(iaaL(IAA_STEPS[0])) + "</span></div>";
   iaaScroll(box);
@@ -353,7 +357,7 @@ function iaAnalyzeRun(base, type, id, title, toggle) {
       var extra = res[0] || {};
       ["budget", "revenue", "belongs_to_collection", "production_companies", "networks", "number_of_episodes", "episode_run_time", "last_episode_to_air", "next_episode_to_air", "vote_count", "popularity", "original_language"].forEach(function (k) { if (base[k] === undefined && extra[k] !== undefined) base[k] = extra[k]; });
       html = iaaBuild(base, extra, res[1].concat(res[2]), type, id);
-      IAA_CACHE[key] = html;
+      IAA_CACHE[cacheKey] = html;
     } catch (e) {
       if (window.console) console.error("TatoCine IA: análisis", e);
       html = '<p class="iaa-foot">' + escapeHTML(L("No pude terminar el análisis. Inténtelo de nuevo.", "I couldn't finish the analysis. Please try again.")) + "</p>";
