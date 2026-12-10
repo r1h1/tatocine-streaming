@@ -104,9 +104,10 @@
         // 11 dic 2026 (pedido del dueño, explícito: «la barra se queda en el header hasta arriba, que no baje nada»): mientras hay
         // una búsqueda la portada se reduce a la barra, justo bajo el encabezado, y los resultados quedan debajo SIN mover la
         // pantalla. Al borrar la búsqueda o cambiar de sección vuelve la portada. En TV sigue igual (se navega con el control).
+        // 11 dic 2026 (pedido EXPLÍCITO del dueño): al buscar NO se mueve nada — la portada (con la barra de búsqueda) se queda
+        // arriba tal cual, la pantalla no baja a los resultados y no se oculta nada. Los resultados quedan debajo de la portada.
         if (row && !tvMode) {
-          tcSearchMode(true);
-          window.scrollTo(0, 0);
+          tcSearchMode(false);
         } else if (false && row && !tvMode && sbDesktop()) {
           // Barra fija bajo el encabezado y «Resultados para…» justo debajo de ella
           sbPin.active = true;
