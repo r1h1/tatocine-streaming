@@ -45,6 +45,9 @@ function showSuggestions(q) {
     var titles = suggestRankByTaste(all.filter(function (r) { return r.media_type !== "person"; }), q).slice(0, 5 - people.length + 1);
     var items = titles.concat(people).slice(0, 6);
     if (!items.length) { hideSuggestions(); return; }
+    // 11 dic 2026: si ya saliste del buscador (Tab, clic afuera) la respuesta que llega tarde NO vuelve a abrir la lista
+    var ae = document.activeElement;
+    if (!(typeof IS_TV !== "undefined" && IS_TV) && ae !== $searchInput && !panel.contains(ae)) { hideSuggestions(); return; }
     panel.innerHTML = items.map(suggestItemHTML).join("");
     panel.classList.add("open");
   }).catch(hideSuggestions);
@@ -139,7 +142,10 @@ function addPeopleRow(q, run) {
   function hideIfFocusLeft() { setTimeout(function () { var a = document.activeElement; if (a && (a === $searchInput || panel.contains(a))) return; hideSuggestions(); }, 150); }
   $searchInput.addEventListener("blur", hideIfFocusLeft);
   panel.addEventListener("focusout", hideIfFocusLeft);
-  $searchInput.addEventListener("keydown", function (e) { if (e.key === "Enter") { clearTimeout(suggestTimer); suggestRun++; hideSuggestions(); } });
+  // Enter, Tab o Escape cierran la lista y cancelan la que estuviera por llegar (antes, tras Tab volvía a abrirse sola y quedaba fija)
+  $searchInput.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === "Escape" || (e.key === "Tab" && !(typeof IS_TV !== "undefined" && IS_TV))) { clearTimeout(suggestTimer); suggestRun++; hideSuggestions(); } });
+  // clic o toque fuera del buscador y de la lista → se cierra
+  document.addEventListener("pointerdown", function (e) { if (!panel.classList.contains("open")) return; var w = $searchInput.closest ? $searchInput.closest(".search-wrap") : null; if ((w && w.contains(e.target)) || panel.contains(e.target)) return; clearTimeout(suggestTimer); suggestRun++; hideSuggestions(); }, true);
   document.addEventListener("click", function (e) {
     var p = e.target.closest("#rows-container [data-person]");
     if (p) openPersonCredits(Number(p.getAttribute("data-person")), p.getAttribute("data-name"));

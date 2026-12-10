@@ -10,14 +10,14 @@
 var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "Buscar: la barra se queda arriba y los resultados salen debajo.",
-    "«Tu mes en TatoCine» a pantalla completa y con fondo nítido.",
-    "Plataformas en HD con lo que está en tendencia."
+    "Tab en el buscador busca todo y cierra las sugerencias.",
+    "Las sugerencias del buscador se cierran solas al salir.",
+    "Botón «Filtros» con el ícono y el texto alineados."
   ],
   en: [
-    "Search: the bar stays on top and results appear below.",
-    "“Your month in TatoCine” in full screen with a sharp background.",
-    "Platforms in HD with what's trending."
+    "Tab in the search box searches everything and closes suggestions.",
+    "Search suggestions close by themselves when you leave.",
+    "“Filters” button with icon and text aligned."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

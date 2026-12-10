@@ -1272,3 +1272,8 @@ body.tc-searching:not(.tv-mode) .hero-content .search-wrap { margin: 0 !importan
 html:not(.tc-br-old) body:not(.rm):not(.hc) .hero .hero-bg { -webkit-animation-duration: 15s !important; animation-duration: 15s !important; }
 html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero .hero-bg { -webkit-animation-duration: 18s !important; animation-duration: 18s !important; }
 html:not(.tc-br-old) body:not(.rm):not(.hc) .details-backdrop { -webkit-animation-duration: 16s !important; animation-duration: 16s !important; }
+
+/* 11 dic 2026 · «Filtros» (Películas, Anime, Series, Niños): ícono y texto centrados en el mismo eje (antes el ícono quedaba más arriba) */
+.genre-chip.filter-chip { display: -webkit-inline-flex !important; display: inline-flex !important; -webkit-align-items: center !important; align-items: center !important; -webkit-justify-content: center; justify-content: center; gap: 8px; line-height: 1 !important; }
+.genre-chip.filter-chip svg { display: block; flex: none; width: 16px; height: 16px; margin: 0 !important; vertical-align: middle; }
+.genre-chip.filter-chip span { display: block; line-height: 1; }
