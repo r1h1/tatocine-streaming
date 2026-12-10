@@ -205,6 +205,7 @@ Controles propios de audio/subtítulos/calidad/«saltar intro» (el video lo sir
 
 ## Novedades 5.6 (rendimiento, ventanas, límites y legal)
 
+- **5.52 · Análisis IA con la crítica:** notas de IMDb, Rotten Tomatoes y Metacritic desde Wikidata (gratis, sin clave; `connect-src` permite `query.wikidata.org`); la nota del círculo combina público y crítica y dice si coinciden; «Para usted» va primero y cierra con una recomendación; se quitó «Si le gusta, pruebe» (se desbordaba en el celular).
 - **5.51 · Flechas en temporadas, reparto y «Para ti» en todos los equipos:** las temporadas tenían solo deslizar con el dedo; ahora tienen flechas ‹ › como el reparto, y las de reparto y «Para ti» ya no se esconden en TV, celulares y tabletas. Solo aparecen hacia donde hay más; la temporada elegida queda a la vista.
 - **5.50 · Tab busca y sugerencias que se cierran solas:** Tab en el buscador cierra la lista de sugerencias y busca todo (en Chrome el Tab se metía en la lista y la dejaba abierta); una respuesta de sugerencias que llega tarde ya no reabre la lista si saliste del buscador; Escape y tocar afuera también la cierran; botón «Filtros» con ícono y texto centrados en el mismo eje.
 - **5.49 · Buscar sin mover nada:** al buscar (escribiendo o con Enter) la portada y el encabezado se quedan tal cual, la barra no se mueve y la pantalla no baja; los resultados aparecen debajo de la portada (se quitó la portada reducida de 5.47).

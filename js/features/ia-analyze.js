@@ -9,8 +9,11 @@
  *   · Qué dice el público: lee las reseñas públicas (TMDB) y resume qué elogian y qué critican (actuaciones, historia, ritmo…).
  *   · Quién está detrás: dirección/creación, reparto principal, estudio, idioma y taquilla (presupuesto vs. recaudación).
  *   · Datos útiles: saga, escena poscréditos, basada en un libro o en hechos reales, secuela o remake.
- *   · Para usted: afinidad con sus gustos (el mismo motor de «Hecho para ti») y si ya la guardó, vio o dejó a medias.
- *   · Si le gusta, pruebe: 3 títulos parecidos.
+ *   · Para usted (justo debajo del veredicto): afinidad con sus gustos, si ya la guardó, vio o dejó a medias, y una
+ *     recomendación final que cruza su gusto con la nota combinada.
+ *   · 11 dic 2026: notas de IMDb, Rotten Tomatoes y Metacritic (vía Wikidata, gratis y sin clave) para que el veredicto
+ *     tenga criterio propio: la nota del círculo combina público y crítica, y dice si coinciden o no.
+ *   · (Se quitó «Si le gusta, pruebe»: se desbordaba en el celular y repetía «Para ti» de la ficha.)
  * Como el resto de TatoCine IA, NO es un modelo de lenguaje: son reglas sobre datos reales de TMDB, todo en el dispositivo.
  * También se pide hablando con la IA: «analiza Interstellar», «¿vale la pena Dark?» (tatocine-ia.js → window.tcAnalyzeNext).
  */
@@ -181,14 +184,65 @@ var IAA_IC = {
 function iaaP(t) { return "<p>" + t + "</p>"; }
 function iaaChips(arr) { return arr.length ? '<div class="iaa-chips">' + arr.map(function (t) { return "<span>" + escapeHTML(t) + "</span>"; }).join("") + "</div>" : ""; }
 
+/** Notas de la crítica y el público de fuera (IMDb, Rotten Tomatoes, Metacritic) desde Wikidata, con el código de IMDb de TMDB.
+ *  Wikidata es gratis, sin clave y permite consultas desde el navegador. Si no responde en 5 s, el análisis sigue sin ellas. */
+function iaaCritics(path) {
+  var empty = {};
+  var job = fetchTMDB(path + "/external_ids", "").then(function (x) {
+    var imdb = x && x.imdb_id; if (!imdb || !/^tt\d+$/.test(imdb)) return empty;
+    var q = 'SELECT ?score ?by ?method ?date WHERE { ?item wdt:P345 "' + imdb + '" . ?item p:P444 ?st . ?st ps:P444 ?score . OPTIONAL { ?st pq:P447 ?by } OPTIONAL { ?st pq:P459 ?method } OPTIONAL { ?st pq:P585 ?date } }';
+    return fetch("https://query.wikidata.org/sparql?format=json&query=" + encodeURIComponent(q), { headers: { Accept: "application/sparql-results+json" } })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        var out = { imdbId: imdb }, best = {};
+        ((d && d.results && d.results.bindings) || []).forEach(function (b) {
+          var by = (b.by && b.by.value || "").split("/").pop(), m = (b.method && b.method.value || "").split("/").pop(), sc = b.score && b.score.value || "", dt = b.date && b.date.value || "";
+          var k = by === "Q37312" ? "imdb" : by === "Q105584" && m === "Q108403393" ? "rt" : by === "Q105584" && /%/.test(sc) && !m ? "rt" : by === "Q150248" ? "mc" : "";
+          if (!k) return;
+          var n = parseFloat(sc); if (!isFinite(n)) return;
+          if (!best[k] || dt > best[k].dt) best[k] = { v: n, dt: dt };
+        });
+        if (best.imdb && best.imdb.v > 0 && best.imdb.v <= 10) out.imdb = best.imdb.v;
+        if (best.rt && best.rt.v >= 0 && best.rt.v <= 100) out.rt = best.rt.v;
+        if (best.mc && best.mc.v >= 0 && best.mc.v <= 100) out.mc = best.mc.v;
+        return out;
+      });
+  }).catch(function () { return empty; });
+  return Promise.race([job, new Promise(function (r) { setTimeout(function () { r(empty); }, 5000); })]);
+}
+
 /** Arma el HTML del análisis a partir de la ficha (base), los extras y las reseñas. */
-function iaaBuild(base, extra, reviews, type, id) {
+function iaaBuild(base, extra, reviews, type, id, critics) {
+  critics = critics || {};
   var title = base.title || base.name || "";
   var year = (base.release_date || base.first_air_date || "").slice(0, 4);
   var gids = (base.genres || []).map(function (g) { return g.id; });
   var gnames = gids.map(function (g) { return IAA_GENRE[g] ? iaaL(IAA_GENRE[g]) : ""; }).filter(Boolean);
   var v = Number(base.vote_average) || 0, n = Number(base.vote_count) || 0;
+  var tmdbV = v;
+  // nota de TatoCine: público (TMDB + IMDb) y crítica (Rotten Tomatoes + Metacritic) por partes iguales cuando existen
+  var aud = [], crit = [];
+  if (tmdbV && n >= 30) aud.push(tmdbV);
+  if (critics.imdb) aud.push(critics.imdb);
+  if (critics.rt != null) crit.push(critics.rt / 10);
+  if (critics.mc != null) crit.push(critics.mc / 10);
+  var avg = function (a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; };
+  var audV = aud.length ? avg(aud) : 0, critV = crit.length ? avg(crit) : 0;
+  if (aud.length && crit.length) v = audV * 0.55 + critV * 0.45; else if (aud.length) v = audV; else if (crit.length) v = critV;
+  if (critics.imdb || crit.length) n = Math.max(n, 30);   // con notas de fuera ya no es «pocas valoraciones»
   var verdict = iaaVerdict(v, n);
+  var agree = "";
+  if (aud.length && crit.length) {
+    if (critV >= 8.2 && audV >= 7.5) agree = L("La crítica y el público coinciden: es de lo mejor.", "Critics and audiences agree: it's among the best.");
+    else if (critV - audV >= 1.5) agree = L("La crítica la valora más que el público.", "Critics rate it higher than audiences.");
+    else if (audV - critV >= 1.5) agree = L("Al público le gusta más que a la crítica.", "Audiences like it more than critics.");
+    else if (critV < 5 && audV < 6) agree = L("Ni la crítica ni el público la recomiendan.", "Neither critics nor audiences recommend it.");
+    else agree = L("La crítica y el público opinan parecido.", "Critics and audiences broadly agree.");
+  }
+  var srcs = [];
+  if (critics.imdb) srcs.push('<span class="iaa-src imdb"><b>IMDb</b> ' + critics.imdb.toFixed(1) + "/10</span>");
+  if (critics.rt != null) srcs.push('<span class="iaa-src rt"><b>Rotten Tomatoes</b> ' + Math.round(critics.rt) + " %</span>");
+  if (critics.mc != null) srcs.push('<span class="iaa-src mc"><b>Metacritic</b> ' + Math.round(critics.mc) + "/100</span>");
+  if (tmdbV) srcs.push('<span class="iaa-src tmdb"><b>TMDB</b> ' + tmdbV.toFixed(1) + "/10</span>");
   var crew = (base.credits && base.credits.crew) || [];
   var directors = type === "movie" ? crew.filter(function (c) { return c.job === "Director"; }).map(function (c) { return c.name; }).slice(0, 2) : (base.created_by || []).map(function (c) { return c.name; }).slice(0, 2);
   var castTop = ((base.credits && base.credits.cast) || []).slice(0, 3).map(function (c) { return c.name; });
@@ -202,10 +256,49 @@ function iaaBuild(base, extra, reviews, type, id) {
   var pct = Math.max(0, Math.min(100, Math.round(v * 10)));
   h += '<section class="iaa-verdict iaa-' + verdict.key + '"><div class="iaa-score" style="--p:' + pct + '"><b>' + (v ? v.toFixed(1) : "–") + "</b><small>/10</small></div>" +
     '<div class="iaa-vtext"><strong>' + escapeHTML(verdict.label) + "</strong><p>" + escapeHTML(line) + " " + escapeHTML(verdict.text) +
-    (n ? " " + escapeHTML(L("(" + iaaNum(n) + " votos.)", "(" + iaaNum(n) + " votes.)")) : "") + "</p></div></section>";
+    (agree ? " " + escapeHTML(agree) : "") + "</p>" + (srcs.length > 1 || critics.imdb || critics.rt != null ? '<div class="iaa-srcs">' + srcs.join("") + "</div>" : "") + "</div></section>";
 
   var cards = "";
-  // 2) De qué va
+  // 2) Para usted (pedido del dueño: arriba de «De qué va»), con una recomendación final que cruza su gusto con la nota
+  var you = [], mine = { id: id, type: type };
+  try {
+    var ur = typeof userRating === "function" ? userRating(mine) : 0;
+    if (ur < 0) you.push(L("Usted marcó que no le gustó.", "You marked that you didn't like it."));
+    else if (ur > 0) you.push(L("Usted marcó que le gustó.", "You marked that you liked it."));
+    var pc = typeof resumePct === "function" ? resumePct(id, type) : 0;
+    if (pc) you.push(L("La dejó al " + pc + " %: puede reanudarla desde «Ver».", "You stopped at " + pc + "%: resume it from “Watch”."));
+    else if (typeof isWatched === "function" && isWatched(mine)) you.push(L("Ya la vio.", "You've already watched it."));
+    if (typeof myList !== "undefined" && myList.some(function (m) { return String(m.id) === String(id) && m.type === type; })) you.push(L("Está en sus favoritos.", "It's in your favorites."));
+    if (ur >= 0 && typeof recTasteAffinity === "function") {
+      var aff = recTasteAffinity({ id: id, media_type: type, genre_ids: gids, original_language: base.original_language });
+      var known = typeof recAffCache !== "undefined" && recAffCache && recAffCache.n >= 1;
+      if (!known) you.push(L("Aún no conozco bien sus gustos: cuanto más vea, más preciso será este análisis.", "I don't know your taste well yet: the more you watch, the more precise this gets."));
+      else if (aff >= 0) {
+        var ap = Math.round(Math.min(1, aff / 0.8) * 100);
+        you.push(L("Afinidad con lo que suele ver: ", "Match with what you usually watch: ") + ap + " % · " + (ap >= 70 ? L("muy de su estilo.", "very much your style.") : ap >= 40 ? L("bastante de su estilo.", "quite your style.") : L("diferente a lo habitual: puede ser una buena sorpresa.", "different from usual: it could be a nice surprise.")));
+      }
+    }
+  } catch (e) { }
+  try {
+    var affP = typeof recTasteAffinity === "function" && typeof recAffCache !== "undefined" && recAffCache && recAffCache.n >= 1 ? Math.min(1, recTasteAffinity({ id: id, media_type: type, genre_ids: gids, original_language: base.original_language }) / 0.8) : -1;
+    var urr = typeof userRating === "function" ? userRating(mine) : 0;
+    var rec = "";
+    if (urr >= 0 && v) {
+      if (v >= 7.5 && affP >= 0.4) rec = L("Mi recomendación: véala, es muy buena y va con su estilo.", "My recommendation: watch it, it's very good and fits your style.");
+      else if (v >= 7.5 && affP < 0) rec = L("Mi recomendación: véala, vale mucho la pena.", "My recommendation: watch it, it's well worth it.");
+      else if (v >= 7.5) rec = L("Mi recomendación: vale la pena aunque no sea su género habitual.", "My recommendation: worth it even if it's not your usual genre.");
+      else if (v >= 6.5 && affP < 0) rec = L("Mi recomendación: buena opción para una noche tranquila.", "My recommendation: a good pick for a quiet night.");
+      else if (v >= 6.5 && affP >= 0.6) rec = L("Mi recomendación: buena opción si le gusta este tipo de historias.", "My recommendation: a good pick if you like this kind of story.");
+      else if (v >= 6.5) rec = L("Mi recomendación: correcta, para cuando no tenga algo mejor en la lista.", "My recommendation: decent, for when nothing better is on your list.");
+      else if (affP >= 0.7) rec = L("Mi recomendación: solo si el tema le atrae mucho; la valoran poco.", "My recommendation: only if the topic really draws you in; it's poorly rated.");
+      else rec = L("Mi recomendación: hay opciones mejores para su tiempo.", "My recommendation: there are better options for your time.");
+    }
+    if (rec) you.push(rec);
+  } catch (e) { }
+  var youHTML = you.length ? iaaSection(IAA_IC.you, L("Para usted", "For you"), you.map(function (t, i) { return iaaP(i === you.length - 1 && /^(Mi recomendación|My recommendation)/.test(t) ? "<strong>" + escapeHTML(t) + "</strong>" : escapeHTML(t)); }).join("")) : "";
+
+  cards += youHTML;
+  // 3) De qué va
   var tones = gids.map(function (g) { return IAA_TONE[g] ? iaaL(IAA_TONE[g]) : ""; }).filter(Boolean).slice(0, 3);
   var themes = [];
   kws.forEach(function (k) { if (themes.length >= 6) return; var t = UI_EN ? (IAA_KW.hasOwnProperty(k) && IAA_KW[k] === "" ? "" : k) : IAA_KW[k]; if (t && themes.indexOf(t) < 0) themes.push(t); });
@@ -276,36 +369,8 @@ function iaaBuild(base, extra, reviews, type, id) {
   if (base.original_language && base.original_language !== (UI_EN ? "en" : "es")) facts.push(L("Si no le gustan los subtítulos, pruebe los servidores en latino del reproductor.", "If you don't like subtitles, try the dubbed servers in the player."));
   if (facts.length) cards += iaaSection(IAA_IC.facts, L("Datos útiles", "Good to know"), facts.map(function (f) { return iaaP(escapeHTML(f)); }).join(""));
 
-  // 8) Para usted
-  var you = [], mine = { id: id, type: type };
-  try {
-    var ur = typeof userRating === "function" ? userRating(mine) : 0;
-    if (ur < 0) you.push(L("Usted marcó que no le gustó.", "You marked that you didn't like it."));
-    else if (ur > 0) you.push(L("Usted marcó que le gustó.", "You marked that you liked it."));
-    var pc = typeof resumePct === "function" ? resumePct(id, type) : 0;
-    if (pc) you.push(L("La dejó al " + pc + " %: puede reanudarla desde «Ver».", "You stopped at " + pc + "%: resume it from “Watch”."));
-    else if (typeof isWatched === "function" && isWatched(mine)) you.push(L("Ya la vio.", "You've already watched it."));
-    if (typeof myList !== "undefined" && myList.some(function (m) { return String(m.id) === String(id) && m.type === type; })) you.push(L("Está en sus favoritos.", "It's in your favorites."));
-    if (ur >= 0 && typeof recTasteAffinity === "function") {
-      var aff = recTasteAffinity({ id: id, media_type: type, genre_ids: gids, original_language: base.original_language });
-      var known = typeof recAffCache !== "undefined" && recAffCache && recAffCache.n >= 1;
-      if (!known) you.push(L("Aún no conozco bien sus gustos: cuanto más vea, más preciso será este análisis.", "I don't know your taste well yet: the more you watch, the more precise this gets."));
-      else if (aff >= 0) {
-        var ap = Math.round(Math.min(1, aff / 0.8) * 100);
-        you.push(L("Afinidad con lo que suele ver: ", "Match with what you usually watch: ") + ap + " % · " + (ap >= 70 ? L("muy de su estilo.", "very much your style.") : ap >= 40 ? L("bastante de su estilo.", "quite your style.") : L("diferente a lo habitual: puede ser una buena sorpresa.", "different from usual: it could be a nice surprise.")));
-      }
-    }
-  } catch (e) { }
-  if (you.length) cards += iaaSection(IAA_IC.you, L("Para usted", "For you"), you.map(function (t) { return iaaP(escapeHTML(t)); }).join(""));
-
-  // 9) Si le gusta, pruebe
-  var sim = ((base.recommendations && base.recommendations.results) || []).concat((base.similar && base.similar.results) || []).filter(function (s, i, a) { return s && s.id && a.map(function (x) { return x.id; }).indexOf(s.id) === i; }).slice(0, 3);
-  if (sim.length) cards += iaaSection(IAA_IC.more, L("Si le gusta, pruebe", "If you like it, try"), '<div class="iaa-recs">' + sim.map(function (s) {
-    return '<button type="button" class="genre-chip" data-act="open-details" data-id="' + (Number(s.id) || 0) + '" data-type="' + (type === "tv" ? "tv" : "movie") + '">' + escapeHTML(s.title || s.name || "") + "</button>";
-  }).join("") + "</div>");
-
   h += '<div class="iaa-grid">' + cards + "</div>";
-  h += '<p class="iaa-foot">' + escapeHTML(L("Análisis automático de TatoCine IA con datos de TMDB y reseñas públicas, sin spoilers. Puede cometer errores.", "Automatic TatoCine AI analysis using TMDB data and public reviews, spoiler-free. It can make mistakes.")) + "</p>";
+  h += '<p class="iaa-foot">' + escapeHTML(L("Análisis automático de TatoCine IA con datos de TMDB, notas de IMDb, Rotten Tomatoes y Metacritic (vía Wikidata) y reseñas públicas, sin spoilers. Puede cometer errores.", "Automatic TatoCine AI analysis using TMDB data, IMDb, Rotten Tomatoes and Metacritic scores (via Wikidata) and public reviews, spoiler-free. It can make mistakes.")) + "</p>";
   return h;
 }
 
@@ -351,12 +416,13 @@ function iaAnalyzeRun(base, type, id, title, toggle) {
   var extraJob = fetchTMDB(path, "&append_to_response=keywords," + (type === "tv" ? "content_ratings" : "release_dates")).catch(function () { return {}; });
   var revJob = fetchTMDB(path + "/reviews", "&language=en-US&page=1").then(function (r) { return (r && r.results) || []; }).catch(function () { return []; });
   var revEs = UI_EN ? Promise.resolve([]) : fetchTMDB(path + "/reviews", "&language=es-ES&page=1").then(function (r) { return (r && r.results) || []; }).catch(function () { return []; });
-  Promise.all([extraJob, revJob, revEs]).then(function (res) {
+  var critJob = iaaCritics(path);
+  Promise.all([extraJob, revJob, revEs, critJob]).then(function (res) {
     var html;
     try {
       var extra = res[0] || {};
       ["budget", "revenue", "belongs_to_collection", "production_companies", "networks", "number_of_episodes", "episode_run_time", "last_episode_to_air", "next_episode_to_air", "vote_count", "popularity", "original_language"].forEach(function (k) { if (base[k] === undefined && extra[k] !== undefined) base[k] = extra[k]; });
-      html = iaaBuild(base, extra, res[1].concat(res[2]), type, id);
+      html = iaaBuild(base, extra, res[1].concat(res[2]), type, id, res[3]);
       IAA_CACHE[cacheKey] = html;
     } catch (e) {
       if (window.console) console.error("TatoCine IA: análisis", e);

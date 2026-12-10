@@ -10,14 +10,14 @@
 var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "Temporadas con flechas ‹ › para cambiar en cualquier equipo.",
-    "Reparto y «Para ti» con flechas también en TV, celular y tableta.",
-    "Tab en el buscador busca y cierra las sugerencias."
+    "Análisis con IA con notas de IMDb, Rotten Tomatoes y Metacritic.",
+    "La IA le dice si la crítica y el público coinciden y le recomienda.",
+    "Temporadas, reparto y «Para ti» con flechas en cualquier equipo."
   ],
   en: [
-    "Seasons with ‹ › arrows to switch on any device.",
-    "Cast and “For you” with arrows on TV, phone and tablet too.",
-    "Tab in the search box searches and closes suggestions."
+    "AI analysis with IMDb, Rotten Tomatoes and Metacritic scores.",
+    "The AI tells you if critics and audiences agree, and recommends.",
+    "Seasons, cast and “For you” with arrows on any device."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

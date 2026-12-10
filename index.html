@@ -5,7 +5,7 @@
 <head>
   <meta charset="UTF-8" />
   <!-- Política de seguridad (CSP): SIN scripts en línea ni eval; solo recursos propios, TMDB (datos e imágenes) y reproductores externos en marcos. Sin plugins. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; media-src 'self' blob: https:; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org; frame-src https:; font-src 'self' data:; manifest-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; media-src 'self' blob: https:; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://query.wikidata.org; frame-src https:; font-src 'self' data:; manifest-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <script src="js/boot.js?v=05e22181"></script>
   <script src="js/core/rate-limit.js?v=65a8b733"></script>
   <style>
@@ -100,7 +100,7 @@
   <link rel="stylesheet" href="css/27-avisos.css?v=00f38bfb" />
   <link rel="stylesheet" href="css/28-premium.css?v=83551e43" />
   <link rel="stylesheet" href="css/29-apple.css?v=b2b19068" />
-  <link rel="stylesheet" href="css/30-studio.css?v=1a4bfb21" />
+  <link rel="stylesheet" href="css/30-studio.css?v=f31d32a4" />
   <script type="application/ld+json" id="site-structured-data">
 {
   "@context": "https://schema.org",
@@ -1271,7 +1271,7 @@
   <script defer src="js/features/details-favorite.js?v=a551f4c7"></script>
   <script defer src="js/features/watched.js?v=fb5b472b"></script>
   <script defer src="js/features/details-extras.js?v=03c49e94"></script>
-  <script defer src="js/features/ia-analyze.js?v=f198aafa"></script>
+  <script defer src="js/features/ia-analyze.js?v=f8905d85"></script>
   <script defer src="js/features/onboarding.js?v=ff584c5b"></script>
   <script defer src="js/features/search-suggest.js?v=2feb1c6b"></script>
   <script defer src="js/features/search-intent.js?v=c6a98abf"></script>
@@ -1299,7 +1299,7 @@
   <script defer src="js/ui/scroll-lock.js?v=8eb3d583"></script>
   <script defer src="js/features/details-sagas.js?v=0a1462d1"></script>
   <script defer src="js/features/legal-hub.js?v=ccdff8b5"></script>
-  <script defer src="js/ui/update-modal.js?v=e8e212b2"></script>
+  <script defer src="js/ui/update-modal.js?v=f9790a3e"></script>
   <script defer src="js/core/net-quality.js?v=278d4470"></script>
   <script defer src="js/ui/holiday.js?v=b62bcaa8"></script>
   <script defer src="js/ui/menu-drawer.js?v=e4821cec"></script>
