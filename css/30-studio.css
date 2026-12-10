@@ -1277,3 +1277,19 @@ html:not(.tc-br-old) body:not(.rm):not(.hc) .details-backdrop { -webkit-animatio
 .genre-chip.filter-chip { display: -webkit-inline-flex !important; display: inline-flex !important; -webkit-align-items: center !important; align-items: center !important; -webkit-justify-content: center; justify-content: center; gap: 8px; line-height: 1 !important; }
 .genre-chip.filter-chip svg { display: block; flex: none; width: 16px; height: 16px; margin: 0 !important; vertical-align: middle; }
 .genre-chip.filter-chip span { display: block; line-height: 1; }
+
+/* 11 dic 2026 · Reparto, «Para ti» y Temporadas: flechas ‹ › en todos los equipos (antes se escondían en TV, celulares y tabletas:
+   solo se podía deslizar con el dedo). Aparecen solo hacia donde hay más (tcNavArrows en details-extras.js). */
+#details-modal .cast-wrapper .cast-nav { display: none !important; }
+#details-modal .cast-wrapper.can-prev .cast-nav.prev, #details-modal .cast-wrapper.can-next .cast-nav.next { display: flex !important; }
+.ep-seasons-wrap { position: relative; margin-bottom: 4px; }
+.ep-seasons-wrap .cast-nav { top: calc(50% - 5px); }
+.ep-seasons-wrap.can-prev .ep-seasons { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 44px); mask-image: linear-gradient(90deg, transparent 0, #000 44px); }
+.ep-seasons-wrap.can-next .ep-seasons { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent 100%); mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent 100%); }
+.ep-seasons-wrap.can-prev.can-next .ep-seasons { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 44px, #000 calc(100% - 44px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 44px, #000 calc(100% - 44px), transparent 100%); }
+@media (max-width: 768px), (hover: none) {
+  /* celulares y tabletas: dentro del borde (no se salen de la ficha) y un poco más chicas */
+  #details-modal .cast-wrapper .cast-nav { width: 32px; height: 32px; }
+  #details-modal .cast-wrapper .cast-nav.prev { left: 2px; }
+  #details-modal .cast-wrapper .cast-nav.next { right: 2px; }
+}

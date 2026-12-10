@@ -42,9 +42,12 @@ function renderEpisodes(data, type, id, title) {
   box.dataset.title = title;
   box.dataset.bg = data.backdrop_path || data.poster_path || "";
   box.innerHTML = '<div class="details-cast-title">' + L("Temporadas y episodios", "Seasons and episodes") + "</div>" +
+    // 11 dic 2026: flechas ‹ › como en «Reparto» (la web corre en computadoras, TVs, Android e iPhone: no solo se desliza con el dedo)
+    '<div class="cast-wrapper ep-seasons-wrap"><button type="button" class="cast-nav prev" data-ep-nav="-1" aria-label="' + L("Temporadas anteriores", "Previous seasons") + '">‹</button>' +
+    '<button type="button" class="cast-nav next" data-ep-nav="1" aria-label="' + L("Más temporadas", "More seasons") + '">›</button>' +
     '<div class="ep-seasons" role="tablist" aria-label="' + L("Temporadas", "Seasons") + '">' + seasons.map(function (s) {
       return '<button type="button" class="ep-season-chip" role="tab" data-season="' + s.season_number + '">' + L("Temporada ", "Season ") + s.season_number + "</button>";
-    }).join("") + '</div><div class="ep-list" id="ep-list" aria-live="polite"></div>';
+    }).join("") + '</div></div><div class="ep-list" id="ep-list" aria-live="polite"></div>';
   loadSeasonEpisodes(id, seasons[0].season_number);
 }
 
@@ -69,7 +72,9 @@ function loadSeasonEpisodes(id, season) {
     var on = Number(c.getAttribute("data-season")) === Number(season);
     c.classList.toggle("active", on);
     c.setAttribute("aria-selected", on ? "true" : "false");
+    if (on) { var row = c.parentNode; var x = c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2; row.scrollTo({ left: Math.max(0, x), behavior: "smooth" }); }   // la temporada elegida queda a la vista
   });
+  tcNavArrows();
   list.innerHTML = skeletonEpisodes(4);
   fetchTMDB("/tv/" + id + "/season/" + season).then(function (d) {
     if (run !== episodesRequest) return;
@@ -83,6 +88,8 @@ function loadSeasonEpisodes(id, season) {
 (function bindDetailsExtras() {
   var box = $("details-episodes"), credits = $("details-credits");
   if (box) box.addEventListener("click", function (e) {
+    var nav = e.target.closest("[data-ep-nav]");
+    if (nav) { var row = box.querySelector(".ep-seasons"); if (row) row.scrollBy({ left: row.clientWidth * 0.8 * Number(nav.getAttribute("data-ep-nav")), behavior: "smooth" }); return; }
     var chip = e.target.closest(".ep-season-chip");
     if (chip) { loadSeasonEpisodes(box.dataset.id, chip.getAttribute("data-season")); return; }
     if (e.target.closest("[data-retry]")) { var a = box.querySelector(".ep-season-chip.active"); if (a) loadSeasonEpisodes(box.dataset.id, a.getAttribute("data-season")); return; }
@@ -108,3 +115,23 @@ decorate("closeDetails", function (original) {
     return original.apply(this, arguments);
   };
 });
+
+/* 11 dic 2026 · Flechas ‹ › de Reparto, «Para ti» y Temporadas en TODOS los equipos (computadora, TV, Android, iPhone, tablet):
+ * solo aparecen hacia donde hay más para ver (al inicio no hay ‹; al final no hay ›; si todo cabe, no hay ninguna). */
+function tcNavArrows() {
+  document.querySelectorAll("#details-modal .cast-wrapper").forEach(function (w) {
+    var s = w.querySelector(".details-cast, .ep-seasons");
+    if (!s) return;
+    var max = s.scrollWidth - s.clientWidth;
+    w.classList.toggle("can-prev", max > 4 && s.scrollLeft > 4);
+    w.classList.toggle("can-next", max > 4 && s.scrollLeft < max - 4);
+  });
+}
+(function bindNavArrows() {
+  var raf = 0;
+  var later = function () { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; tcNavArrows(); }); };
+  document.addEventListener("scroll", function (e) { var t = e.target; if (t && t.classList && (t.classList.contains("details-cast") || t.classList.contains("ep-seasons"))) later(); }, true);
+  window.addEventListener("resize", later);
+  var modal = $("details-modal");
+  if (modal && typeof MutationObserver === "function") new MutationObserver(later).observe(modal, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
+})();

@@ -10,14 +10,14 @@
 var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "Tab en el buscador busca todo y cierra las sugerencias.",
-    "Las sugerencias del buscador se cierran solas al salir.",
-    "Botón «Filtros» con el ícono y el texto alineados."
+    "Temporadas con flechas ‹ › para cambiar en cualquier equipo.",
+    "Reparto y «Para ti» con flechas también en TV, celular y tableta.",
+    "Tab en el buscador busca y cierra las sugerencias."
   ],
   en: [
-    "Tab in the search box searches everything and closes suggestions.",
-    "Search suggestions close by themselves when you leave.",
-    "“Filters” button with icon and text aligned."
+    "Seasons with ‹ › arrows to switch on any device.",
+    "Cast and “For you” with arrows on TV, phone and tablet too.",
+    "Tab in the search box searches and closes suggestions."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;
