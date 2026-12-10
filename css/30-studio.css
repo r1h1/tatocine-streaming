@@ -1199,7 +1199,7 @@ html.fold-h body #tc-wizard-overlay.tc-profile-create-overlay .tc-profile-create
   width: env(viewport-segment-width 0 0, 100vw) !important; max-width: env(viewport-segment-width 0 0, 100vw) !important; margin-left: 0 !important; margin-right: auto !important; }
 /* 9 dic 2026 · iPhone/Android en horizontal con la isla o el recorte a un lado: la cabecera de la IA (y su X) respetan la zona segura */
 html body #tc-wizard-overlay.tc-profile-create-overlay .tc-mhead, html body #tc-iarec-overlay.tc-profile-create-overlay .tc-mhead { padding-right: max(16px, var(--sar, 0px)) !important; }
-html body #tc-wizard-overlay.tc-profile-create-overlay .tc-mhead { padding-left: max(20px, var(--sal, 0px)) !important; }
+html body #tc-wizard-overlay.tc-profile-create-overlay .tc-mhead { padding-left: max(16px, var(--sal, 0px), calc((100% - 940px) / 2)) !important; }   /* el título empieza donde empieza el contenido (.ia-wrap, máx. 940 px centrado) */
 html body #tc-wizard-overlay.tc-profile-create-overlay #tc-wizard-body { padding-left: max(24px, var(--sal, 0px)); padding-right: max(24px, var(--sar, 0px)); }
 /* 9 dic 2026 · la cabecera del menú usa los mismos márgenes laterales que Ajustes (iguales en todo) */
 html body #mobile-menu .modal-header { padding-left: max(clamp(16px, 2.6vw, 36px), var(--sal, 0px)) !important; padding-right: max(clamp(16px, 2.6vw, 36px), var(--sar, 0px)) !important; }
@@ -1214,3 +1214,12 @@ html body .ia-orb.listening { background: radial-gradient(circle at 35% 30%, #ff
 html body .ia-orb span { border-color: rgba(255,255,255,.45) !important; }
 html body .ia-orb i { border-color: rgba(255,255,255,.3) !important; }
 html body .iaa-card h4 svg { color: #fff !important; }
+/* 9 dic 2026 · «Habla con la IA»: la X termina donde termina el contenido, en teléfono, tableta y computadora (pisa las reglas de 1184 px y de la zona segura) */
+html body #tc-wizard-overlay.tc-profile-create-overlay .tc-mhead .modal-close { right: max(16px, var(--sar, 0px), calc((100% - 940px) / 2)) !important; }
+/* 9 dic 2026 · selector de perfiles: los dos textos en blanco opaco, un poco más suave que el blanco del logo «TatoCine» (#fff), para que contrasten bien */
+html body #tc-profile-overlay .tc-profile-note, html body #tc-profile-overlay .tc-profile-note.tc-pf-limit { color: #e4e4ea !important; opacity: 1 !important; }
+/* 9 dic 2026 · filas (Plataformas y estudios, Tendencias…): NUNCA barra para arrastrar abajo, en ningún motor.
+   html lleva scrollbar-color (29-apple.css) y se hereda: en Chrome/Edge/WebKit recientes eso desactiva ::-webkit-scrollbar,
+   así que se fuerza también scrollbar-width/color en la fila y en sus contenedores con desplazamiento horizontal. */
+html body .row-scroll, html body .genre-filters, html body .details-cast { scrollbar-width: none !important; scrollbar-color: transparent transparent !important; -ms-overflow-style: none !important; }
+html body .row-scroll::-webkit-scrollbar, html body .genre-filters::-webkit-scrollbar, html body .details-cast::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; background: transparent !important; }
