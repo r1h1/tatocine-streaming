@@ -1121,7 +1121,7 @@ html.tc-tv #tc-wizard-overlay .ia-disclaimer, body.tv-mode #tc-wizard-overlay .i
 .fav-empty-act .genre-chip { display: inline-flex; align-items: center; height: 40px; padding: 0 20px !important; }
 
 /* ═══ 9 dic 2026 · «Analizar con IA» en la ficha (js/features/ia-analyze.js) ═══ */
-.details-ia-btn svg { color: #9ecbff; }
+.details-ia-btn svg { color: inherit; }   /* 9 dic 2026: blanco como los demás iconos de la ficha (antes azul) */
 .details-ia-btn.is-on { background: rgba(255,255,255,.22) !important; }
 .details-ia { margin: 18px 0 8px; padding: 18px; border-radius: 20px; background: linear-gradient(160deg, rgba(64,120,255,.16), rgba(28,28,30,.72) 45%); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 18px 40px rgba(0,0,0,.35); scroll-margin-top: 76px; }
 .details-ia[hidden] { display: none; }
