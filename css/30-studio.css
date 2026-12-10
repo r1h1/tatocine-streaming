@@ -1223,3 +1223,9 @@ html body #tc-profile-overlay .tc-profile-note, html body #tc-profile-overlay .t
    así que se fuerza también scrollbar-width/color en la fila y en sus contenedores con desplazamiento horizontal. */
 html body .row-scroll, html body .genre-filters, html body .details-cast { scrollbar-width: none !important; scrollbar-color: transparent transparent !important; -ms-overflow-style: none !important; }
 html body .row-scroll::-webkit-scrollbar, html body .genre-filters::-webkit-scrollbar, html body .details-cast::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; background: transparent !important; }
+
+/* 11 dic 2026 · cualquier contenedor con desplazamiento horizontal (js/core/no-hbar.js): sin barra, en ningún motor */
+html body .no-hbar { scrollbar-width: none !important; scrollbar-color: transparent transparent !important; -ms-overflow-style: none !important; }
+html body .no-hbar::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+/* 11 dic 2026 (2.ª) · con mouse/trackpad (js/core/no-hbar.js): filas sin desplazamiento del sistema → nunca barra ni rebote */
+html.mouse-rows body .no-hbar, html.mouse-rows body .row-scroll, html.mouse-rows body .details-cast, html.mouse-rows body .genre-filters { overflow-x: hidden !important; scroll-snap-type: none !important; overscroll-behavior-x: none !important; }
