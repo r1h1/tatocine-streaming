@@ -235,6 +235,15 @@
       performSearch(q);
     });
     $searchInput.addEventListener("keydown", function (e) {
+      // 11 dic 2026 (pedido del dueño): Tab = buscar, como antes. En Chrome el Tab se metía en la lista de sugerencias y la
+      // dejaba abierta encima de todo (parecía que no buscaba y había que elegir una opción). Ahora se cierra la lista y se
+      // busca todo; el foco sigue su camino normal. En la TV no aplica (ahí se baja a las sugerencias con el control).
+      if (e.key === "Tab" && !e.shiftKey && !(typeof IS_TV !== "undefined" && IS_TV)) {
+        var qt = $searchInput.value.trim();
+        if (typeof hideSuggestions === "function") hideSuggestions();
+        if (qt.length) { clearTimeout(searchDebounceTimer); performSearch(qt); }
+        return;
+      }
       if (e.key === "Enter") {
         e.preventDefault();
         var q = $searchInput.value.trim();
