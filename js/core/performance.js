@@ -40,8 +40,8 @@
     decorate("showSettings", function (original) { return function () { original(); updateLiteRow(); }; });
     // Precarga al pasar el cursor: solo en equipos con puntero, con espera y una sola petición
     var prefetchTimer = null;
-    decorate("prefetchDetails", function (original) { return function (id, type) {
-      if (LITE_DATA || IS_TV || (window.matchMedia && window.matchMedia("(hover: none)").matches)) return;
+    decorate("prefetchDetails", function (original) { return function (id, type, byFocus) {
+      if (LITE_DATA || (!byFocus && (IS_TV || (window.matchMedia && window.matchMedia("(hover: none)").matches)))) return;
       clearTimeout(prefetchTimer);
       prefetchTimer = setTimeout(function () { original(id, type); }, 220);
     }; });

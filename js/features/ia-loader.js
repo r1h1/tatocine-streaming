@@ -4,25 +4,31 @@
  *   · se abre la IA («¿Qué ver?», botón de la IA, comando) → se carga y se abre en cuanto llega (desde la caché es inmediato), o
  *   · la app lleva unos segundos abierta y quieta → se carga en segundo plano para que la primera vez ya esté lista.
  * Si no se pudiera cargar (sin conexión y sin caché), «¿Qué ver?» abre el formulario de siempre. */
-var tcIaState = 0, tcIaWaiters = [];
-function tcLoadIA(cb) {
-  if (window.TCIA) { if (cb) cb(true); return; }
-  if (cb) tcIaWaiters.push(cb);
-  if (tcIaState === 1) return;
-  tcIaState = 1;
-  var tag = document.querySelector('script[data-lazy="ia"]');
+/* 9 dic 2026: el mismo cargador sirve para «Tu mes en TatoCine» (wrapped.js, 33 KB): <script type="text/tc-lazy" data-lazy="wrapped">. */
+var tcLazyState = {}, tcLazyWait = {};
+var TC_LAZY_READY = { ia: function () { return !!window.TCIA; }, wrapped: function () { return typeof openWrapped === "function"; } };
+function tcLoadLazy(name, cb) {
+  var ready = TC_LAZY_READY[name] || function () { return false; };
+  if (ready()) { if (cb) cb(true); return; }
+  var w = tcLazyWait[name] || (tcLazyWait[name] = []);
+  if (cb) w.push(cb);
+  if (tcLazyState[name] === 1) return;
+  tcLazyState[name] = 1;
+  var tag = document.querySelector('script[data-lazy="' + name + '"]');
+  if (!tag) { tcLazyState[name] = 0; var w0 = tcLazyWait[name]; tcLazyWait[name] = []; w0.forEach(function (f) { f(false); }); return; }
   var s = document.createElement("script");
-  s.src = (tag && tag.getAttribute("src")) || "js/features/tatocine-ia.js";
+  s.src = tag.getAttribute("src");
   s.async = false;
   function done(ok) {
-    tcIaState = ok ? 2 : 0;
-    var w = tcIaWaiters; tcIaWaiters = [];
-    for (var i = 0; i < w.length; i++) { try { w[i](ok); } catch (e) { if (window.console) console.error(e); } }
+    tcLazyState[name] = ok ? 2 : 0;
+    var list = tcLazyWait[name] || []; tcLazyWait[name] = [];
+    for (var i = 0; i < list.length; i++) { try { list[i](ok); } catch (e) { if (window.console) console.error(e); } }
   }
-  s.onload = function () { done(!!window.TCIA); };
-  s.onerror = function () { s.parentNode && s.parentNode.removeChild(s); done(false); };
+  s.onload = function () { done(ready()); };
+  s.onerror = function () { if (s.parentNode) s.parentNode.removeChild(s); done(false); };
   (document.head || document.documentElement).appendChild(s);
 }
+function tcLoadIA(cb) { tcLoadLazy("ia", cb); }
 (function () {
   if (typeof decorate === "function") decorate("openWizard", function (original) {
     return function () {
@@ -38,8 +44,11 @@ function tcLoadIA(cb) {
   window.tcIaSpeak = speakStub;
   if (typeof i18nAdd === "function") i18nAdd({ "TatoCine IA": "TatoCine AI", "Lo que aprendió TatoCine IA": "What TatoCine AI learned",
     "Títulos que le confirmó a la IA (solo en este perfil y este dispositivo)": "Titles you confirmed to the AI (only this profile and device)", "Olvidar": "Forget" });
+  // «Tu mes en TatoCine»: el botón y el comando cargan el archivo si aún no llegó
+  var wrapStub = function (el) { tcLoadLazy("wrapped", function (ok) { var f = ok && TC_ACTIONS["open-wrapped"]; if (f && f !== wrapStub) f(el); }); };
+  if (typeof registerAction === "function") registerAction("open-wrapped", wrapStub);
   // Precarga en segundo plano cuando la app ya terminó de arrancar
-  function idle() { if (window.requestIdleCallback) requestIdleCallback(function () { tcLoadIA(); }, { timeout: 4000 }); else tcLoadIA(); }
+  function idle() { var go = function () { tcLoadIA(); tcLoadLazy("wrapped"); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }
   function later() { setTimeout(idle, 3500); }
   if (document.readyState === "complete") later(); else window.addEventListener("load", later);
 })();

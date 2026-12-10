@@ -13,7 +13,7 @@
       // --- navegación, secciones y pantallas ---
       "Inicio": "Home", "Películas": "Movies", "Anime": "Anime", "Series": "Series", "Niños": "Kids", "Favoritos": "Favorites", "Mi cine": "My Cinema", "Siempre": "Always", "Solo con ratón": "Mouse only", "Tráiler en la portada": "Hero trailer",
       "Perfiles": "Profiles", "Ajustes": "Settings", "Aviso Legal": "Legal notice", "Info": "Info", "Ver": "Watch", "Ver Tráiler": "Watch Trailer",
-      "Ocultar Tráiler": "Hide Trailer", "Compartir": "Share", "Reparto": "Cast", "Recomendados para ti": "Recommended for you",
+      "Ocultar Tráiler": "Hide Trailer", "Compartir": "Share", "Analizar con IA": "Analyze with AI", "A− (texto más pequeño)": "A− (smaller text)", "A+ (texto más grande)": "A+ (larger text)", "Reparto": "Cast", "Recomendados para ti": "Recommended for you",
       "Regresar a inicio": "Back to home", "Pantalla completa": "Full screen", "Salir de pantalla completa": "Exit full screen",
       "Instalar aplicación": "Install app", "Instalar": "Install", "Instalar TatoCine": "Install TatoCine", "Cerrar": "Close", "Cerrar reproductor": "Close player",
       "Anterior": "Previous", "Siguiente": "Next", "Cargando...": "Loading...", "Cargando": "Loading", "Cargando descripción...": "Loading description...",

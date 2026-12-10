@@ -440,7 +440,7 @@
       $heroSection.classList.toggle("hero-has-poster", !!path);
       if (!heroPosterEl) {
         heroPosterEl = document.createElement("div"); heroPosterEl.className = "hero-poster"; heroPosterEl.setAttribute("aria-hidden", "true");
-        heroPosterEl.innerHTML = "<img alt=\"\" decoding=\"async\">";
+        heroPosterEl.innerHTML = "<img alt=\"\" loading=\"eager\" decoding=\"async\">";   // portada: imagen principal, se pide ya
         $heroBg.parentNode.insertBefore(heroPosterEl, $heroBg.nextSibling && $heroBg.nextSibling.id === "hero-bg2" ? $heroBg.nextSibling.nextSibling : $heroBg.nextSibling);
       }
       var img = heroPosterEl.firstChild;

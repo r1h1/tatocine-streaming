@@ -411,6 +411,7 @@
         ["tatoAutoNextEpisode", "true"]
       ].forEach(function (pair) { safeStorageSet("tatoProfile_" + id + "_" + pair[0], pair[1]); });
       safeStorageSet("tatoProfile_" + id + "_tatoServer", defaultServerFor(profileFormLang));
+      if (profileFormKind !== "kid") safeStorageSet("tatoProfile_" + id + "_tatoOnboard", "1");   // 9 dic 2026: «Elija 3 que le gustaron» al abrirlo (features/onboarding.js)
       safeStorageSet(ACTIVE_PROFILE_STORAGE_KEY, id);
       confirmProfileForSession(id);
       closeProfileCreateModal();

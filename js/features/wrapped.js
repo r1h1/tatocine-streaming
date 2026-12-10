@@ -363,7 +363,7 @@ function monthlyWrappedCheck() {
   } catch (e) { }
 }
 if (TCW_WEB) {                                                          /* resumen automático: solo web/PWA */
-  setTimeout(monthlyWrappedCheck, 6000);
+  setTimeout(monthlyWrappedCheck, Math.max(800, 6000 - ((window.performance && performance.now) ? performance.now() : 0)));   // 9 dic 2026: se carga diferido (ia-loader.js)
   setInterval(monthlyWrappedCheck, 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(monthlyWrappedCheck, 800); });
 }

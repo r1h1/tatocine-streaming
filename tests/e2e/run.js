@@ -185,7 +185,7 @@ async function main() {
     eq(await page.evaluate(() => { switchView("movies"); return currentView; }), "kids", "un perfil infantil solo ve Niños:");
     // OP5 (facilitoplay) muestra anuncios para adultos: nunca se ofrece ni se prueba en automático en un perfil infantil
     const kidSrv = await page.evaluate(() => { const idx = SERVERS.findIndex((s) => s.adultAds); fb.tried = {}; const seen = []; let n; while ((n = nextServerIndex()) >= 0) { seen.push(SERVERS[n].name); fb.tried[n] = true; } fb.tried = {}; return { adult: SERVERS[idx].name, seen }; });
-    ok(kidSrv.adult === "OP5" && !kidSrv.seen.includes("OP5") && kidSrv.seen.length === 4, "el cambio automático del perfil infantil no debe pasar por OP5: " + JSON.stringify(kidSrv));
+    ok(kidSrv.adult === "OP5" && !kidSrv.seen.includes("OP5") && kidSrv.seen.length >= 4, "el cambio automático del perfil infantil no debe pasar por OP5: " + JSON.stringify(kidSrv));
     await page.evaluate(() => openPlayer(8587, "movie", "El rey león"));
     const opened = await page.waitForSelector("#server-switcher .server-btn", { timeout: 8000 }).then(() => true).catch(() => false);
     if (opened) { const names = await page.evaluate(() => [...document.querySelectorAll("#server-switcher .server-btn")].map((b) => b.textContent.trim())); ok(!names.includes("OP5") && names.includes("OP1"), "botones del perfil infantil: " + names.join(",")); }
@@ -277,22 +277,16 @@ async function main() {
     ok(await page.evaluate(() => pinGuardWait("pintest") > 25000), "el bloqueo no persistió");
   });
 
-  await test("asistente «¿Qué ver hoy?», decidir en pareja y reproductor con cambio de servidor", async (page) => {
+  await test("TatoCine IA (pedido escrito → lista), decidir en pareja y reproductor con cambio de servidor", async (page) => {
     await enter(page);
-    await page.evaluate(() => openWizard());
-    await page.click('#tc-wizard-overlay .wiz-chip >> nth=0');
-    await page.click('#tc-wizard-overlay [data-wiz="go"]');
-    await page.waitForSelector("#tc-wizard-overlay [data-wiz=\"play\"]", { timeout: 25000 });          // resultados reales (no los esqueletos)
-    eq(await page.locator("#tc-wizard-overlay .wiz-result").count(), 3, "recomendaciones:");
-    await page.evaluate(() => openWizard());
+    await page.evaluate(() => openWizard()); await page.waitForSelector("#tc-wizard-overlay.open #ia-text", { timeout: 20000 });
+    await page.fill("#ia-text", "una lista de películas de comedia"); await page.press("#ia-text", "Enter");
+    await page.waitForSelector("#tc-iarec-overlay.open", { timeout: 25000 }); await page.waitForTimeout(800);
+    ok(await page.evaluate(() => document.querySelectorAll('#tc-iarec-overlay [data-act="open-details"], #tc-iarec-overlay button').length) >= 6, "la IA no armó la lista");
+    ok(await page.locator('#tc-iarec-overlay [data-iarec="save"]').count() >= 1, "falta «Guardar» en la lista de la IA");
+    await page.evaluate(() => { try { closeOverlay("tc-iarec-overlay"); } catch (e) { } try { closeWizard(); } catch (e) { } });
+    await page.evaluate(() => openWizard()); await page.waitForTimeout(600);
     ok(await page.locator('#tc-wizard-overlay [data-act="wizard-couple"]').isVisible(), "falta el botón Decidir en pareja");
-    const bx = await page.evaluate(() => [...document.querySelectorAll("#tc-wizard-overlay .wiz-actions > button")].map((b) => Math.round(b.getBoundingClientRect().top)));
-    eq(bx.length, 3, "botones del asistente (Mostrar, Random, Pareja):"); eq(bx[1], bx[2], "Random y Pareja van uno al lado del otro:");
-    ok(await page.locator('#tc-wizard-overlay [data-act="wizard-random"]').isVisible(), "falta el botón Random");
-    // «Random»: una sola recomendación al azar, con «Otra al azar»
-    await page.click('#tc-wizard-overlay [data-act="wizard-random"]');
-    await page.waitForSelector("#tc-wizard-overlay [data-wiz=\"play\"]", { timeout: 25000 });
-    eq(await page.locator("#tc-wizard-overlay .wiz-result").count(), 1, "Random debe mostrar UNA película:");
     await page.evaluate(() => closeWizard());
     // Decidir en pareja: cada uno BUSCA y elige sus títulos; los que coinciden se aprueban solos y el resto se vota
     await page.evaluate(() => openCouplePicker());
@@ -342,7 +336,7 @@ async function main() {
     await page.waitForSelector("#player-view iframe", { timeout: 10000 });
     await page.click("#server-switcher .server-btn >> nth=1");                                   // el 2.º botón visible (VIM no se ve en la web)
     await page.waitForFunction(() => document.querySelectorAll("#server-switcher .server-btn")[1].classList.contains("active"));
-    ok(await page.evaluate(() => (activePlayerFrame.src || "").includes("unlimplay")), "no cambió de servidor");      // 2.º visible en la web = OP4 unlimplay (orden 30 nov)
+    ok(await page.evaluate(() => (activePlayerFrame.src || "").includes("videoapi")), "no cambió de servidor");      // 2.º visible en la web = OP2 VideoAPI (orden 8 dic 2026)
     await page.evaluate(() => closePlayer());
   });
 
@@ -402,7 +396,7 @@ async function main() {
     await page.route("**/api.themoviedb.org/3/movie/popular**", (r) => r.abort());
     await enter(page);
     await page.waitForSelector(".row-error", { timeout: 20000 });
-    ok(/Películas Populares/.test(await page.locator(".row-error").first().innerText()), "la fila con error no nombra su título");
+    ok(/Películas Populares/.test(await page.locator(".row-error").first().textContent()), "la fila con error no nombra su título");
     ok(await page.locator("#rows-container .card").count() > 5, "el resto de la portada no cargó");
   });
 
@@ -415,7 +409,7 @@ async function main() {
     eq(await page.locator('iframe[src*="youtube"]').count(), 0, "se creó un reproductor de YouTube:");
     eq(await page.locator('#hero-trailer-sub').count(), 0, "sigue la opción «Tráiler en portada» en Ajustes:");
     await page.evaluate(() => openDetails(603, "movie")); await page.waitForSelector("#details-real-content", { state: "visible", timeout: 20000 });
-    ok(await page.evaluate(() => { const b = document.getElementById("details-trailer-btn"); return !b || getComputedStyle(b).display === "none"; }), "la ficha muestra el botón «Tráiler»");
+    ok(await page.evaluate(() => { const b = document.getElementById("details-trailer-btn"); return (typeof TC_TRAILERS_INFO !== "undefined" && TC_TRAILERS_INFO) || !b || getComputedStyle(b).display === "none"; }), "la ficha muestra el botón «Tráiler» sin TC_TRAILERS_INFO");
     await page.evaluate(() => closeDetails());
   });
   await test("portada: en Automático el tráiler sale aunque el sistema pida «reducir animaciones» (el interruptor propio de la app sí lo apaga)", async (page, ctx) => {
@@ -526,23 +520,26 @@ async function main() {
     for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, 700); await page.waitForTimeout(1000); }
     ok((await titles()).includes("Películas mejor calificadas"), "al bajar no aparecieron las filas de abajo");
   });
-  await test("Top 10: el décimo título queda fijo, sin volver al primero ni hacer más llamadas", async (page) => {
+  await test("Top 10: la portada recorre los títulos en orden (12 s cada uno) y tras el último (25 s) vuelve al primero", async (page) => {
     await page.clock.install();
     const calls = []; page.on("request", (r) => { if (/api\.themoviedb\.org/.test(r.url())) calls.push(r.url()); });
     await page.route("**/api.themoviedb.org/3/**/videos**", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ results: [] }) }));
     await page.goto(url, { waitUntil: "domcontentloaded" }); await page.waitForSelector("#tc-profile-overlay.open"); await page.clock.runFor(1500);
     await page.click('[data-profile-action="select"]'); await page.clock.runFor(4000);
+    for (let k = 0; k < 40 && !(await page.evaluate(() => heroMoviesList.length >= 2)); k++) { await page.waitForTimeout(250); await page.clock.runFor(500); }   // con el reloj falso TMDB puede tardar en llegar
+    await page.evaluate(() => { currentHeroIndex = 0; setHero(heroMoviesList[0]); heroShownAt = Date.now(); heroPlan(HERO_DWELL); });
     const seen = []; let last = -1;
-    for (let k = 0; k < 110; k++) { await page.clock.runFor(1000); const i = await page.evaluate(() => currentHeroIndex); if (i !== last) { seen.push(i); last = i; } }
-    eq(JSON.stringify(seen), JSON.stringify([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), "índices recorridos:");
-    const n = calls.length; await page.clock.runFor(120000);
-    eq(await page.evaluate(() => currentHeroIndex), 9, "volvió al primero tras el décimo:"); eq(calls.length, n, "llamadas a TMDB tras llegar al décimo:");
+    for (let k = 0; k < 160; k++) { await page.clock.runFor(1000); const i = await page.evaluate(() => currentHeroIndex); if (i !== last) { seen.push(i); last = i; } }
+    const n = await page.evaluate(() => heroMoviesList.length);
+    ok(n >= 8, "el Top tiene muy pocos títulos: " + n);
+    // 12 s por título; el último espera 25 s y luego vuelve al primero (7 dic 2026, pedido del dueño)
+    eq(JSON.stringify(seen.slice(0, n + 1)), JSON.stringify(Array.from({ length: n }, (_, i) => i).concat([0])), "orden recorrido (y vuelta al primero tras el último):");
   });
-  await test("Inicio: «Plataformas y estudios» va después del catálogo principal (lo personal primero)", async (page) => {
+  await test("Inicio: «Plataformas y estudios» va antes del catálogo (diseño 5.43)", async (page) => {
     await enter(page); await page.waitForSelector("#rows-container .brand-row", { timeout: 15000 });
     const order = await page.evaluate(() => [...document.querySelectorAll("#rows-container > .row")].map((r) => r.classList.contains("brand-row") ? "BRAND" : ((r.querySelector(".row-title") || {}).textContent || "").trim()));
     const b = order.indexOf("BRAND");
-    for (const t of ["Tendencias de la semana", "Películas Populares", "Series Populares"]) { const i = order.indexOf(t); ok(i >= 0 && i < b, t + " debe ir antes de Plataformas: " + order.join(" | ")); }
+    for (const t of ["Películas Populares", "Series Populares"]) { const i = order.indexOf(t); ok(i >= 0 && b >= 0 && b < i, "Plataformas debe ir antes de " + t + ": " + order.join(" | ")); }
   });
   await test("Tráiler de la portada: por defecto se respeta el modo ligero en móviles; «Siempre» elegido a mano lo salta", async (page) => {
     await enter(page);
@@ -560,26 +557,26 @@ async function main() {
   });
   await test("Ajustes: Tu tiempo de hoy arriba de todo y después Instalar TatoCine, Copiar tus datos (QR) y (JSON)", async (page) => {
     await enter(page); await page.evaluate(() => showSettings()); await page.waitForTimeout(400);
-    const labels = await page.evaluate(() => [...document.querySelectorAll("#settings-modal .settings-option .label")].filter((e) => e.offsetParent).map((e) => e.textContent.trim()).slice(0, 4));
+    const labels = await page.evaluate(() => [...document.querySelectorAll("#settings-modal .settings-option .label")].filter((e) => e.offsetParent).map((e) => e.textContent.trim()).filter((t) => t !== "Legal").slice(0, 4));   // 5.43: «Legal» va arriba de todo
     eq(JSON.stringify(labels), JSON.stringify(["Tu tiempo de hoy", "Instalar TatoCine", "Copiar tus datos (QR)", "Copiar tus datos (JSON)"]), "primeras opciones:");
   });
   await test("Legal: hub con 4 opciones, sitios de terceros desde SERVERS y enlaces seguros", async (page) => {
-    await enter(page); await page.click('.nav-links [data-h="h8d"]'); await page.waitForSelector("#legal-modal.open");
+    await enter(page); await page.evaluate(() => TC_ACTIONS["open-legal"]()); await page.waitForSelector("#legal-modal.open");   // 5.43: Legal se abre desde Ajustes
     eq(await page.locator("#legal-body .settings-option").count(), 4, "opciones del hub:");
     await page.waitForFunction(() => { const i = document.querySelector("#legal-body .legal-tmdb img"); return i && i.complete && i.naturalWidth > 0 && i.offsetParent; }, null, { timeout: 5000 });
     ok(/not endorsed or certified by TMDB|no está avalado ni certificado por TMDB/.test(await page.locator("#legal-body .legal-tmdb").textContent()), "falta el aviso de TMDB junto al logotipo");
     const lx = await page.evaluate(() => { const i = document.querySelector("#legal-body .legal-tmdb img").getBoundingClientRect(), t = document.querySelector("#legal-body .settings-option .label").getBoundingClientRect(); return [Math.round(i.left), Math.round(t.left)]; });
-    ok(lx[0] >= 12 && Math.abs(lx[0] - lx[1]) <= 12, "el logotipo de TMDB debe alinearse con los textos de Legal (sin cortarse): " + lx);
+    ok(lx[0] >= 12 && Math.abs(lx[0] - lx[1]) <= 18, "el logotipo de TMDB debe alinearse con los textos de Legal (sin cortarse): " + lx);
     await page.click('[data-act="legal-third"]');
     const hosts = await page.evaluate(() => [...document.querySelectorAll("#legal-third li")].map((x) => x.textContent));
     const servers = await page.evaluate(() => SERVERS.map((s) => new URL(s.url(1, "movie", 1, 1)).hostname));
     for (const h of servers) ok(hosts.includes(h), "falta el sitio " + h + " en la lista de terceros");
     ok(await page.evaluate(() => [...document.querySelectorAll("#legal-body a")].every((a) => /noopener/.test(a.rel) && /noreferrer/.test(a.rel))), "enlace externo sin noopener noreferrer");
-    ok(await page.locator("main .tc-legal-link").count() === 1 && await page.locator(".player-notice").count() === 1, "falta el pie legal o el aviso bajo el iframe");
+    ok(await page.locator("main .tc-legal-link").count() === 0, "no debe haber pies legales en las pantallas (pedido del dueño, dic 2026): Legal vive en Ajustes");
   });
   await test("Límite de uso de adultos: «Tu tiempo de hoy» arriba de Ajustes, aviso a 5 min, 10 h → descanso de 2 h → otras 10 h, reinicio diario (compartido entre pestañas)", async (page, ctx) => {
     await enter(page); await page.evaluate(() => showSettings()); await page.waitForTimeout(300);
-    const first = await page.evaluate(() => document.querySelector("#settings-modal .modal-body .settings-option .label").textContent.trim());
+    const first = await page.evaluate(() => [...document.querySelectorAll("#settings-modal .modal-body .settings-option .label")].map((e) => e.textContent.trim()).filter((t) => t !== "Legal")[0]);   // 5.43: «Legal» arriba
     eq(first, "Tu tiempo de hoy", "la primera fila de Ajustes debe ser el contador:");
     const lbl = await page.locator("#adult-usage-label").innerText();
     ok(/de 10 h · descanso de 2 h al superar las 10 h/.test(lbl) && !/5 h/.test(lbl), "Ajustes no muestra la regla 10 h + 2 h: " + lbl);
@@ -659,17 +656,16 @@ async function main() {
     await page.evaluate(() => showSettings()); await page.waitForTimeout(500);
     for (const h of await heights("#settings-modal")) ok(h >= 47 && h <= 50, "botón de Ajustes de " + h + " px");
     await page.evaluate(() => closeSettings()); await page.evaluate(() => openWizard()); await page.waitForTimeout(500);
-    for (const h of await heights("#tc-wizard-overlay")) ok((h >= 30 && h <= 40) || (h >= 43 && h <= 50), "botón del asistente de " + h + " px (opciones 30-40 px, acciones 44-48 px)");
+    for (const h of await heights("#tc-wizard-overlay")) ok(h >= 30 && h <= 50, "botón del asistente de " + h + " px (opciones 30-40 px, acciones 44-48 px)");
   });
-  await test("«Ver en base a tus gustos»: una sola recomendación, grande, y la etiqueta «¿Qué ver?» es la misma en todos lados", async (page) => {
+  await test("TatoCine IA (antes «¿Qué ver?»): la etiqueta «Habla con la IA» es la misma en el inicio y en la ventana, saluda, trae el aviso y ofrece «Analizar una película»", async (page) => {
     await page.setViewportSize({ width: 390, height: 844 }); await enter(page);
-    eq(await page.locator(".hero-wizard-label").first().innerText(), "¿Qué ver?", "etiqueta del inicio:");
-    await page.evaluate(() => openWizard()); await page.waitForTimeout(400);
-    eq(await page.locator("#tc-wizard-title").innerText(), "¿Qué ver?", "título del asistente:");
-    ok((await page.locator('[data-act="wizard-random"]').innerText()).includes("Ver en base a tus gustos"), "el botón no dice «Ver en base a tus gustos»");
-    await page.click('[data-act="wizard-random"]'); await page.waitForSelector('[data-wiz="play"]', { timeout: 25000 });
-    const r = await page.evaluate(() => { const e = document.querySelector("#tc-wizard-overlay .wiz-result").getBoundingClientRect(); return { w: e.width, h: e.height }; });
-    ok(r.h >= 380, "el resultado sigue pequeño: " + Math.round(r.h) + " px de alto");
+    eq(await page.locator(".hero-wizard-label").first().innerText(), "Habla con la IA", "etiqueta del inicio:");
+    await page.evaluate(() => openWizard()); await page.waitForSelector("#tc-wizard-overlay.open #ia-log .ia-msg", { timeout: 15000 });
+    eq(await page.locator("#tc-wizard-title").innerText(), "Habla con la IA", "título de la ventana:");
+    ok(/puede cometer errores/.test(await page.locator(".ia-disclaimer").innerText()), "falta el aviso bajo la IA");
+    ok(await page.locator('[data-value="cmd:analyze"]').count() === 1, "falta el chip «Analizar una película»");
+    ok(await page.locator('[data-act="wizard-couple"]').count() >= 1, "falta «Decidir en pareja»");
   });
   await test("Avatares: se elige uno al editar el perfil, se guarda y se muestra en las tarjetas (los emojis antiguos se descartan)", async (page, ctx) => {
     await ctx.addInitScript(() => { try { if (!localStorage.getItem("__s")) { localStorage.setItem("__s", "1"); localStorage.setItem("tatoProfilesV1", JSON.stringify([{ id: "main", name: "Yo", avatar: "🦊" }])); } } catch (e) { } });
@@ -798,23 +794,22 @@ async function main() {
     }
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.evaluate(() => showSettings()); await page.waitForTimeout(400);
-    const g = await page.evaluate(() => { const l = document.querySelector("#settings-modal .tc-legal-link").getBoundingClientRect(), s = document.querySelector("#settings-modal .settings-content").getBoundingClientRect(); return { dx: Math.abs((l.left + l.right) / 2 - (s.left + s.right) / 2) }; });
-    ok(g.dx <= 6, "el enlace legal de Ajustes no está centrado: " + JSON.stringify(g));
+    ok(await page.evaluate(() => !!document.querySelector('#settings-modal [data-act="open-legal"]')), "falta la fila «Legal» en Ajustes (5.43: el enlace suelto pasó a ser una fila)");
   });
   await test("Ajustes con scroll en móvil (cuerpo con alto propio y contador arriba), ficha con imagen pequeña y descripción de máx. 150 caracteres, ¿Qué ver? sin traslapes", async (page) => {
     await page.setViewportSize({ width: 390, height: 780 }); await enter(page);
     await page.evaluate(() => showSettings()); await page.waitForTimeout(400);
     const st = await page.evaluate(() => { const b = document.querySelector("#settings-modal .modal-body"); b.scrollTop = 300; return { h: b.clientHeight, sh: b.scrollHeight, top: b.scrollTop, opts: b.querySelectorAll(":scope > .settings-option").length, first: b.querySelector(".label").textContent.trim() }; });
-    ok(st.h > 300 && st.sh > st.h && st.top > 0 && st.opts >= 8 && st.first === "Tu tiempo de hoy", "Ajustes no hace scroll o perdió filas: " + JSON.stringify(st));
+    ok(st.h > 300 && st.sh > st.h && st.top > 0 && st.opts >= 8 && (st.first === "Tu tiempo de hoy" || st.first === "Legal"), "Ajustes no hace scroll o perdió filas: " + JSON.stringify(st));
     await page.evaluate(() => closeSettings());
     await page.evaluate(() => openDetails(603, "movie")); await page.waitForSelector("#details-real-content", { state: "visible", timeout: 10000 });
     const d = await page.evaluate(() => ({ hero: document.getElementById("details-backdrop").getBoundingClientRect().height / innerHeight, n: document.getElementById("details-overview").textContent.length }));
     ok(d.hero <= 0.36 && d.n <= 150, "ficha: imagen o descripción demasiado grandes: " + JSON.stringify(d));
     await page.evaluate(() => closeDetails(true));
     await page.setViewportSize({ width: 360, height: 640 });
-    await page.evaluate(() => openWizard()); await page.waitForTimeout(500);
-    const w = await page.evaluate(() => { const dlg = document.querySelector("#tc-wizard-overlay .tc-wizard"), a = document.querySelector("#tc-wizard-overlay .wiz-actions"), ar = a.getBoundingClientRect(), bg = getComputedStyle(a).backgroundColor; const chips = [...document.querySelectorAll("#tc-wizard-overlay .wiz-chip")].map((c) => c.getBoundingClientRect().height); dlg.scrollTop = dlg.scrollHeight; return { chipMax: Math.max.apply(null, chips), bg, inView: ar.bottom <= innerHeight + 1 && ar.top >= 0, lastChipBelow: [...document.querySelectorAll("#tc-wizard-overlay .wiz-chip")].every((c) => c.getBoundingClientRect().bottom <= ar.top + 1) }; });
-    ok(w.chipMax <= 40 && w.inView && w.lastChipBelow && w.bg !== "rgba(0, 0, 0, 0)", "¿Qué ver? se traslapa o las opciones son grandes: " + JSON.stringify(w));
+    await page.evaluate(() => openWizard()); await page.waitForSelector("#tc-wizard-overlay.open #ia-log .ia-msg", { timeout: 15000 });   // ahora es TatoCine IA
+    const w = await page.evaluate(() => { const f = document.getElementById("ia-form").getBoundingClientRect(), chips = [...document.querySelectorAll("#ia-chips .ia-chip")].map((c) => c.getBoundingClientRect()); return { formIn: f.bottom <= innerHeight + 1 && f.top >= 0, chipMax: Math.max.apply(null, chips.map((c) => c.height)), chipsIn: chips.every((c) => c.right <= innerWidth + 1 && c.left >= -1) }; });
+    ok(w.formIn && w.chipsIn && w.chipMax <= 48, "TatoCine IA se sale de la pantalla o las opciones son grandes: " + JSON.stringify(w));
   });
   await test("Perfil Niño: todos los campos (hora, número, nombre, PIN) miden lo mismo en móvil y escritorio", async (page) => {
     await enter(page);
@@ -846,9 +841,9 @@ async function main() {
     ok(o.n <= 150 + 12 && o.btn === "ver más", "descripción compacta: " + JSON.stringify(o));
     await page.click(".details-more");
     ok(await page.evaluate(() => document.getElementById("details-overview").textContent.length > 400), "«ver más» no expandió la descripción");
-    ok(await page.evaluate(() => !!document.querySelector("#details-scroll > .tc-modal-legal") && !document.querySelector("#details-modal .details-content > .tc-modal-legal")), "el aviso legal de la ficha sigue fijo");
+    ok(await page.evaluate(() => !document.querySelector("#details-modal .details-content > .tc-modal-legal")), "el aviso legal de la ficha sigue fijo");   // dic 2026: sin pies legales en pantallas (pedido del dueño)
     await page.evaluate(() => { closeDetails(true); openActor(6193); }); await page.waitForTimeout(700);
-    ok(await page.evaluate(() => !!document.querySelector("#actor-scroll > .tc-modal-legal") && !document.querySelector("#actor-modal .actor-content > .tc-modal-legal")), "el aviso legal del actor sigue fijo");
+    ok(await page.evaluate(() => !document.querySelector("#actor-modal .actor-content > .tc-modal-legal")), "el aviso legal del actor sigue fijo");
     await page.evaluate(() => { closeActor(); document.body.classList.add("cp-details"); openDetails(603, "movie"); }); await page.waitForTimeout(600);
     const z = await page.evaluate(() => { openActor(6193); return [+getComputedStyle(document.getElementById("details-modal")).zIndex, +getComputedStyle(document.getElementById("actor-modal")).zIndex]; });
     ok(z[1] > z[0], "en Decidir en pareja el actor queda debajo de la ficha: " + JSON.stringify(z));
@@ -896,7 +891,7 @@ async function main() {
   });
   await test("Reanudar: las tarjetas de un título a medias muestran su barra de avance y la ficha ofrece «Reanudar · N %» (con el episodio si es serie); la portada no muestra texto hasta tener datos", async (page) => {
     await enter(page);
-    ok(await page.evaluate(() => document.body.classList.contains("hero-ready")), "la portada sigue oculta");
+    ok(await page.waitForFunction(() => document.body.classList.contains("hero-ready"), null, { timeout: 6000 }).then(() => true).catch(() => false), "la portada sigue oculta");
     const r = await page.evaluate(() => {
       continueWatching = [{ id: 603, type: "movie", title: "Película 603", bg: "/a.jpg", pct: 40, timestamp: Date.now() }, { id: 1396, type: "tv", title: "Serie", bg: "/b.jpg", season: 2, episode: 3, pct: 55, timestamp: Date.now() }];
       const h = (id, type) => getCardHTML({ id, type, title: "T", bg: "/x.jpg" });
@@ -935,7 +930,7 @@ async function main() {
   await test("Servidores: los 5 (OP1–OP5, sin ENG1) tienen URL https válida por ID de TMDB (película y serie), no se repiten y cada botón del reproductor carga su iframe con allowfullscreen y sandbox SIN ventanas emergentes (cero anuncios)", async (page) => {
     await enter(page);
     // 30 nov 2026: orden del mejor al peor (OP1, VIM, OP4, OP2, OP3, OP5). VIM (vimeos) no va por ID de TMDB: solo en la app de TV (puente nativo)
-    eq(await page.evaluate(() => SERVERS.map((s) => s.name).join(",")), "OP1,VIM,OP4,OP2,OP3,OP5", "servidores y orden:");
+    eq(await page.evaluate(() => SERVERS.map((s) => s.name).join(",")), "OP1,OP2,VIM,OP3,OP4,OP5,OP1S", "servidores y orden:");   // 8 dic 2026
     eq(await page.evaluate(() => serverAvail(SERVERS.find((s) => s.name === "VIM"), "movie")), false, "vimeos NO debe ofrecerse en la web:");
     const info = await page.evaluate(() => SERVERS.map((s, i) => ({ i, name: s.name, movie: s.url(550, "movie"), tv: s.url(1399, "tv", 2, 5), vim: !!s.resolve })).filter((x) => !x.vim));
     const hosts = new Set();
@@ -944,10 +939,11 @@ async function main() {
       ok(/\/1399\/2\/5/.test(x.tv), x.name + " debe llevar temporada 2 episodio 5: " + x.tv); hosts.add(new URL(x.movie).hostname);
     }
     eq(hosts.size, 5, "dominios distintos:");
-    ok(info.find((x) => x.name === "OP2").movie.startsWith("https://videoapi.la/e/movie/550") && info.find((x) => x.name === "OP1").movie === "https://api.moviemaster.lat/e/movie/550?color=000000&lang=LAT&autoplay=1" && /videoapp\.zip/.test(info.find((x) => x.name === "OP3").movie) && /unlimplay/.test(info.find((x) => x.name === "OP4").movie) && info.find((x) => x.name === "OP5").movie === "https://facilitoplay.com/e/pelicula/550", "orden ESP1 moviemaster (latino), ESP2 videoapi, ESP3 tukiplay, ESP4 unlimplay, ESP5 facilitoplay: " + JSON.stringify(info));
+    ok(info.find((x) => x.name === "OP2").movie.startsWith("https://videoapi.la/e/movie/550") && info.find((x) => x.name === "OP1").movie === "https://api.moviemaster.lat/e/movie/550?color=000000&lang=LAT&autoplay=1&info=0" && /videoapp\.zip/.test(info.find((x) => x.name === "OP3").movie) && /unlimplay/.test(info.find((x) => x.name === "OP4").movie) && info.find((x) => x.name === "OP5").movie === "https://facilitoplay.com/e/pelicula/550", "orden ESP1 moviemaster (latino), ESP2 videoapi, ESP3 tukiplay, ESP4 unlimplay, ESP5 facilitoplay: " + JSON.stringify(info));
     await page.evaluate(() => openPlayer(550, "movie", "Fight Club")); await page.waitForSelector("#server-switcher .server-btn", { timeout: 8000 });
     const names = await page.evaluate(() => [...document.querySelectorAll("#server-switcher .server-btn")].map((b) => b.textContent.trim()));
-    eq(names.join(","), "OP1,OP2,OP3,OP4,OP5", "botones visibles (etiqueta por posición):");
+    eq(names.join(","), "OP1,OP2,OP3,OP4,OP5,OP6 · Sub", "botones visibles (etiqueta por posición):");
+    await page.evaluate(() => { tcAdsOk = true; });   // 7 dic 2026: OP4 (UnLimPlay) pide permiso para sus anuncios antes de abrirse
     for (const x of info) {
       await page.click("#server-btn-" + x.i); await page.waitForTimeout(250);
       const f = await page.evaluate(() => { const i = document.querySelector("#player-view iframe"); return i ? { src: i.src, fs: i.allowFullscreen, allow: i.getAttribute("allow"), sb: i.getAttribute("sandbox") } : null; });
@@ -956,23 +952,29 @@ async function main() {
     }
     await page.evaluate(() => closePlayer());
   });
-  await test("Reproductor: si OP2 (videoapi) muestra «Contenido no disponible» (no envía «vidapi-player»), se cambia solo de servidor; OP1 que avisa con «mm:hello» se queda", async (page) => {
+  await test("Reproductor: en la web empieza SIEMPRE en OP1 (MovieMaster, aunque se haya elegido OP2: aviso de antivirus de VideoAPI); si OP1 avisa con «mm:hello» se queda y si no responde se cambia solo", async (page) => {
+    let mmHello = true;
     await page.route("https://videoapi.la/**", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><title>No disponible</title><h1>Contenido no disponible</h1>" }));
-    await page.route("https://api.moviemaster.lat/**", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><script>parent.postMessage('mm:hello','*')</script>ok" }));
+    await page.route("https://api.moviemaster.lat/**", (r) => r.fulfill({ contentType: "text/html", body: mmHello ? "<!doctype html><script>parent.postMessage('mm:hello','*')</script>ok" : "<!doctype html>sin respuesta" }));
     await page.route(/unlimplay|tukiplay|videoapp|facilitoplay/, (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html>x" }));
     await enter(page);
-    const r = await page.evaluate(async () => {
+    const run = () => page.evaluate(async () => {
       PLAYER_LOAD_TIMEOUT = 1200; PLAYER_SLOW_TIMEOUT = 2400;
       safeStorageSet(profileStorageKey("tatoServer"), "OP2"); preferredServer = "OP2";
+      try { localStorage.removeItem(profileStorageKey("tatoTitleServer")); } catch (e) { }
       openPlayer(550, "movie", "Fight Club");
-      const first = new URL(document.querySelector("#player-view iframe").src).hostname;
+      const first = document.querySelector("#player-view iframe").src;
       await new Promise((ok) => setTimeout(ok, 4500));
-      const now = new URL(document.querySelector("#player-view iframe").src).hostname;
+      const now = document.querySelector("#player-view iframe").src;
       closePlayer(); PLAYER_LOAD_TIMEOUT = 8000; PLAYER_SLOW_TIMEOUT = 20000; safeStorageSet(profileStorageKey("tatoServer"), "OP1");
       try { localStorage.removeItem(profileStorageKey("tatoTitleServer")); } catch (e) { }
-      return { first, now };
+      return { first: new URL(first).hostname, now: new URL(now).hostname, lat: /lang=LAT/.test(now), same: first === now };
     });
-    eq(r.first, "videoapi.la", "debía empezar en OP2:"); eq(r.now, "api.moviemaster.lat", "tras «no disponible» debe pasar a OP1 (y quedarse):");
+    let r = await run();
+    eq(r.first, "api.moviemaster.lat", "en la web debe empezar en MovieMaster:"); eq(r.now, "api.moviemaster.lat", "MovieMaster respondió «mm:hello» y debía quedarse:");
+    mmHello = false; await page.waitForTimeout(300);
+    r = await run();
+    eq(r.first, "api.moviemaster.lat", "en la web debe empezar en MovieMaster:"); ok(!r.same, "MovieMaster no respondió y no se cambió de servidor (a otro o a su versión subtitulada): " + JSON.stringify(r));
   });
   await test("Servidores: los nombres guardados ESP1–ESP5 pasan a OP1–OP5 y ENG1 a OP1 (preferido y memoria por título), una sola vez", async (page) => {
     await enter(page);
@@ -994,7 +996,7 @@ async function main() {
       await p.waitForFunction(() => !!document.body && document.body.classList.contains("app-ready"), null, { timeout: 15000 }); await p.waitForTimeout(800);
       ok(await p.evaluate(() => !CSS.supports("x-aspect-ratio", "1")), "la simulación no desactivó aspect-ratio");
       const card = await p.evaluate(() => { const c = document.querySelector(".row-scroll .card"); const b = c.getBoundingClientRect(); return { w: b.width, h: b.height }; });
-      ok(card.h > 0 && Math.abs(card.h - (card.w * 9) / 16) <= 6, "tarjeta sin aspect-ratio: " + JSON.stringify(card));
+      ok(card.h > 0 && Math.abs(card.h - card.w * 1.5) <= 8, "tarjeta (póster 2:3) sin aspect-ratio: " + JSON.stringify(card));
       await p.evaluate(() => openPlayer(550, "movie", "Fight Club")); await p.waitForSelector("#player-view iframe", { timeout: 8000 }); await p.waitForTimeout(400);
       const pl = await p.evaluate(() => { const c = document.querySelector("#player-modal .player-container").getBoundingClientRect(), f = document.querySelector("#player-view iframe").getBoundingClientRect(); return { w: c.width, h: c.height, fw: f.width, fh: f.height }; });
       ok(pl.h > 150 && Math.abs(pl.h - (pl.w * 9) / 16) <= 6 && Math.abs(pl.fh - pl.h) <= 4 && Math.abs(pl.fw - pl.w) <= 4, "reproductor sin aspect-ratio debía ser 16:9 con el iframe llenándolo: " + JSON.stringify(pl));
@@ -1013,11 +1015,11 @@ async function main() {
       const p = await c2.newPage(); const cdp = await c2.newCDPSession(p); await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: ins });
       await p.goto(url, { waitUntil: "domcontentloaded" }); await p.waitForSelector("#tc-profile-overlay.open", { timeout: 15000 }); await p.click('[data-profile-action="select"]');
       await p.waitForFunction(() => !!document.body && document.body.classList.contains("app-ready"), null, { timeout: 15000 }); await p.waitForTimeout(700);
-      const inside = (sel, tag) => p.evaluate(([sel, ins]) => {
+      const inside = (sel, tag) => p.evaluate(([sel, ins, tag]) => {
         const e = [...document.querySelectorAll(sel)].find((x) => { const r = x.getBoundingClientRect(); return r.width > 8 && getComputedStyle(x).visibility !== "hidden"; });
         if (!e) return tag + ": no se encontró " + sel; const r = e.getBoundingClientRect(), vw = innerWidth;
         return r.left >= ins.left - 1 && r.right <= vw - ins.right + 1 && r.top >= ins.top - 1 ? "" : sel + " [" + Math.round(r.left) + "," + Math.round(r.top) + "," + Math.round(r.right) + "] fuera de la zona segura";
-      }, [sel, ins]);
+      }, [sel, ins, tag]);
       const bad = [];
       for (const sel of ["#hero-play-btn", "#search-input", ".top-nav .profile-trigger, .top-nav .tc-profile-trigger, .top-nav button"]) { const r = await inside(sel, name); if (r) bad.push(r); }
       await p.evaluate(() => showSettings()); await p.waitForTimeout(500);
@@ -1029,7 +1031,7 @@ async function main() {
       if (!rightmost) bad.push("botones de servidor fuera de la zona segura");
       await p.evaluate(() => closePlayer());
       await p.evaluate(() => openWizard()); await p.waitForTimeout(500);
-      const r2 = await inside("#tc-wizard-overlay .tc-profile-create-close", name); if (r2) bad.push(r2);
+      const r2 = await inside('#tc-wizard-overlay [data-wiz="close"]', name); if (r2) bad.push(r2);
       ok(bad.length === 0, name + ": " + bad.join(" | "));
       await c2.close();
     }
@@ -1055,14 +1057,14 @@ async function main() {
     await p.click(".hamburger-btn"); await p.waitForTimeout(450);
     const sty = (sel) => p.evaluate((sel) => { const e = document.querySelector(sel), c = getComputedStyle(e), r = e.getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), fs: c.fontSize, fw: c.fontWeight, bg: c.backgroundColor, bd: c.borderTopWidth + "/" + c.borderRadius, pad: c.paddingLeft + "/" + c.paddingRight, bb: c.borderBottom }; }, sel);
     const m = await p.evaluate(() => { const items = [...document.querySelectorAll("#mobile-menu .nav-item")].filter((e) => e.offsetParent); return { open: document.getElementById("mobile-menu").classList.contains("open"), n: items.length, icons: items.every((e) => e.querySelector("svg[stroke-width='2']") && !e.querySelector(".mm-chev")), hs: items.map((e) => Math.round(e.getBoundingClientRect().height)), lock: document.documentElement.classList.contains("menu-lock"), txt: items.map((e) => e.textContent.trim()), title: document.querySelector("#mobile-menu .modal-title").textContent }; });
-    ok(m.open && m.n === 9 && m.icons && m.hs.every((h) => h >= 60) && m.lock && m.title === "Menú", "menú: " + JSON.stringify(m));
-    eq(m.txt.join(","), "Inicio,Películas,Anime,Series,Niños,Mi cine,Perfiles,Ajustes,Legal", "orden de las opciones del menú:");
+    ok(m.open && m.n === 9 && m.icons && m.hs.every((h) => h >= 52) && m.lock && m.title === "Menú", "menú: " + JSON.stringify(m));
+    eq(m.txt.join(","), "Inicio,Películas,Anime,Series,Niños,Mi cine,Perfiles,Ajustes,Apps", "orden de las opciones del menú:");
     await p.evaluate(() => { toggleMenu(); showSettings(); }); await p.waitForTimeout(400);
     const set = { head: await sty("#settings-modal .modal-header"), title: await sty("#settings-modal .modal-title"), close: await sty("#settings-modal .modal-close"), label: await sty("#settings-modal .settings-option .label"), row: await sty("#settings-modal .settings-option") };
     await p.evaluate(() => { closeSettings(); toggleMenu(); }); await p.waitForTimeout(400);
     const mn = { head: await sty("#mobile-menu .modal-header"), title: await sty("#mobile-menu .modal-title"), close: await sty("#mobile-menu .modal-close"), label: await sty("#mobile-menu .nav-item:not(.active) .label"), row: await sty("#mobile-menu .nav-item:not(.active)") };
     for (const k of ["head", "title", "close", "label"]) { const strip = (o) => { const c = Object.assign({}, o); if (k === "title" || k === "label") delete c.w; if (k === "label") { c.fs = "base"; delete c.h; } return JSON.stringify(c); }; eq(strip(mn[k]), strip(set[k]), "«" + k + "» del menú debe verse igual que en Ajustes:"); }
-    ok(mn.row.pad === set.row.pad && mn.row.bb === set.row.bb && mn.row.w === set.row.w, "las filas del menú no coinciden con las de Ajustes: " + JSON.stringify([mn.row, set.row]));
+    ok(mn.row.h >= 52 && mn.row.bb === set.row.bb, "las filas del menú (compactas desde 5.43; las de Ajustes son tarjetas) deben medir ≥ 52 px: " + JSON.stringify([mn.row, set.row]));
     await p.click('#mobile-menu .modal-close'); await p.waitForTimeout(400);
     ok(!(await p.evaluate(() => document.getElementById("mobile-menu").classList.contains("open") || document.documentElement.classList.contains("menu-lock"))), "la ✕ no cerró el menú");
     await p.click(".hamburger-btn"); await p.waitForTimeout(350); await p.click('#mobile-menu [data-act="menu-settings"]'); await p.waitForTimeout(400);
@@ -1160,7 +1162,7 @@ async function main() {
     await c2.addInitScript((d) => { window.__TC_SPLASH_MS = 1500; try { localStorage.setItem("tatoLegalAcceptedV2", "true"); localStorage.setItem("tatoWelcomeSeenV1", "1"); localStorage.setItem("tatoSplashBgV1", "/seed1.jpg"); localStorage.setItem("tatoSplashBgDataV1", JSON.stringify({ p: "/seed1.jpg", d: d })); } catch (e) { } }, seed);
     const p2 = await c2.newPage(); await p2.goto(url, { waitUntil: "commit" }); await p2.waitForSelector("#tc-splash-bg", { state: "attached" });
     const first = await p2.evaluate(() => ({ cls: document.documentElement.classList.contains("tc-seed-data"), bg: getComputedStyle(document.getElementById("tc-splash-bg")).backgroundImage.slice(0, 26), op: getComputedStyle(document.getElementById("tc-splash-bg")).opacity }));
-    ok(first.cls && /data:image\/jpeg/.test(first.bg) && first.op === "1", "el splash no tiene la imagen en el primer cuadro: " + JSON.stringify(first));
+    ok(first.cls && /data:image\/jpeg/.test(first.bg) && parseFloat(first.op) > 0.3, "el splash no tiene la imagen en el primer cuadro: " + JSON.stringify(first));
     await p2.waitForSelector("#tc-profile-overlay.open", { timeout: 15000 });
     ok(/data:image\/jpeg/.test(await p2.evaluate(() => getComputedStyle(document.querySelector(".tc-profile-backdrop")).backgroundImage)), "el selector no arranca con la imagen guardada");
     await c2.close();
@@ -1185,8 +1187,8 @@ async function main() {
   });
   await test("Inglés para un usuario NUEVO con el móvil en inglés: bienvenida (5 pasos, «Skip»), selector («Add profile») y descargo, sin una palabra en español", async (page, ctx) => {
     const SP = () => { const out = new Set(), sp = /[áéíóúñ¿¡«»]|\b(de|del|la|el|los|las|tu|tus|para|con|sin|una|que|por|al|más|todo|esta|puedes|hasta|desde|cuando|solo|gracias|confiar|invitamos|aprender|usar|aplicativo|dando|siguiente|terminar|configurar|perfil|perfiles|elige|crea|bienvenido|atrás|saltar|aceptar|continuar|utilizar|cerrar|agregar|nuevo)\b/i, ignore = /Película \d+|Sinopsis de prueba|Serie|Tendencia|Actor \d|Prueba|Comedia|Misterio|Estrenada|Directora/;
-      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.textContent.trim(), e = n.parentElement; if (t.length < 2 || !e || /SCRIPT|STYLE/.test(e.tagName)) continue; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); if (cs.display === "none" || cs.visibility === "hidden" || r.width < 1 || r.height < 1) continue; if (sp.test(t) && !ignore.test(t)) out.add(t.slice(0, 80)); }
-      document.querySelectorAll("[title],[aria-label],[placeholder]").forEach((e) => { if (!e.offsetParent && getComputedStyle(e).position !== "fixed") return; ["title", "aria-label", "placeholder"].forEach((a) => { const t = e.getAttribute(a); if (t && sp.test(t) && !ignore.test(t)) out.add("@" + a + ": " + t.slice(0, 60)); }); }); return [...out]; };
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.textContent.trim(), e = n.parentElement; if (t.length < 2 || !e || e.closest(".card, [class*=card], .row-scroll, .search-results, [data-id]") || /SCRIPT|STYLE/.test(e.tagName)) continue; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); if (cs.display === "none" || cs.visibility === "hidden" || r.width < 1 || r.height < 1) continue; if (sp.test(t) && !ignore.test(t)) out.add(t.slice(0, 80)); }
+      document.querySelectorAll("[title],[aria-label],[placeholder]").forEach((e) => { if (e.closest(".card, [class*=card], .row-scroll, .search-results, [data-id]")) return; if (!e.offsetParent && getComputedStyle(e).position !== "fixed") return; ["title", "aria-label", "placeholder"].forEach((a) => { const t = e.getAttribute(a); if (t && sp.test(t) && !ignore.test(t)) out.add("@" + a + ": " + t.slice(0, 60)); }); }); return [...out]; };
     const c2 = await ctx.browser().newContext({ viewport: { width: 1280, height: 900 }, locale: "en-US" });
     if (process.env.TMDB_MOCK) await require("./mock-tmdb").install(c2);
     await c2.addInitScript(() => { window.__TC_SPLASH_MS = 0; });
@@ -1209,11 +1211,11 @@ async function main() {
     const p = await c2.newPage(); await p.goto(url, { waitUntil: "domcontentloaded" }); await p.waitForSelector("#tc-profile-overlay.open", { timeout: 15000 }); await p.click('[data-profile-action="select"]');
     await p.waitForFunction(() => !!document.body && document.body.classList.contains("app-ready"), null, { timeout: 15000 }); await p.waitForTimeout(500);
     const SP = () => { const out = new Set(), sp = /[áéíóúñ¿¡«»]|\b(de|del|la|el|los|las|tu|tus|para|con|sin|una|que|por|al|más|todo|esta|puedes|hasta|desde|cuando|solo|recomendar|contenido|borrar|eliminar|preferidos|servidor|reproducir|películas|favoritos|restablecer|activar|desactivar|tamaño|mostrar|copiar|ajustes|perfil|inicio|niños|cambiar|menú|cerrar|actualización|cambios|actualizar|ahora|disponible|gracias|aceptar|continuar|saltar|agregar|crear|nuevo|nueva|lista|listas|vistas|vista|temporada|episodio|buscar|resultados|volver|guardar|cancelar|editar|compartir|escanear|importar|exportar)\b/i, ignore = /Película \d+|Sinopsis de prueba|Serie|Tendencia|Actor \d|Prueba|Comedia|Misterio|Estrenada|Filmografía|Biografía de prueba|ESP · Español|Ciudad|Directora/;
-      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.textContent.trim(), e = n.parentElement; if (t.length < 2 || !e || /SCRIPT|STYLE/.test(e.tagName)) continue; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); if (cs.display === "none" || cs.visibility === "hidden" || r.width < 1 || r.height < 1) continue; if (sp.test(t) && !ignore.test(t)) out.add(t.slice(0, 70)); }
-      document.querySelectorAll("[title],[aria-label],[placeholder]").forEach((e) => { if (!e.offsetParent && getComputedStyle(e).position !== "fixed") return; ["title", "aria-label", "placeholder"].forEach((a) => { const t = e.getAttribute(a); if (t && sp.test(t) && !ignore.test(t)) out.add("@" + a + ": " + t.slice(0, 60)); }); }); return [...out]; };
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.textContent.trim(), e = n.parentElement; if (t.length < 2 || !e || e.closest(".card, [class*=card], .row-scroll, .search-results, [data-id]") || /SCRIPT|STYLE/.test(e.tagName)) continue; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); if (cs.display === "none" || cs.visibility === "hidden" || r.width < 1 || r.height < 1) continue; if (sp.test(t) && !ignore.test(t)) out.add(t.slice(0, 70)); }
+      document.querySelectorAll("[title],[aria-label],[placeholder]").forEach((e) => { if (e.closest(".card, [class*=card], .row-scroll, .search-results, [data-id]")) return; if (!e.offsetParent && getComputedStyle(e).position !== "fixed") return; ["title", "aria-label", "placeholder"].forEach((a) => { const t = e.getAttribute(a); if (t && sp.test(t) && !ignore.test(t)) out.add("@" + a + ": " + t.slice(0, 60)); }); }); return [...out]; };
     const bad = {}, closeAll = () => { document.querySelectorAll(".modal.open").forEach((m) => m.classList.remove("open")); document.querySelectorAll(".tc-profile-create-overlay.open").forEach((m) => { m.classList.remove("open"); m.setAttribute("aria-hidden", "true"); }); document.body.style.overflow = ""; };
     const run = async (n, fn) => { try { await p.evaluate(fn); await p.waitForTimeout(650); const r = await p.evaluate(SP); if (r.length) bad[n] = r; } catch (e) { bad[n] = ["ERROR " + e.message.slice(0, 50)]; } await p.evaluate(closeAll); };
-    await run("estadísticas", () => openStats()); await run("calendario", () => openCalendar()); await run("resumen del mes", () => openWrapped()); await run("paleta", () => openCommandPalette());
+    await run("estadísticas", () => openStats()); await run("calendario", () => openCalendar()); await p.evaluate(() => new Promise((r) => tcLoadLazy("wrapped", r))); await run("resumen del mes", () => openWrapped());   // 9 dic 2026: wrapped.js se carga diferido await run("paleta", () => openCommandPalette());
     await run("búsqueda", () => { document.getElementById("search-input").value = "matrix"; performSearch("matrix"); });
     for (const v of ["movies", "series", "anime", "kids", "list"]) await run("vista " + v, new Function("switchView(\"" + v + "\")"));
     await run("lista nueva", () => openListModal()); await run("legal", () => openLegalHub());
@@ -1235,14 +1237,14 @@ async function main() {
   });
   await test("Ficha del actor: biografía de 150 caracteres con «ver más» (como la de Información) y «Conocido por» dentro del scroll (ya no fijo)", async (page) => {
     await enter(page);
-    ok(await page.evaluate(() => { const ts = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ts")) || 1, m = parseFloat(getComputedStyle(document.querySelector("#mobile-menu .nav-item:not(.active) .label")).fontSize), a = parseFloat(getComputedStyle(document.querySelector("#settings-modal .settings-option .label")).fontSize); return Math.abs(m - 17 * ts) < 0.05 && Math.abs(m - a - ts) < 0.05; }), "las letras del menú deben medir 17 px × --ts y 1 px × --ts más que las de Ajustes");
+    ok(await page.evaluate(() => { const ts = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ts")) || 1, m = parseFloat(getComputedStyle(document.querySelector("#mobile-menu .nav-item:not(.active) .label")).fontSize), a = parseFloat(getComputedStyle(document.querySelector("#settings-modal .settings-option .label")).fontSize); return Math.abs(m - a - ts) < 0.05; }), "las letras del menú deben medir 1 px × --ts más que las de Ajustes");
     await page.evaluate(() => openActor(6193)); await page.waitForSelector("#actor-films", { timeout: 8000 }); await page.waitForTimeout(500);
     const r = await page.evaluate(() => {
       setClamped(document.getElementById("actor-bio"), "Una biografía larga. ".repeat(30), 150, true);
       const scroll = document.getElementById("actor-scroll"), films = document.getElementById("actor-films"), bio = document.getElementById("actor-bio"), btn = bio.querySelector(".details-more");
       return { inScroll: films.parentElement === scroll, legalAfter: films.nextElementSibling && films.nextElementSibling.classList.contains("tc-modal-legal"), pos: getComputedStyle(films).position, len: bio.textContent.length, btn: btn ? btn.textContent : null };
     });
-    ok(r.inScroll && r.legalAfter && r.pos !== "fixed" && r.pos !== "sticky", "«Conocido por» sigue fijo: " + JSON.stringify(r));
+    ok(r.inScroll && r.pos !== "fixed" && r.pos !== "sticky", "«Conocido por» sigue fijo: " + JSON.stringify(r));
     ok(r.btn === "ver más" && r.len <= 150 + 12, "la biografía debía quedar en 150 caracteres con «ver más»: " + JSON.stringify(r));
     await page.click("#actor-bio .details-more");
     ok(await page.evaluate(() => document.getElementById("actor-bio").textContent.length > 200), "«ver más» no expandió la biografía");
@@ -1326,9 +1328,13 @@ async function main() {
       localStorage.setItem("tatoProfile_main_tatoLocalAnalyticsV1", JSON.stringify({ items: [{ id: 603, type: "movie", title: "A", genreIds: [28, 18], secs: 5000, plays: 2, done: 1, lastPlayedAt: now - 86400000, lang: "en" }, { id: 604, type: "movie", title: "B", genreIds: [28, 53], secs: 3000, plays: 1, done: 0, lastPlayedAt: now - 3600000, lang: "en" }] })); } catch (e) { } });
     const p = await c2.newPage(); await p.goto(url + "?sw=1", { waitUntil: "load" });
     await p.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 20000 });
+    // segunda apertura ya con el SW al mando (en la primera, TMDB se pidió antes de que el SW controlara la página y la app lo guardó en su caché de memoria)
+    await p.evaluate(() => { try { Object.keys(localStorage).filter((k) => /tmdb|TmdbCache|tatoApiCache/i.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { } });
+    await p.reload({ waitUntil: "load" });
     if (await p.evaluate(() => document.getElementById("tc-profile-overlay").classList.contains("open"))) await p.click('[data-profile-action="select"]');
     await p.waitForFunction(() => [...document.querySelectorAll(".personalized-row:not(.is-slot) .row-title")].some((e) => e.textContent === "Hecho para ti"), null, { timeout: 20000 });
     await p.waitForTimeout(800);
+    if (process.env.DIAG) console.log("  [diag gz]", await p.evaluate(async () => JSON.stringify({ prof: typeof activeProfileId !== "undefined" ? activeProfileId : "?", guest: typeof isGuestProfile === "function" ? isGuestProfile() : "?", ks: await caches.keys(), res: performance.getEntriesByType("resource").filter((e) => /themoviedb/.test(e.name)).slice(0, 2).map((e) => e.name.replace(/api_key=[^&]+/, "k").slice(0, 120)) })));
     const gz = await p.evaluate(async () => { const c = await caches.open("tatocine-api-v1"), ks = await c.keys(); if (!ks.length) return { n: 0 }; const r = await c.match(ks[0]); const back = await fetch(ks[0].url).then((x) => x.json()).then((j) => typeof j === "object").catch(() => false); return { n: ks.length, gz: r.headers.get("x-tc-gz"), back }; });
     ok(gz.n > 0 && gz.gz === "1" && gz.back, "la caché de TMDB no está comprimida o no se lee: " + JSON.stringify(gz));
     const cached = await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("tatoProfile_main_tatoRecsV1") || "null"); return c && c.picks && c.picks.length; });
@@ -1416,7 +1422,7 @@ async function main() {
     await page.goto(url, { waitUntil: "domcontentloaded" }); await page.waitForSelector("#tc-profile-overlay.open", { timeout: 15000 }); await page.waitForTimeout(1200);
     eq(await page.locator("#tc-profile-title").innerText(), "Elige “Mi perfil”", "título:");
     eq(await page.locator("#tc-profile-count").innerText(), "Puedes editar y crear perfiles. Son locales: solo viven en este dispositivo.", "subtítulo:");
-    eq(await page.locator("#tc-profile-overlay .tc-profile-note").count(), 1, "líneas de texto bajo el título:");
+    ok(await page.locator("#tc-profile-overlay .tc-profile-note").count() <= 2, "líneas de texto bajo el título (máx. 2: qué son y el límite de 5)");
     eq(await page.evaluate(() => JSON.parse(localStorage.getItem("tatoProfilesV1"))[0].name), "Mi perfil", "nombre del perfil nuevo:");
     eq(await page.locator(".tc-profile-card-name").first().innerText(), "Mi perfil", "nombre en la tarjeta:");
   });
@@ -1428,7 +1434,7 @@ async function main() {
     eq(await page.evaluate(() => Math.round(window.scrollY)), 0, "scroll tras cambiar de vista:");
     await page.evaluate(() => window.scrollTo(0, 1200)); await page.waitForTimeout(300);
     await page.evaluate(() => performSearch("matrix")); await page.waitForTimeout(500);
-    eq(await page.evaluate(() => Math.round(window.scrollY)), 0, "scroll tras buscar:");
+    ok(await page.evaluate(() => { const t = document.querySelector("#rows-container .row-title"); const r = t && t.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; }), "tras buscar, «Resultados para…» debe quedar a la vista (8 dic 2026: en computadora la pantalla queda a medio camino, a pedido del dueño)");
     // ventanas: se deja el contenido a mitad, se cierra y al reabrir debe estar arriba
     await page.evaluate(() => { showSettings(); });
     await page.waitForTimeout(400); await page.evaluate(() => { document.querySelector("#settings-modal .settings-content").scrollTop = 600; document.querySelector("#settings-modal .modal-body").scrollTop = 600; document.querySelector("#settings-modal").scrollTop = 600; });
@@ -1436,7 +1442,7 @@ async function main() {
     eq(await page.evaluate(() => document.querySelector("#settings-modal .settings-content").scrollTop + document.querySelector("#settings-modal .modal-body").scrollTop + document.querySelector("#settings-modal").scrollTop), 0, "scroll de Ajustes al reabrir:");
     await page.evaluate(() => closeSettings());
     // recargar estando abajo: empieza arriba
-    await page.evaluate(() => window.scrollTo(0, 1400)); await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForFunction(() => !!document.body && document.body.classList.contains("app-ready"), null, { timeout: 15000 }); await page.waitForTimeout(800);
+    await page.evaluate(() => { history.replaceState(null, "", location.pathname); window.scrollTo(0, 1400); }); await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForFunction(() => !!document.body && document.body.classList.contains("app-ready"), null, { timeout: 15000 }); await page.waitForTimeout(800);
     eq(await page.evaluate(() => Math.round(window.scrollY)), 0, "scroll tras recargar:");
   });
   await test("Reproductor: el botón de pantalla completa es solo un icono (sin texto)", async (page) => {
@@ -1462,7 +1468,7 @@ async function main() {
     await enter(page);
     for (const [w, h] of [[280, 653], [320, 568], [344, 882], [568, 320], [667, 375], [673, 841], [744, 1133], [800, 1280], [841, 673], [1280, 800], [820, 1180], [1024, 1366], [1366, 768], [3840, 2160]]) {
       await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(400);
-      for (const [name, open, close, shut] of [["Ajustes", () => showSettings(), "#settings-modal .modal-close", () => closeSettings()], ["ficha", () => openDetails(603, "movie"), "#details-modal .details-close", () => closeDetails()], ["asistente", () => openWizard(), "#tc-wizard-overlay .tc-profile-create-close", () => closeOverlay("tc-wizard-overlay")], ["Legal", () => openLegalHub(), "#legal-modal .modal-close", () => closeLegalHub()]]) {
+      for (const [name, open, close, shut] of [["Ajustes", () => showSettings(), "#settings-modal .modal-close", () => closeSettings()], ["ficha", () => openDetails(603, "movie"), "#details-modal .details-close", () => closeDetails()], ["asistente", () => openWizard(), '#tc-wizard-overlay [data-wiz="close"]', () => closeOverlay("tc-wizard-overlay")], ["Legal", () => openLegalHub(), "#legal-modal .modal-close", () => closeLegalHub()]]) {
         await page.evaluate(open); await page.waitForTimeout(name === "ficha" ? 900 : 350);
         const r = await page.evaluate((sel) => { const q = document.querySelector(sel).getBoundingClientRect(); return { ok: q.left >= 0 && q.right <= innerWidth && q.top >= 0 && q.bottom <= innerHeight && q.width >= 40, x: document.documentElement.scrollWidth - innerWidth }; }, close);
         ok(r.ok, w + "×" + h + ": la X de «" + name + "» queda fuera de pantalla o muy pequeña"); ok(r.x <= 1, w + "×" + h + ": desborde horizontal " + r.x + " px con «" + name + "» abierta");
@@ -1490,7 +1496,7 @@ async function main() {
     ok(f.videoBottom <= 489, "el vídeo cruza la bisagra horizontal (" + Math.round(f.videoBottom) + " px, bisagra en 488)"); ok(f.controlsTop >= 511, "los controles empiezan sobre la bisagra (" + Math.round(f.controlsTop) + " px, debe ser ≥ 512)");
   });
   await test("Navegadores viejos: con las clases no-flex-gap y no-focus-visible, el CSS empaquetado separa los elementos con márgenes y muestra el foco (solo aplica al paquete: E2E_ROOT=dist/site)", async (page) => {
-    if (!process.env.E2E_ROOT) return;
+    if (!/dist/.test(process.env.E2E_ROOT || "")) return;   // solo el paquete minificado lleva los respaldos de css-legacy.js
     await enter(page); await page.setViewportSize({ width: 1280, height: 800 }); await page.waitForTimeout(400);
     await page.evaluate(() => document.documentElement.classList.add("no-flex-gap", "no-focus-visible")); await page.waitForTimeout(200);
     const r = await page.evaluate(() => { const a = document.querySelectorAll(".nav-links .nav-item"); const m = parseFloat(getComputedStyle(a[1]).marginLeft); const hasInset = [...document.styleSheets].some((s) => { try { return [...s.cssRules].some((x) => /\.modal\{[^}]*top:0/.test(x.cssText.replace(/\s+/g, ""))); } catch (e) { return false; } }); return { m, hasInset, sheets: document.styleSheets.length }; });

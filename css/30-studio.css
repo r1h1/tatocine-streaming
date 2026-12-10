@@ -1101,7 +1101,7 @@ html body #tc-wizard-overlay.tc-profile-create-overlay .tc-profile-create-dialog
 html body #tc-wizard-overlay.tc-profile-create-overlay #tc-wizard-body { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; padding-left: 24px; padding-right: 24px; }
 html body #tc-wizard-overlay.tc-profile-create-overlay .ia-wrap { width: 100%; max-width: 940px !important; margin: 0 auto; -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
 html body #tc-wizard-overlay .ia-wrap .ia-log { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 120px; overflow-y: auto; }
-#tc-wizard-overlay .ia-disclaimer { margin: 10px auto 0; max-width: 640px; text-align: center; font-size: calc(11.5px * var(--ts, 1) - var(--fd, 0px)); line-height: 1.4; color: rgba(235,235,245,.42); }
+#tc-wizard-overlay .ia-disclaimer { margin: 10px auto 0; max-width: 640px; text-align: center; font-size: calc(11.5px * var(--ts, 1) - var(--fd, 0px)); line-height: 1.4; color: rgba(235,235,245,.64); }
 @media (min-width: 700px) and (max-width: 1100px) {
   html body #tc-wizard-overlay.tc-profile-create-overlay .ia-wrap, html body #tc-wizard-overlay.tc-profile-create-overlay .tc-profile-create-dialog.tc-wizard > h3 { max-width: none !important; }
   html body #tc-wizard-overlay.tc-profile-create-overlay #tc-wizard-body { padding-left: 32px; padding-right: 32px; }
@@ -1119,3 +1119,91 @@ html.tc-tv #tc-wizard-overlay .ia-disclaimer, body.tv-mode #tc-wizard-overlay .i
 /* 8 dic 2026 · estados vacíos de Mi cine con acción */
 .fav-empty-act { margin: 12px 0 4px; }
 .fav-empty-act .genre-chip { display: inline-flex; align-items: center; height: 40px; padding: 0 20px !important; }
+
+/* ═══ 9 dic 2026 · «Analizar con IA» en la ficha (js/features/ia-analyze.js) ═══ */
+.details-ia-btn svg { color: #9ecbff; }
+.details-ia-btn.is-on { background: rgba(255,255,255,.22) !important; }
+.details-ia { margin: 18px 0 8px; padding: 18px; border-radius: 20px; background: linear-gradient(160deg, rgba(64,120,255,.16), rgba(28,28,30,.72) 45%); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 18px 40px rgba(0,0,0,.35); scroll-margin-top: 76px; }
+.details-ia[hidden] { display: none; }
+.iaa-head { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; margin-bottom: 14px; }
+.iaa-head > div { margin-left: 12px; min-width: 0; }
+.iaa-head strong { display: block; font-size: calc(17px * var(--ts, 1) - var(--fd, 0px)); color: #fff; }
+.iaa-head small { display: block; font-size: calc(13px * var(--ts, 1) - var(--fd, 0px)); color: rgba(235,235,245,.6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iaa-orb { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0, #8fd0ff 18%, #3d7bff 55%, #6b3dff 100%); box-shadow: 0 0 18px rgba(80,140,255,.55); }
+.iaa-loading { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; padding: 18px 4px; color: rgba(235,235,245,.8); font-size: calc(15px * var(--ts, 1) - var(--fd, 0px)); }
+.iaa-dots { display: inline-block; margin-right: 12px; }
+.iaa-dots i { display: inline-block; width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; background: #8fbaff; -webkit-animation: iaaDot 1s infinite ease-in-out; animation: iaaDot 1s infinite ease-in-out; }
+.iaa-dots i:nth-child(2) { -webkit-animation-delay: .15s; animation-delay: .15s; }
+.iaa-dots i:nth-child(3) { -webkit-animation-delay: .3s; animation-delay: .3s; }
+@-webkit-keyframes iaaDot { 0%, 80%, 100% { opacity: .25; -webkit-transform: scale(.8); } 40% { opacity: 1; -webkit-transform: scale(1.1); } }
+@keyframes iaaDot { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1.1); } }
+.iaa-verdict { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; padding: 14px; border-radius: 16px; background: rgba(0,0,0,.28); margin-bottom: 12px; }
+.iaa-score { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 74px; height: 74px; border-radius: 50%; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+  background: rgba(255,255,255,.06); border: 4px solid #4b8bff; color: #fff; }
+.iaa-top .iaa-score, .iaa-great .iaa-score { border-color: #3ecf8e; }
+.iaa-mixed .iaa-score { border-color: #f5b942; }
+.iaa-low .iaa-score { border-color: #ff6b5b; }
+.iaa-new .iaa-score { border-color: rgba(255,255,255,.35); }
+.iaa-score b { font-size: 24px; line-height: 1; }
+.iaa-score small { font-size: 11px; color: rgba(235,235,245,.6); }
+.iaa-vtext { margin-left: 14px; min-width: 0; }
+.iaa-vtext strong { display: block; font-size: calc(19px * var(--ts, 1) - var(--fd, 0px)); color: #fff; margin-bottom: 4px; }
+.iaa-vtext p { margin: 0; color: rgba(235,235,245,.82); line-height: 1.45; font-size: calc(14.5px * var(--ts, 1) - var(--fd, 0px)); }
+.iaa-grid { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -6px; }
+.iaa-card { -webkit-box-flex: 1; -webkit-flex: 1 1 300px; flex: 1 1 300px; margin: 6px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,.055); box-sizing: border-box; min-width: 0; }
+.iaa-card h4 { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; margin: 0 0 8px; font-size: calc(15px * var(--ts, 1) - var(--fd, 0px)); color: #fff; font-weight: 700; }
+.iaa-card h4 svg { margin-right: 8px; color: #9ecbff; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.iaa-card p { margin: 0 0 6px; color: rgba(235,235,245,.82); line-height: 1.45; font-size: calc(14px * var(--ts, 1) - var(--fd, 0px)); }
+.iaa-card p strong { color: #fff; }
+.iaa-chips { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-top: 4px; }
+.iaa-chips span { margin: 0 6px 6px 0; padding: 5px 11px; border-radius: 999px; background: rgba(255,255,255,.09); color: rgba(255,255,255,.9); font-size: calc(12.5px * var(--ts, 1) - var(--fd, 0px)); }
+.iaa-recs { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.iaa-recs .genre-chip { margin: 0 8px 8px 0; height: auto; min-height: 36px; padding: 6px 14px !important; white-space: normal; text-align: left; }
+.iaa-foot { margin: 10px 4px 0; font-size: calc(11.5px * var(--ts, 1) - var(--fd, 0px)); color: rgba(235,235,245,.45); line-height: 1.4; }
+@media (max-width: 600px) { .details-ia { padding: 14px; border-radius: 18px; } .iaa-card { -webkit-flex-basis: 100%; flex-basis: 100%; } .iaa-score { width: 62px; height: 62px; } .iaa-score b { font-size: 20px; } }
+html.tc-tv .iaa-card p, body.tv-mode .iaa-card p, html.tc-tv .iaa-vtext p, body.tv-mode .iaa-vtext p { font-size: 19px; }
+html.tc-tv .iaa-card h4, body.tv-mode .iaa-card h4 { font-size: 20px; }
+body.tv-mode .iaa-recs .genre-chip:focus { box-shadow: 0 0 0 3px #fff !important; background: rgba(255,255,255,.28) !important; color: #fff !important; }
+@media (prefers-reduced-motion: reduce) { .iaa-dots i { -webkit-animation: none; animation: none; opacity: .8; } }
+html.rm .iaa-dots i, body.tv-mode .iaa-dots i { -webkit-animation: none; animation: none; opacity: .8; }
+/* 9 dic 2026 · barra de avance en «Reanudar» de la ficha */
+#details-play-btn { position: relative; overflow: hidden; }
+.details-resume-bar { position: absolute; left: 14px; right: 14px; bottom: 6px; height: 3px; border-radius: 2px; background: rgba(0,0,0,.18); overflow: hidden; }
+.details-resume-bar i { display: block; height: 100%; background: #e50914; border-radius: 2px; }
+
+/* 9 dic 2026 · Primer uso: «Elija 3 que ya vio y le gustaron» (js/features/onboarding.js) */
+#tc-onb-overlay { z-index: 9000; }
+#tc-onb-overlay .tc-onb-dialog { width: 100%; max-width: 1100px; max-height: 100vh; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; box-sizing: border-box; }
+.tc-onb-grid { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; overflow-y: auto; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 8px -5px 12px; padding: 4px 0; }
+.tc-onb-wait { width: 100%; text-align: center; color: rgba(235,235,245,.6); padding: 40px 0; }
+.tc-onb-tile { position: relative; width: calc(16.666% - 10px); margin: 5px; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #1c1c1e; cursor: pointer; aspect-ratio: 2 / 3; -webkit-transition: -webkit-transform .18s, box-shadow .18s; transition: transform .18s, box-shadow .18s; }
+.tc-onb-tile img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-transition: opacity .18s; transition: opacity .18s; }
+.tc-onb-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 8px 7px; background: linear-gradient(transparent, rgba(0,0,0,.85)); color: #fff; font-size: 12px; font-weight: 600; text-align: left; line-height: 1.25; }
+.tc-onb-check { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.7); color: transparent; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; }
+.tc-onb-tile.on { box-shadow: 0 0 0 3px #fff; }
+.tc-onb-tile.on img { opacity: .55; }
+.tc-onb-tile.on .tc-onb-check { background: #fff; border-color: #fff; color: #000; }
+.tc-onb-tile:focus { outline: 0; -webkit-transform: scale(1.05); transform: scale(1.05); box-shadow: 0 0 0 3px #fff, 0 10px 26px rgba(0,0,0,.5); z-index: 1; }
+.tc-onb-actions [data-onb="done"][disabled] { opacity: .5; }
+@media (max-width: 900px) { .tc-onb-tile { width: calc(25% - 10px); } }
+@media (max-width: 560px) { .tc-onb-tile { width: calc(33.333% - 10px); } }
+@supports not (aspect-ratio: 1 / 1) { .tc-onb-tile { height: 0; padding-bottom: 150%; } .tc-onb-tile img { position: absolute; top: 0; left: 0; } }   /* TV con Chromium < 88 */
+
+/* 9 dic 2026 · contraste AA (prueba tests/e2e/a11y.js) */
+html body #settings-modal .settings-option .danger-btn[data-act="reset-open"] { color: #ff8a80 !important; }   /* rojo de Apple más claro: contraste AA sobre gris */
+.iaa-foot { color: rgba(235,235,245,.62) !important; }
+/* 9 dic 2026 · el descargo legal usa el mismo fondo negro OLED que Ajustes (prueba e2e «Descargo legal obligatorio») */
+html body #disclaimer-modal .settings-content { background: #000 !important; }
+/* 9 dic 2026 · Plegables en modo libro: la IA y sus resultados se quedan en el panel izquierdo (las reglas de la IA pisaban la de 20-modales.css) */
+html.fold-h body #tc-wizard-overlay.tc-profile-create-overlay .tc-profile-create-dialog, html.fold-h body #tc-iarec-overlay.tc-profile-create-overlay .tc-profile-create-dialog {
+  width: env(viewport-segment-width 0 0, 100vw) !important; max-width: env(viewport-segment-width 0 0, 100vw) !important; margin-left: 0 !important; margin-right: auto !important; }
+/* 9 dic 2026 · iPhone/Android en horizontal con la isla o el recorte a un lado: la cabecera de la IA (y su X) respetan la zona segura */
+html body #tc-wizard-overlay.tc-profile-create-overlay .tc-mhead, html body #tc-iarec-overlay.tc-profile-create-overlay .tc-mhead { padding-right: max(16px, var(--sar, 0px)) !important; }
+html body #tc-wizard-overlay.tc-profile-create-overlay .tc-mhead { padding-left: max(20px, var(--sal, 0px)) !important; }
+html body #tc-wizard-overlay.tc-profile-create-overlay #tc-wizard-body { padding-left: max(24px, var(--sal, 0px)); padding-right: max(24px, var(--sar, 0px)); }
+/* 9 dic 2026 · la cabecera del menú usa los mismos márgenes laterales que Ajustes (iguales en todo) */
+html body #mobile-menu .modal-header { padding-left: max(clamp(16px, 2.6vw, 36px), var(--sal, 0px)) !important; padding-right: max(clamp(16px, 2.6vw, 36px), var(--sar, 0px)) !important; }
+@media (max-width: 1183px) {
+  html body #tc-wizard-overlay.tc-profile-create-overlay .tc-mhead .modal-close, html body #tc-iarec-overlay.tc-profile-create-overlay .tc-mhead .modal-close { right: max(16px, var(--sar, 0px)) !important; }
+}
+html body #mobile-menu .modal-title { font-size: calc(clamp(30px, 3.2vw, 44px) * var(--ts, 1) - var(--fd, 0px)) !important; font-weight: 800 !important; letter-spacing: -.035em !important; line-height: 1.05; padding: 0 !important; margin: 0 !important; }

@@ -11,7 +11,7 @@ function walk(dir, ext, out = []) {
     if (["node_modules", ".git", "tests", "docs", "tools", "dist"].includes(f.name)) continue;
     // copias generadas del paquete dentro de las apps (gitignored) y el worker de Cloudflare (módulo ES, no corre en el navegador)
     const relp = path.relative(ROOT, path.join(dir, f.name)).split(path.sep).join("/");
-    if (["ios/TatoCine/site", "windows/site", "_worker.js"].includes(relp)) continue;
+    if (["ios/TatoCine/site", "windows/site", "_worker.js"].includes(relp) || /^ios\/build-/.test(relp)) continue;   // ios/build-*: compilaciones de Xcode (gitignored)
     const p = path.join(dir, f.name);
     if (f.isDirectory()) walk(p, ext, out); else if (p.endsWith(ext)) out.push(p);
   }

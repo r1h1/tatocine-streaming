@@ -270,3 +270,11 @@ console.log("Cinéfilo: 11 casos · ok");
 ].forEach(([t, w]) => { const r = parse(t, "kind"); assert.ok(r.playlist, t + " → " + JSON.stringify(r)); Object.keys(w).forEach(k => assert.deepStrictEqual(r.playlist[k] === undefined ? null : r.playlist[k], w[k], t + " · " + k + " → " + JSON.stringify(r.playlist))); });
 ["agrega a la lista general", "abre mis listas", "quiero ver navidad", "recomiendame una pelicula de terror"].forEach(t => { const r = parse(t, "kind"); assert.ok(!r.playlist, t + " → " + JSON.stringify(r)); });
 console.log("Listas IA: 13 casos · ok");
+
+// 9 dic 2026 · «Analizar con la IA»: frases que piden analizar un título (y el título que se extrae) y frases que NO lo son
+[["analiza interstellar", "interstellar"], ["analizame la pelicula el padrino", "el padrino"], ["¿vale la pena ver la serie Dark?", "dark"], ["que opinas de shrek", "shrek"],
+ ["hazme un analisis de toy story por favor", "toy story"], ["oye tatocine analiza breaking bad", "breaking bad"], ["analyze the movie inception", "inception"], ["what do you think about friends", "friends"],
+ ["analiza", ""], ["hazme un análisis", ""], ["is it worth watching dune", "dune"]
+].forEach(([t, want]) => { const r = IA.analyzeIntent(t); assert.strictEqual(r, want, t + " → " + JSON.stringify(r)); });
+["quiero ver interstellar", "recomiendame una comedia", "pon shrek", "una pelicula de analistas", "haz una lista de terror"].forEach(t => assert.strictEqual(IA.analyzeIntent(t), null, t));
+console.log("Analizar con IA: 16 casos · ok");

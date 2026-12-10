@@ -62,6 +62,20 @@ document.addEventListener("mouseout", function (e) {
   var el = e.target.closest && e.target.closest("[data-hover]");
   if (el && el === hoverEl && !el.contains(e.relatedTarget)) { clearTimeout(hoverTimer); hoverEl = null; }
 });
+/* 9 dic 2026 · TV y teclado: si el foco se QUEDA 0,6 s en una tarjeta, se precarga su ficha (así «Info» abre al instante con el control).
+ * Máximo 40 por sesión y nunca con «ahorro de datos» (precargar de más gasta llamadas a TMDB). */
+var focusPreTimer = null, focusPreN = 0;
+document.addEventListener("focusin", function (e) {
+  var el = e.target && e.target.closest && e.target.closest('[data-hover="prefetch"]');
+  clearTimeout(focusPreTimer);
+  if (!el || focusPreN >= 40 || typeof prefetchDetails !== "function") return;
+  try { if (navigator.connection && navigator.connection.saveData) return; } catch (x) { }
+  focusPreTimer = setTimeout(function () {
+    if (document.activeElement !== el) return;
+    var id = Number(el.dataset.id) || 0; if (!id) return;
+    focusPreN++; prefetchDetails(id, el.dataset.type === "tv" ? "tv" : "movie", true);
+  }, 600);
+});
 /* Imágenes: clase al cargar e imagen de respaldo si falla (los eventos load/error no suben, pero sí se capturan). */
 var FB_CAST = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 80%22%3E%3Ccircle cx=%2240%22 cy=%2240%22 r=%2240%22 fill=%22%23333%22/%3E%3C/svg%3E";
 var FB_POSTER = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 300%22%3E%3Crect fill=%22%23222%22 width=%22200%22 height=%22300%22/%3E%3C/svg%3E";

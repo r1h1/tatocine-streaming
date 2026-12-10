@@ -1104,6 +1104,9 @@ var TCIA = (function () {
     tops: { es: "Esto es lo más popular ahora mismo.", en: "This is what's most popular right now.", clip: "tops" },
     ninos: { es: "Claro, solo cosas para niños.", en: "Sure, only things for kids.", clip: "ninos" },
     resultado: { es: "Aquí está el resultado.", en: "Here's the result.", clip: "resultado" },
+    analisis: { es: "Aquí tiene mi análisis.", en: "Here's my analysis.", clip: "analisis" },
+    analizo: { es: "Con gusto, lo analizo.", en: "Sure, I'll analyze it.", clip: "analizo" },
+    analizaque: { es: "¿Qué película o serie quiere que analice?", en: "Which movie or series do you want me to analyze?", clip: "analizaque" },
     serefiere: { es: "¿Se refiere a esta?", en: "Do you mean this one?", clip: "serefiere" },
     otraopcion: { es: "¿Entonces es esta?", en: "Then is it this one?", clip: "otraopcion" },
     pista: { es: "No estoy seguro de cuál es. ¿Me dice el año o quién actúa?", en: "I'm not sure which one it is. Can you tell me the year or who's in it?", clip: "pista" },
@@ -1284,6 +1287,7 @@ var TCIA = (function () {
       h += pickMe;
       h += '<span class="ia-quick-break"></span>';
       h += '<button type="button" class="wiz-chip ia-chip ia-quick" data-ia="chip" data-value="cmd:all">' + L("Recomiéndeme algo", "Recommend me something") + "</button>";
+      h += '<button type="button" class="wiz-chip ia-chip ia-quick" data-ia="chip" data-value="cmd:analyze">' + L("Analizar una película", "Analyze a movie") + "</button>";
       h += '<button type="button" class="wiz-chip ia-chip ia-quick" data-act="wizard-couple">' + L("Decidir en pareja", "Decide as a couple") + "</button>";
     } else if (step === "mood") {
       (kids ? WIZARD_OPTIONS.moods.filter(function (m) { return WIZARD_OPTIONS.kidMoods.indexOf(m.k) >= 0; }) : WIZARD_OPTIONS.moods).forEach(function (m) { h += chip(wizardOptionLabel(m), "mood:" + m.k); });
@@ -1374,6 +1378,22 @@ var TCIA = (function () {
     if (!(typeof IS_TV !== "undefined" && IS_TV)) return;
     setTimeout(function () { var c = document.querySelector("#ia-chips .ia-chip"); if (c) c.focus({ preventScroll: true }); }, 60);
   }
+  var pendingAnalyze = false;
+  function analyzeIntent(text) {
+    var t = norm(text);
+    var m = t.match(/^ (?:oye |tatocine |ia |por favor |porfa |quiero que |puede |puedes |podria |podrias )*(?:analiza(?:me|la|lo|r)?|analisis(?: de| sobre)?|haz(?:me)? (?:un |el )?analisis(?: de| sobre)?|hazme un analisis|que opina(?:s)? (?:de|sobre)|que piensa(?:s)? (?:de|sobre)|vale la pena(?: ver)?|analy[sz]e|analysis(?: of)?|what do you think (?:of|about)|is it worth (?:watching|it))( .*)? $/);
+    if (!m) return null;
+    var rest = (m[1] || "").replace(/ (por favor|porfa|please|gracias|thanks) ?$/g, " ")
+      .replace(/^ (?:la |el |los |las |a |an |the )?(?:pelicula|peli|serie|anime|documental|movie|film|series|show)(?: de| llamada| called)? /, " ").trim();
+    return rest;
+  }
+  function analyzeFlow(phrase) {
+    if (!phrase) { pendingAnalyze = true; botSay(["analizaque"]); return; }
+    window.tcAnalyzeNext = Date.now();                                  // la ficha que se abra en los próximos 90 s arranca su análisis sola
+    wizardState.title = true; wizardState.q = phrase; wizardState.part = null; wizardState.year = null; wizardState.kids = false;
+    search();
+  }
+  function analyzePending() { return !!(window.tcAnalyzeNext && Date.now() - window.tcAnalyzeNext < 90000); }
   function answer(text, fromChip) {
     if (busy) return;
     text = String(text || "").replace(/[<>]/g, "").trim().slice(0, 400);
@@ -1381,6 +1401,12 @@ var TCIA = (function () {
     if (listening && rec) { rec.__discard = true; try { rec.abort(); } catch (e) { } }
     if (handsFree) setTimeout(relisten, 0);
     bubble("me", escapeHTML(text));
+    // 9 dic 2026 · «Analizar con la IA»: «analiza Interstellar», «¿vale la pena Dark?», «¿qué opina de Shrek?» → busca el título y abre su ficha con el análisis
+    if (!fromChip) {
+      var an = analyzeIntent(text);
+      if (an === null && pendingAnalyze) { pendingAnalyze = false; an = String(text).trim(); }
+      if (an !== null) { analyzeFlow(an); return; }
+    }
     var r = fromChip || parse(text, step);
     // «ciérrate», «cállate», «ya no quiero hablar contigo»: se despide corto y se cierra (prueba real 7 dic 2026)
     if (r.close && !r.q && !r.topic && !r.kind && !r.mood && !(r.avoid && r.avoid.length)) { stopHandsFree(); botSay([/ (call\w*|silencio|no hables?|dejes? de hablar|deje de hablar|shut up|be quiet|be silent) /.test(norm(text)) ? "perdoncallo" : "bye"]); afterSpeech(function () { stopAudio(); closeWizard(); }); return; }
@@ -1616,7 +1642,7 @@ var TCIA = (function () {
     micOff();
     if (phrase) learn(phrase, m);
     guess = null; renderChips();
-    botSay([m.type === "tv" ? "serie" : "found"]);
+    botSay([analyzePending() ? "analizo" : m.type === "tv" ? "serie" : "found"]);
     afterSpeech(function () { closeWizard(); if (typeof openDetails === "function") openDetails(m.id, m.type); });
   }
   function askGuess() {
@@ -1647,6 +1673,7 @@ var TCIA = (function () {
   }
   function giveUpGuess() {
     var ph = guess ? guess.phrase : ""; guess = null; renderChips();
+    window.tcAnalyzeNext = 0;
     botSay(["abrobuscador"]);
     afterSpeech(function () {
       closeWizard();
@@ -2915,6 +2942,7 @@ var TCIA = (function () {
       var a = el.getAttribute("data-ia");
       if (a === "chip") {
         var v = el.getAttribute("data-value").split(":"), slot = v[0], val = v.slice(1).join(":"), r = {};
+        if (slot === "cmd" && val === "analyze") { bubble("me", escapeHTML(el.textContent)); analyzeFlow(""); return; }
         if (slot === "cmd") r.cmd = val;
         else if (slot === "ctx") r.ctx = { act: val, idx: "sel", strong: true };
         else if (slot === "confirm") r.confirm = val;
@@ -2990,7 +3018,7 @@ var TCIA = (function () {
     if (typeof showToast === "function") showToast(L("TatoCine IA olvidó lo aprendido", "TatoCine AI forgot what it learned"));
   });
   // Voz de la IA fuera de la conversación (barra de búsqueda por voz): solo claves de una lista blanca
-  window.tcIaSpeak = function (k) { if (k === "resultado" && SAY[k] && !overlayOpen()) play([SAY[k].clip]); };
-  return { parse: parse, norm: norm, dedupe: dedupe, intents: intents, incomplete: incomplete };
+  window.tcIaSpeak = function (k) { if ((k === "resultado" || k === "analisis") && SAY[k] && !overlayOpen()) play([SAY[k].clip]); };
+  return { parse: parse, norm: norm, dedupe: dedupe, intents: intents, incomplete: incomplete, analyzeIntent: analyzeIntent };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = TCIA;

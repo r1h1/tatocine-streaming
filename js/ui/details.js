@@ -223,6 +223,8 @@ function openDetails(id, type) {
           playBtn.innerHTML =
             '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>' +
             (isAvailable ? (resumeInfo ? L("Reanudar", "Resume") + (resumeInfo.pct ? " · " + resumeInfo.pct + " %" : "") + (resumeInfo.season ? " · T" + resumeInfo.season + " E" + resumeInfo.episode : "") : "Ver") : "Próximamente");
+          // 9 dic 2026: barra de avance dentro de «Reanudar» (cuánto ya vio)
+          if (isAvailable && resumeInfo && resumeInfo.pct) playBtn.innerHTML += '<span class="details-resume-bar" aria-hidden="true"><i style="width:' + Math.max(3, Math.min(100, resumeInfo.pct)) + '%"></i></span>';
           playBtn.onclick = function () {
             if (!isAvailable) return;
             closeDetails(true);
@@ -249,6 +251,7 @@ function openDetails(id, type) {
         };
         updateDetailsFavButton();
         if (typeof renderDetailsExtras === "function") renderDetailsExtras(data, type, id, title);
+        if (typeof iaAnalyzeSetup === "function") iaAnalyzeSetup(data, type, id, title);   // «Analizar con IA» (features/ia-analyze.js)
       }
       function showDetailsLoadError(error) {
         if ($detailsModal.dataset.mediaKey !== key) return;
