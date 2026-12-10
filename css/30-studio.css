@@ -1207,3 +1207,10 @@ html body #mobile-menu .modal-header { padding-left: max(clamp(16px, 2.6vw, 36px
   html body #tc-wizard-overlay.tc-profile-create-overlay .tc-mhead .modal-close, html body #tc-iarec-overlay.tc-profile-create-overlay .tc-mhead .modal-close { right: max(16px, var(--sar, 0px)) !important; }
 }
 html body #mobile-menu .modal-title { font-size: calc(clamp(30px, 3.2vw, 44px) * var(--ts, 1) - var(--fd, 0px)) !important; font-weight: 800 !important; letter-spacing: -.035em !important; line-height: 1.05; padding: 0 !important; margin: 0 !important; }
+/* 9 dic 2026 · TatoCine IA en blanco (pedido del dueño): la esfera de la IA, sus anillos y los iconos del análisis ya no son azules */
+html body .ia-orb, html body .ia-orb.speaking, html body .iaa-orb {
+  background: radial-gradient(circle at 35% 30%, #fff 0%, #f4f4f6 30%, #c9cad1 70%, #8e9099 100%) !important; box-shadow: 0 0 20px rgba(255,255,255,.35) !important; }
+html body .ia-orb.listening { background: radial-gradient(circle at 35% 30%, #fff 0%, #fff 45%, #dcdde2 100%) !important; box-shadow: 0 0 26px rgba(255,255,255,.6) !important; }
+html body .ia-orb span { border-color: rgba(255,255,255,.45) !important; }
+html body .ia-orb i { border-color: rgba(255,255,255,.3) !important; }
+html body .iaa-card h4 svg { color: #fff !important; }
