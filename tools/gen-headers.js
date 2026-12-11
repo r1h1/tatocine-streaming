@@ -58,11 +58,18 @@ function vercelJson() {
   cur.headers = RULES.map((r) => ({ source: r.v, headers: r.h.map(([key, value]) => ({ key, value })) }));
   return JSON.stringify(cur, null, 2) + "\n";
 }
-const OUT = { "_headers": netlifyHeaders(), "netlify.toml": netlifyToml(), "vercel.json": vercelJson() };
+/** 11 dic 2026 · Cloudflare Pages (y Netlify) leen las redirecciones de `_redirects`; Vercel, de vercel.json. Fuente única: `redirects` de vercel.json
+ *  (/tv, /android, /windows, /xcode, /apps → GitHub Releases). Así los enlaces cortos funcionan igual en los dos hostings. */
+function redirectsFile() {
+  const cur = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
+  return "# GENERADO por tools/gen-headers.js desde `redirects` de vercel.json (no editar a mano). Lo usan Cloudflare Pages y Netlify.\n" +
+    (cur.redirects || []).map((r) => r.source + " " + r.destination + " " + (r.permanent ? 301 : 302)).join("\n") + "\n";
+}
+const OUT = { "_headers": netlifyHeaders(), "netlify.toml": netlifyToml(), "vercel.json": vercelJson(), "_redirects": redirectsFile() };
 if (process.argv.includes("--check")) {
   const bad = Object.keys(OUT).filter((f) => { try { return fs.readFileSync(path.join(ROOT, f), "utf8") !== OUT[f]; } catch (e) { return true; } });
   if (bad.length) { console.error("✗ Desactualizados: " + bad.join(", ") + ". Ejecuta: node tools/gen-headers.js"); process.exit(1); }
-  console.log("✓ _headers, netlify.toml y vercel.json coinciden con la fuente única"); process.exit(0);
+  console.log("✓ _headers, _redirects, netlify.toml y vercel.json coinciden con la fuente única"); process.exit(0);
 }
 Object.keys(OUT).forEach((f) => fs.writeFileSync(path.join(ROOT, f), OUT[f]));
 console.log("Generados: " + Object.keys(OUT).join(", "));

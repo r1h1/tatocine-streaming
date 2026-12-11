@@ -1,0 +1,6 @@
+# GENERADO por tools/gen-headers.js desde `redirects` de vercel.json (no editar a mano). Lo usan Cloudflare Pages y Netlify.
+/tv https://github.com/r1h1/tatocine-streaming/releases/latest/download/TatoCine-GoogleTV.apk 302
+/android https://github.com/r1h1/tatocine-streaming/releases/latest/download/TatoCine-Android.apk 302
+/windows https://github.com/r1h1/tatocine-streaming/releases/latest/download/TatoCine-Windows-Setup.exe 302
+/xcode https://github.com/r1h1/tatocine-streaming/releases/latest/download/TatoCine-Xcode.zip 302
+/apps https://github.com/r1h1/tatocine-streaming/releases/latest 302

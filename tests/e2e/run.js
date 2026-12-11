@@ -560,9 +560,9 @@ async function main() {
     const labels = await page.evaluate(() => [...document.querySelectorAll("#settings-modal .settings-option .label")].filter((e) => e.offsetParent).map((e) => e.textContent.trim()).filter((t) => t !== "Legal").slice(0, 4));   // 5.43: «Legal» va arriba de todo
     eq(JSON.stringify(labels), JSON.stringify(["Tu tiempo de hoy", "Instalar TatoCine", "Copiar tus datos (QR)", "Copiar tus datos (JSON)"]), "primeras opciones:");
   });
-  await test("Legal: hub con 4 opciones, sitios de terceros desde SERVERS y enlaces seguros", async (page) => {
+  await test("Legal: hub con 5 opciones (Legal, Código fuente, Créditos, Instagram, Sitios de terceros), sitios de terceros desde SERVERS y enlaces seguros", async (page) => {
     await enter(page); await page.evaluate(() => TC_ACTIONS["open-legal"]()); await page.waitForSelector("#legal-modal.open");   // 5.43: Legal se abre desde Ajustes
-    eq(await page.locator("#legal-body .settings-option").count(), 4, "opciones del hub:");
+    eq(await page.locator("#legal-body .settings-option").count(), 5, "opciones del hub:");
     await page.waitForFunction(() => { const i = document.querySelector("#legal-body .legal-tmdb img"); return i && i.complete && i.naturalWidth > 0 && i.offsetParent; }, null, { timeout: 5000 });
     ok(/not endorsed or certified by TMDB|no está avalado ni certificado por TMDB/.test(await page.locator("#legal-body .legal-tmdb").textContent()), "falta el aviso de TMDB junto al logotipo");
     const lx = await page.evaluate(() => { const i = document.querySelector("#legal-body .legal-tmdb img").getBoundingClientRect(), t = document.querySelector("#legal-body .settings-option .label").getBoundingClientRect(); return [Math.round(i.left), Math.round(t.left)]; });

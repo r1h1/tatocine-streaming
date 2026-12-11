@@ -9,7 +9,7 @@
      con copia algo vieja se muestra al instante y se actualiza en segundo plano; solo si es muy vieja o no hay copia va a la red (con la copia como respaldo sin
      conexión). Ficha, reparto, vídeos, actor, géneros: fresca 24 h / válida 14 días. Tendencias y estrenos: fresca 2 h / válida 2 días. Búsquedas: fresca 6 h / válida 3 días.
    - Nunca intercepta reproductores ni YouTube. */
-const VERSION = "5.6-f8313ceb";
+const VERSION = "5.6-e50410e8";
 const SHELL_CACHE = "tatocine-shell-" + VERSION;
 const API_CACHE = "tatocine-api-v1";
 const IMG_CACHE = "tatocine-img-v1";
@@ -49,7 +49,10 @@ async function precacheShell(indexRes) {
     if (res && res.ok) { html = await res.clone().text(); await putIndex(cache, res); }
   } catch (e) { }
   const list = SHELL.concat(assetsFromHtml(html)).filter((u, i, a) => u !== "index.html" && a.indexOf(u) === i);
-  await Promise.all(list.map((u) => fetch(u, { cache: "no-cache" }).then((r) => (r.ok ? cache.put(u, r) : null)).catch(() => null)));
+  // 11 dic 2026 · Cloudflare Pages redirige /offline.html → /offline (URLs sin .html). Una respuesta «redirigida» no se puede entregar a una
+  // navegación (Safari y Chrome dan error), así que en ese caso se guarda una copia limpia. En Vercel/Netlify no cambia nada.
+  const clean = async (r) => (r.redirected ? new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers }) : r);
+  await Promise.all(list.map((u) => fetch(u, { cache: "no-cache" }).then(async (r) => (r.ok ? cache.put(u, await clean(r)) : null)).catch(() => null)));
   return html;
 }
 

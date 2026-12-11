@@ -10,14 +10,14 @@
 var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "Análisis con IA con notas de IMDb, Rotten Tomatoes y Metacritic.",
-    "La IA le dice si la crítica y el público coinciden y le recomienda.",
-    "Temporadas, reparto y «Para ti» con flechas en cualquier equipo."
+    "Nuevo selector de perfiles con un mural de portadas.",
+    "Sígueme en Instagram @tatodrh para novedades, errores e ideas.",
+    "En celular, «Elige tu perfil» ahora va arriba."
   ],
   en: [
-    "AI analysis with IMDb, Rotten Tomatoes and Metacritic scores.",
-    "The AI tells you if critics and audiences agree, and recommends.",
-    "Seasons, cast and “For you” with arrows on any device."
+    "New profile picker with a wall of posters.",
+    "Follow me on Instagram @tatodrh for news, bugs and ideas.",
+    "On phones, “Choose your profile” is now at the top."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

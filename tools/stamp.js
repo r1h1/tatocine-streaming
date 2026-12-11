@@ -12,7 +12,7 @@
 const fs = require("node:fs"), path = require("node:path"), crypto = require("node:crypto");
 const ROOT = path.resolve(__dirname, "..");
 const SKIP_DIRS = new Set(["node_modules", ".git", "tests", "docs", "tools", "dist", ".vscode"]);
-const INCLUDE_ROOT = new Set(["index.html", "offline.html", "404.html", "500.html", "manifest.webmanifest", "config.js", "robots.txt", "sitemap.xml", "_headers", "netlify.toml", "vercel.json"]);
+const INCLUDE_ROOT = new Set(["index.html", "offline.html", "404.html", "500.html", "manifest.webmanifest", "config.js", "robots.txt", "sitemap.xml", "_headers", "_redirects", "netlify.toml", "vercel.json"]);
 const read = (r) => fs.readFileSync(path.join(ROOT, r));
 const sha = (buf, n) => crypto.createHash("sha1").update(buf).digest("hex").slice(0, n || 8);
 function walk(dir, out) {

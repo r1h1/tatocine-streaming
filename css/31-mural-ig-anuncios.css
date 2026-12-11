@@ -1,0 +1,122 @@
+/**
+ * TatoCine · css/31-mural-ig-anuncios.css (11 dic 2026)
+ *  1. Selector de perfiles: mural fijo de miniaturas inclinado (inspiración «¿Quién está viendo?»), sin tocar el diseño de la lista.
+ *     Celular: primero «Elige “Mi perfil”» arriba, luego los perfiles y abajo la palomera, «TatoCine» y las notas.
+ *  2. Instagram del creador (@tatodrh): líneas fijas (bienvenida, selector, Ajustes, Legal) y el aviso «Sígueme en Instagram».
+ *  3. Anuncios propios (apagados por defecto, ver js/data/house-ads.js).
+ * Compatible con Chromium 68 / Safari 12: sin gap en flex, sin `inset`, sin :has; grid con grid-gap.
+ */
+
+/* ═══════════════════════ 1 · MURAL DEL SELECTOR ═══════════════════════ */
+.tc-wall { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #000; }
+.tc-wall-grid { position: absolute; left: 50%; top: 50%; display: grid; -webkit-transform: translate(-50%, -50%) rotate(-12deg); transform: translate(-50%, -50%) rotate(-12deg); }
+.tc-wall-tile { display: block; overflow: hidden; border-radius: 12px; background: #141416; box-shadow: 0 0 0 .5px rgba(255,255,255,.06); }
+.tc-wall-tile img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; -webkit-transition: opacity .6s ease; transition: opacity .6s ease; }
+.tc-wall-tile img.on { opacity: 1; }
+html.tc-tv .tc-wall-tile img, body.tv-mode .tc-wall-tile img, body.lite .tc-wall-tile img { opacity: 1; -webkit-transition: none; transition: none; }
+/* oscurecido: la lista (izquierda) y la marca (derecha) se leen bien; el centro deja ver el mural */
+.tc-wall::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(90deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.78) 30%, rgba(0,0,0,.42) 55%, rgba(0,0,0,.74) 100%),
+              linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 62%, rgba(0,0,0,.88) 100%); }
+/* con mural, la portada que rotaba no se ve (sigue preparando la pantalla de carga y la bienvenida por detrás) */
+.tc-profile-overlay.tc-has-wall .tc-profile-backdrop { display: none !important; }
+.tc-profile-overlay.tc-has-wall .tc-pf-side { background: none !important; }
+.tc-profile-overlay.tc-has-wall .tc-pf-side .tc-profile-select-btn, .tc-profile-overlay.tc-has-wall .tc-pf-side .tc-profile-add-card { position: relative; }
+
+/* Celular: título arriba, perfiles, y la marca abajo */
+@media (max-width: 760px) {
+  .tc-wall::after { background: linear-gradient(180deg, rgba(0,0,0,.9) 0%, rgba(0,0,0,.7) 26%, rgba(0,0,0,.55) 52%, rgba(0,0,0,.82) 78%, rgba(0,0,0,.96) 100%) !important; }
+  .tc-profile-overlay.tc-has-wall .tc-profile-panel.tc-pf-split { -webkit-box-orient: vertical !important; -webkit-box-direction: normal !important; -webkit-flex-direction: column !important; flex-direction: column !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch; }
+  .tc-profile-overlay.tc-has-wall .tc-pf-side { -webkit-flex: 0 0 auto !important; flex: 0 0 auto !important; height: auto !important; overflow: visible !important;
+    padding: calc(70px + env(safe-area-inset-top)) 18px 8px !important; -webkit-justify-content: flex-start !important; justify-content: flex-start !important; }
+  .tc-profile-overlay.tc-has-wall .tc-pf-side .tc-profile-heading { margin: 0 0 18px !important; }
+  .tc-profile-overlay.tc-has-wall .tc-pf-side .tc-profile-heading h2 { font-size: calc(32px * var(--ts, 1) - var(--fd, 0px)) !important; font-weight: 800 !important; letter-spacing: -.035em !important; }
+  .tc-profile-overlay.tc-has-wall .tc-pf-side .tc-profile-card { margin-bottom: 10px !important; border-radius: 18px !important; background: rgba(20,20,22,.62) !important;
+    box-shadow: 0 0 0 .5px rgba(255,255,255,.1), 0 10px 30px rgba(0,0,0,.35) !important; }
+  .tc-profile-overlay.tc-has-wall .tc-pf-side .tc-profile-card.active { background: rgba(58,58,64,.72) !important; }
+  .tc-profile-overlay.tc-has-wall .tc-pf-side .tc-profile-select-btn, .tc-profile-overlay.tc-has-wall .tc-pf-side .tc-profile-add-card { padding: 12px 14px !important; }
+  /* la marca es una rejilla (palomera + «TatoCine» en la primera fila, notas debajo): se pega al fondo sin estirar las filas */
+  .tc-profile-overlay.tc-has-wall .tc-pf-brand { -webkit-flex: 1 0 auto !important; flex: 1 0 auto !important; margin-top: 0 !important;
+    -webkit-align-content: end !important; align-content: end !important; -webkit-justify-content: start !important; justify-content: start !important;
+    padding: 30px 18px calc(26px + env(safe-area-inset-bottom)) !important; }
+  .tc-profile-overlay.tc-has-wall .tc-pf-brand .tc-ig-picker { grid-column: 1 / span 2; justify-self: start; -webkit-align-self: start; align-self: start; }
+  .tc-profile-overlay.tc-has-wall .tc-pf-logo { width: 46px !important; height: 46px !important; border-radius: 12px !important; }
+  .tc-profile-overlay.tc-has-wall .tc-pf-brand .tc-profile-brand { font-size: calc(22px * var(--ts, 1) - var(--fd, 0px)) !important; }
+  .tc-profile-overlay.tc-has-wall .tc-pf-brand .tc-profile-note { font-size: calc(14.5px * var(--ts, 1) - var(--fd, 0px)) !important; margin-top: 12px !important; }
+  .tc-profile-overlay.tc-has-wall .tc-pf-brand .tc-pf-limit { margin-top: 4px !important; }
+  .tc-profile-overlay.tc-has-wall .tc-pf-brand .tc-pf-limit { font-size: calc(13px * var(--ts, 1) - var(--fd, 0px)) !important; }
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    html:not(.tc-tv) body:not(.lite) .tc-profile-overlay.tc-has-wall .tc-pf-side .tc-profile-card { -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
+  }
+}
+/* Teléfono acostado (poca altura): todo en una columna con scroll, sin cortar nada */
+@media (max-height: 520px) and (max-width: 1000px) {
+  .tc-profile-overlay.tc-has-wall .tc-pf-side { padding-top: calc(28px + env(safe-area-inset-top)) !important; }
+}
+
+/* ═══════════════════════ 2 · INSTAGRAM @tatodrh ═══════════════════════ */
+.tc-ig-ic { display: inline-block; -webkit-flex: none; flex: none; vertical-align: -3px; }
+.tc-ig-line { display: -webkit-inline-box; display: -webkit-inline-flex; display: inline-flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+  color: rgba(235,235,245,.82); text-decoration: none; font-weight: 600; line-height: 1.35; }
+.tc-ig-line .tc-ig-ic { margin-right: 8px; }
+a.tc-ig-line:focus { outline: none; text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) { a.tc-ig-line:hover { color: #fff; } }
+/* selector: debajo de las notas de la marca */
+.tc-ig-picker { margin-top: 14px; padding: 9px 16px; border-radius: 999px; background: rgba(255,255,255,.1); color: #fff;
+  font-size: calc(15px * var(--ts, 1) - var(--fd, 0px)); box-shadow: 0 0 0 .5px rgba(255,255,255,.14); }
+@media (hover: hover) and (pointer: fine) { a.tc-ig-picker:hover { background: rgba(255,255,255,.18); } }
+@media (max-width: 760px) { .tc-ig-picker { margin-top: 12px; font-size: calc(14px * var(--ts, 1) - var(--fd, 0px)); } }
+/* bienvenida: en el título de arriba («Hecho por @tatodrh») y en la primera pantalla */
+.tc-welcome .modal-title .tc-ig-welcome-head { margin-left: 14px; padding: 5px 11px; border-radius: 999px; background: rgba(255,255,255,.1);
+  font-size: calc(13px * var(--ts, 1) - var(--fd, 0px)); font-weight: 600; letter-spacing: 0; color: rgba(235,235,245,.9); }
+.tc-welcome .modal-title .tc-ig-welcome-head .tc-ig-ic { width: 15px; height: 15px; margin-right: 6px; }
+.tc-welcome .tw-slide .tc-ig-welcome { margin-top: 18px; max-width: 520px; padding: 12px 16px; border-radius: 16px; background: rgba(255,255,255,.08);
+  box-shadow: 0 0 0 .5px rgba(255,255,255,.12); color: rgba(235,235,245,.92); font-size: calc(15px * var(--ts, 1) - var(--fd, 0px)); font-weight: 500; -webkit-box-align: start; -webkit-align-items: flex-start; align-items: flex-start; }
+.tc-welcome .tw-slide .tc-ig-welcome .tc-ig-ic { margin-top: 1px; }
+/* botón «@tatodrh» en Ajustes y Legal */
+.tc-ig-btn { display: -webkit-inline-box; display: -webkit-inline-flex; display: inline-flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; white-space: nowrap; text-decoration: none; }
+.tc-ig-btn .tc-ig-ic { margin-right: 7px; }
+/* aviso «Sígueme en Instagram» (mismo diseño de las confirmaciones) */
+.tc-ig-dialog { text-align: center; }
+.tc-ig-dialog h3, .tc-ig-dialog .tc-profile-create-subtitle { text-align: center !important; margin-left: auto !important; margin-right: auto !important; }
+.tc-ig-dialog .tc-ig-badge { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+  width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 19px; }
+.tc-ig-dialog .tc-ig-badge { color: #fff !important; background: -webkit-linear-gradient(225deg, #7a2ff7 0%, #d62976 45%, #fa7e1e 80%, #feda75 100%) !important;
+  background: linear-gradient(225deg, #7a2ff7 0%, #d62976 45%, #fa7e1e 80%, #feda75 100%) !important; box-shadow: 0 10px 30px rgba(214,41,118,.35) !important; }
+.tc-ig-dialog .tc-ig-go { background: #fff !important; color: #000 !important; }
+.tc-ig-never { display: block; margin: 14px auto 0; padding: 6px 10px; border: 0; background: none; color: rgba(235,235,245,.55); font: inherit;
+  font-size: calc(13px * var(--ts, 1) - var(--fd, 0px)); cursor: pointer; border-radius: 8px; }
+.tc-ig-never:focus { outline: none; color: #fff; background: rgba(255,255,255,.1); }
+.tc-ig-qr { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; margin: 14px 0 6px; }
+.tc-ig-qr canvas { display: block; width: 180px; height: 180px; border-radius: 14px; image-rendering: pixelated; }
+.tc-ig-qr-note { margin: 4px 0 6px; color: rgba(235,235,245,.6); font-size: calc(13px * var(--ts, 1) - var(--fd, 0px)); }
+
+/* ═══════════════════════ 3 · ANUNCIOS PROPIOS ═══════════════════════ */
+.tc-hads { display: block; margin: 8px clamp(16px, 4vw, 56px) 26px; }
+.tc-hads-details { margin: 26px 0 8px; }
+.tc-hads-settings { margin: 18px 16px 24px; }
+.tc-hads-card { position: relative; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+  max-width: 920px; padding: 14px 16px; border-radius: 20px; text-decoration: none; color: #fff;
+  background: -webkit-linear-gradient(135deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,.035) 100%); background: linear-gradient(135deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,.035) 100%);
+  box-shadow: 0 0 0 .5px rgba(255,255,255,.12), 0 14px 40px rgba(0,0,0,.35); -webkit-transition: background-color .2s ease, -webkit-transform .2s ease; transition: background-color .2s ease, transform .2s ease; }
+.tc-hads-card::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: var(--hads-accent, #fff); opacity: .9; }
+.tc-hads-icon { -webkit-flex: none; flex: none; width: 56px; height: 56px; border-radius: 14px; margin-right: 14px; background: #111; box-shadow: 0 0 0 .5px rgba(255,255,255,.14), 0 6px 18px rgba(0,0,0,.4); }
+.tc-hads-main { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; display: block; }
+.tc-hads-tag { display: inline-block; margin-bottom: 4px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.1); color: rgba(235,235,245,.75);
+  font-size: calc(11px * var(--ts, 1) - var(--fd, 0px)); font-weight: 700; letter-spacing: .02em; }
+.tc-hads-name { display: block; font-size: calc(16px * var(--ts, 1) - var(--fd, 0px)); font-weight: 750; letter-spacing: -.01em; }
+.tc-hads-text { display: block; margin-top: 2px; color: rgba(235,235,245,.72); font-size: calc(13.5px * var(--ts, 1) - var(--fd, 0px)); line-height: 1.4; }
+.tc-hads-cta { -webkit-flex: none; flex: none; margin-left: 14px; padding: 9px 16px; border-radius: 999px; background: #fff; color: #000; font-weight: 700; font-size: calc(14px * var(--ts, 1) - var(--fd, 0px)); }
+.tc-hads-card:focus { outline: none; box-shadow: 0 0 0 2px #fff, 0 14px 40px rgba(0,0,0,.35); }
+@media (hover: hover) and (pointer: fine) { .tc-hads-card:hover { background-color: rgba(255,255,255,.06); -webkit-transform: translateY(-1px); transform: translateY(-1px); } }
+@media (max-width: 600px) {
+  .tc-hads { margin: 6px 16px 22px; }
+  .tc-hads-card { -webkit-flex-wrap: wrap; flex-wrap: wrap; padding: 14px; }
+  .tc-hads-icon { width: 48px; height: 48px; border-radius: 12px; }
+  .tc-hads-main { -webkit-flex-basis: calc(100% - 62px); flex-basis: calc(100% - 62px); }
+  .tc-hads-cta { margin: 12px 0 0 62px; }
+}
+
+/* Navegadores sin gap en flex (Chromium < 84: televisores 2019–2020): `.top-nav .nav-links .nav-item { margin: 0 1px }` (30-studio.css) le ganaba al
+   respaldo de css-legacy y los enlaces del menú quedaban pegados. Mismo espacio que con gap. */
+.no-flex-gap .top-nav .nav-links > .nav-item + .nav-item { margin-left: 9px; }

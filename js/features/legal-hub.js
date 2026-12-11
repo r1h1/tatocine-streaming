@@ -46,6 +46,7 @@ function renderLegalHub() {
       '<a class="danger-btn" href="' + LEGAL_REPO + '" target="_blank" rel="noopener noreferrer">' + L("Abrir", "Open") + "</a>") +
     legalRow(L("Créditos", "Credits"), escapeHTML(LEGAL_AUTHOR + L(", creador de la idea, del código fuente y del mantenimiento gratuito de los servidores; no del material audiovisual ni escrito que aquí aparece. Ver «Legal y no responsabilidad».", ", creator of the idea, the source code and the free upkeep of the servers; not of the audiovisual or written material shown here. See “Legal and disclaimer”.")),
       '<a class="danger-btn" href="' + LEGAL_AUTHOR_URL + '" target="_blank" rel="noopener noreferrer">github.com/r1h1</a>') +
+    (typeof tcIgButtonHTML === "function" ? legalRow("Instagram", escapeHTML(L("Instagram del creador: novedades, avisos y un lugar para contarme errores o ideas.", "The creator's Instagram: news, notices and a place to tell me about bugs or ideas.")), tcIgButtonHTML()) : "") +
     legalRow(L("Sitios de terceros", "Third-party sites"), escapeHTML(L("Catálogo, reproductores y tráileres que usa TatoCine.", "Catalog, players and trailers used by TatoCine.")),
       '<button type="button" class="danger-btn" data-act="legal-third" aria-expanded="false" aria-controls="legal-third">' + L("Ver", "View") + "</button>") +
     '<section class="legal-third" id="legal-third" hidden>' + groups +

@@ -30,7 +30,9 @@ for (const [name, script] of [["stamp", "stamp.js"], ["gen-headers", "gen-header
 fs.rmSync(SITE, { recursive: true, force: true }); fs.mkdirSync(SITE, { recursive: true });
 const ROOT_FILES = ["index.html", "offline.html", "404.html", "500.html", "manifest.webmanifest", "config.js", "sw.js", "build.json", "_headers", "netlify.toml", "vercel.json", "robots.txt", "sitemap.xml", "llms.txt", "llm.txt", "LICENSE",
   // 7 dic 2026 · registro de errores en el servidor: Vercel (api/errlog.js + package.json) y Cloudflare Pages (_worker.js + _routes.json)
-  "api/errlog.js", "package.json", "_worker.js", "_routes.json"];
+  "api/errlog.js", "package.json", "_worker.js", "_routes.json",
+  // 11 dic 2026 · enlaces cortos (/tv, /android…) en Cloudflare Pages y Netlify (Vercel los lee de vercel.json)
+  "_redirects"];
 const DIRS = ["css", "js", "icons", "sounds"], SKIP = new Set(["icons/inspiration.jpeg", "icons/palomera-src.png"]);   // sounds/ia: frases cortas de TatoCine IA
 function copy(rel) { const from = path.join(ROOT, rel), to = path.join(SITE, rel); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); }
 function walk(dir) { return fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((f) => { const rel = dir + "/" + f.name; return f.isDirectory() ? walk(rel) : [rel]; }); }

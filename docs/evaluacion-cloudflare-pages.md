@@ -1,6 +1,11 @@
 # Evaluación: mover TatoCine de Vercel a Cloudflare Pages
 
-> Estado: **solo evaluación** (3 dic 2026). No se cambió código ni despliegue. La versión en producción sigue siendo la 5.40 (`5.6-8a09c5bb`) en `tatocine.vercel.app`.
+> Estado (11 dic 2026, 5.53): **listo para subir el MISMO ZIP a Vercel y a Cloudflare Pages.** Hecho: `_redirects` (enlaces cortos /tv, /android, /windows, /xcode, /apps, generado desde vercel.json por `tools/gen-headers.js`), copia limpia en el Service Worker de las páginas que Cloudflare redirige (`/offline.html` → `/offline`), registro de errores con `_worker.js` + `_routes.json` (solo `/api/*`; lo demás lo sirve Cloudflare directo). `_headers` (seguridad y caché) ya era compatible.
+> **Pendiente, solo cuando se decida mudar a la gente:** el paso automático de perfiles e historial al dominio nuevo (punto 2 de abajo) y cambiar el dominio de SEO (punto 3). Mientras tanto cada dominio guarda sus propios perfiles; se pueden pasar con «Copiar tus datos (QR)» o (JSON).
+>
+> **Subir a Cloudflare Pages:** Workers & Pages → Create → Pages → *Upload assets* → nombre `tatocine` → arrastrar el ZIP de producción (`dist/tatocine-<versión>.zip`, el mismo que va a Vercel). Opcional: crear un bucket R2 y enlazarlo como `ERRLOG` (Settings → Bindings → R2) para guardar el registro de errores.
+>
+> Estado anterior (3 dic 2026): solo evaluación.
 
 ## Por qué se evalúa
 
