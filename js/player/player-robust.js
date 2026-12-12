@@ -22,6 +22,10 @@ var PLAYER_LOAD_TIMEOUT = 8000, PLAYER_SLOW_TIMEOUT = 20000, FALLBACK_ORDER = ["
 // 8 dic 2026: lo mismo en TODOS los dispositivos (web, PWA, Mac, Windows, Android y TV): MovieMaster primero siempre.
 var TC_WEB_SAFE_FIRST = true;
 FALLBACK_ORDER = ["OP1", "OP1S", "OP4", "VIM", "OP2", "OP3", "OP5"];
+// 12 dic 2026 (pedido del dueño): servidores según el idioma. En español, SIEMPRE Latino (OP1 = MovieMaster lang=LAT). En inglés y los demás
+// idiomas, primero subtitulado / audio original (OP1S = MovieMaster lang=SUB; MovieMaster solo acepta LAT y SUB) y después el orden de siempre.
+function tcLangIsSpanish() { var l = typeof UI_LANG !== "undefined" ? String(UI_LANG || "es") : "es"; return /^es/i.test(l); }
+function tcFallbackOrder() { return tcLangIsSpanish() ? ["OP1", "OP1S", "OP4", "VIM", "OP2", "OP3", "OP5"] : ["OP1S", "OP1", "OP4", "VIM", "OP2", "OP3", "OP5"]; }
 var titleServers = readLocalJSON(profileStorageKey(TITLE_SERVER_KEY), {});
 if (!titleServers || typeof titleServers !== "object" || Array.isArray(titleServers)) titleServers = {};
 var fb = { tried: {}, timer: null, manual: false, auto: false, silent: false, keepGlobal: true, current: null, fellBack: false };
@@ -120,7 +124,8 @@ decorate("openPlayer", function (original) {
     fb.tried = {}; fb.current = null; fb.fellBack = false; fb.manual = false; fb.auto = false; fb.keepGlobal = true;
     // 7 dic 2026 (pedido del dueño): SIEMPRE empieza con VideoAPI (nombre interno OP2), en la web y en la TV. Si no carga, el cambio
     // automático sigue FALLBACK_ORDER (MovieMaster → VIM → VideoApp → UnLimPlay → FacilitoPlay). Elegir otro a mano sigue funcionando.
-    preferredServer = "OP1";   // 8 dic 2026: SIEMPRE empieza con MovieMaster (OP1) en todos los dispositivos
+    FALLBACK_ORDER = tcFallbackOrder();
+    preferredServer = FALLBACK_ORDER[0];   // 8 dic 2026: SIEMPRE empieza con MovieMaster en todos los dispositivos (12 dic: Latino en español, subtitulado en los demás idiomas)
     return original.apply(this, arguments);
   };
 });

@@ -1,0 +1,14 @@
+/**
+ * TatoCine · css/33-idiomas.css (12 dic 2026) — selector de idioma del perfil con 9 idiomas (cuadrícula de pastillas, también con el control de la TV).
+ */
+.tc-profile-kind.tc-lang-grid { display: -ms-grid; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 8px; }
+.tc-lang-grid .tc-lang-btn { min-height: 40px; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: calc(13px * var(--ts, 1)); }
+@media (max-width: 420px) { .tc-profile-kind.tc-lang-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Ajustes → Idioma */
+.tc-lang-select { -webkit-appearance: none; appearance: none; min-width: 170px; min-height: 40px; padding: 0 36px 0 14px; border: 0; border-radius: 999px; color: #fff; font: inherit; font-weight: 600;
+  font-size: calc(14px * var(--ts, 1)); cursor: pointer; box-shadow: 0 0 0 .5px rgba(255,255,255,.16);
+  background: rgba(118,118,128,.24) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 14px 14px; }
+.tc-lang-select:focus { outline: none; box-shadow: 0 0 0 2px #fff; }
+.tc-lang-select option { color: #000; }
+/* Etiquetas de la portada: en otros idiomas («Em alta», «Im Trend») no se parten en dos renglones */
+.hero-tag { white-space: nowrap; }

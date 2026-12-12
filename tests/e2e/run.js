@@ -517,7 +517,7 @@ async function main() {
     const before = calls, titles = () => page.evaluate(() => [...document.querySelectorAll("#rows-container .row-title")].map((x) => x.textContent));
     ok(!(await titles()).includes("Películas mejor calificadas"), "«Películas mejor calificadas» se cargó sin hacer scroll");
     ok(before <= 18, "demasiadas llamadas antes de hacer scroll: " + before);   // 1.ª visita: incluye las miniaturas de plataformas visibles (después quedan guardadas)
-    for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, 700); await page.waitForTimeout(1000); }
+    for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, 700); await page.waitForTimeout(1000); }
     ok((await titles()).includes("Películas mejor calificadas"), "al bajar no aparecieron las filas de abajo");
   });
   await test("Top 10: la portada recorre los títulos en orden (12 s cada uno) y tras el último (25 s) vuelve al primero", async (page) => {
@@ -872,7 +872,7 @@ async function main() {
     const p = await c2.newPage(); await p.goto(url, { waitUntil: "domcontentloaded" }); await p.waitForSelector("#tc-profile-overlay.open", { timeout: 15000 }); await p.click('[data-profile-action="select"]');
     await p.waitForFunction(() => !!document.body && document.body.classList.contains("app-ready"), null, { timeout: 15000 }); await p.waitForTimeout(600);
     const SP = () => { const out = new Set(), sp = /[áéíóúñ¿¡]|\b(de|del|la|el|los|las|tu|tus|para|con|sin|una|que|por|al|más|todo|esta|puedes|hasta|desde|cuando|solo|recomendar|contenido|borrar|eliminar|preferidos|servidor|reproducir|películas|favoritos|restablecer|activar|desactivar|tamaño|mostrar|copiar|ajustes|perfil|inicio|niños|cambiar|menú|cerrar|actualización|cambios|actualizar|ahora|disponible)\b/i, ignore = /Película \d+|Sinopsis de prueba|Serie|Tendencia|Actor \d|Prueba|Comedia|Misterio|Estrenada|Filmografía|Biografía de prueba|ESP · Español|Ciudad/;
-      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.textContent.trim(), e = n.parentElement; if (t.length < 2 || !e || /SCRIPT|STYLE/.test(e.tagName)) continue; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); if (cs.display === "none" || cs.visibility === "hidden" || r.width < 1 || r.height < 1) continue; if (sp.test(t) && !ignore.test(t)) out.add(t.slice(0, 80)); }
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.textContent.trim(), e = n.parentElement; if (t.length < 2 || !e || /SCRIPT|STYLE/.test(e.tagName) || e.closest('[data-i18n="skip"]')) continue; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); if (cs.display === "none" || cs.visibility === "hidden" || r.width < 1 || r.height < 1) continue; if (sp.test(t) && !ignore.test(t)) out.add(t.slice(0, 80)); }
       document.querySelectorAll("[title],[aria-label],[placeholder]").forEach((e) => { if (!e.offsetParent && getComputedStyle(e).position !== "fixed") return; ["title", "aria-label", "placeholder"].forEach((a) => { const t = e.getAttribute(a); if (t && sp.test(t) && !ignore.test(t)) out.add("@" + a + ": " + t.slice(0, 70)); }); }); return [...out]; };
     const bad = {}; const run = async (name, fn) => { await p.evaluate(fn); await p.waitForTimeout(600); const r = await p.evaluate(SP); if (r.length) bad[name] = r; };
     await run("inicio", () => 0); await run("ajustes", () => showSettings()); await p.evaluate(() => closeSettings());

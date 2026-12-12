@@ -15,7 +15,7 @@ if (typeof i18nAdd === "function") i18nAdd({
   "Los videos los sirven reproductores de terceros (más detalles en Legal).": "Videos are served by third-party players (more details in Legal).",
   "Elige o crea tu perfil": "Choose or create your profile",
   "En la siguiente pantalla verás tus perfiles. Toca «Mi perfil» para entrar o «Agregar perfil» para crear uno nuevo (hasta 5: 4 personas + Invitado).": "On the next screen you will see your profiles. Tap “My profile” to enter or “Add profile” to create a new one (up to 5: 4 people + Guest).",
-  "Nombre, avatar e idioma (español o inglés).": "Name, avatar and language (Spanish or English).",
+  "Nombre, avatar e idioma (9 idiomas).": "Name, avatar and language (9 languages).", "TatoCine para distintas plataformas": "TatoCine for different platforms",
   "PIN de 4 números, si quieres protegerlo.": "A 4-digit PIN, if you want to protect it.",
   "Perfil Niño: solo contenido infantil, con horarios y límites que tú eliges.": "Kid profile: children's content only, with schedules and limits you choose.",
   "Sin miedo: tus perfiles son tuyos": "Don't worry: your profiles are yours",

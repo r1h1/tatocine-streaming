@@ -392,7 +392,7 @@ function iaAnalyzeRun(base, type, id, title, toggle) {
   // 11 dic 2026: la caché va por idioma (al cambiar el perfil a inglés no queda el análisis en español), pero la clave que se
   // compara con la ficha abierta ($detailsModal.dataset.mediaKey = tipo_id) NO lleva idioma: mezclarlas dejaba el análisis
   // colgado en «Leyendo reseñas del público…» (no se pintaba nunca).
-  var cacheKey = key + "_" + (typeof UI_LANG !== "undefined" ? UI_LANG : "es");
+  var cacheKey = key + "_" + (typeof UI_LOCALE !== "undefined" ? UI_LOCALE : typeof UI_LANG !== "undefined" ? UI_LANG : "es");
   if (!btn || !box) return;
   var lbl = btn.querySelector("span");
   if (toggle && !box.hidden && box.getAttribute("data-key") === key) {

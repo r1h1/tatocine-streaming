@@ -18,12 +18,12 @@ var TCW_TV = !TCW_WEB || (typeof IS_TV !== "undefined" && IS_TV);          /* 5.
 function wrapKey(y, m) { return y + "-" + (m < 9 ? "0" : "") + (m + 1); }
 function wrapLabel(y, m) {
   var t = wrapKey(y, m);
-  try { t = new Intl.DateTimeFormat(UI_EN ? "en" : "es", { month: "long", year: "numeric" }).format(new Date(y, m, 1)); } catch (e) { }
+  try { t = new Intl.DateTimeFormat(tcLocaleTag(), { month: "long", year: "numeric" }).format(new Date(y, m, 1)); } catch (e) { }
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 function wrapMonthName(m) {
   var t = "";
-  try { t = new Intl.DateTimeFormat(UI_EN ? "en" : "es", { month: "long" }).format(new Date(2026, m, 1)); } catch (e) { t = String(m + 1); }
+  try { t = new Intl.DateTimeFormat(tcLocaleTag(), { month: "long" }).format(new Date(2026, m, 1)); } catch (e) { t = String(m + 1); }
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 /** Segundos de un título en un mes: los guardados por mes o, si es anterior a 5.37, todo en el mes de la última reproducción. */
@@ -60,7 +60,7 @@ function tcwFont() { return "-apple-system,\"SF Pro Display\",\"Helvetica Neue\"
 function tcwRR(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function tcwFit(c, text, font, max) { c.font = font; text = String(text || ""); if (c.measureText(text).width <= max) return text; while (text.length > 1 && c.measureText(text + "…").width > max) text = text.slice(0, -1); return text.replace(/\s+$/, "") + "…"; }
 function tcwWrap(c, text, max, lines) { var w = String(text || "").split(/\s+/), out = [], line = ""; w.forEach(function (x) { var t = line ? line + " " + x : x; if (c.measureText(t).width > max && line) { out.push(line); line = x; } else line = t; }); if (line) out.push(line); return out.slice(0, lines || 9); }
-function tcwFmtMin(s) { var m = Math.round((s || 0) / 60); return (m === 1 ? L("1 minuto", "1 minute") : m.toLocaleString(UI_EN ? "en-US" : "es") + L(" minutos", " minutes")); }
+function tcwFmtMin(s) { var m = Math.round((s || 0) / 60); return (m === 1 ? L("1 minuto", "1 minute") : m.toLocaleString(tcLocaleTag()) + L(" minutos", " minutes")); }
 function tcwBg(c, img) {
   var g = c.createLinearGradient(0, 0, TCW_W, TCW_H); g.addColorStop(0, "#1b1b22"); g.addColorStop(1, "#050506");
   c.fillStyle = g; c.fillRect(0, 0, TCW_W, TCW_H);
@@ -124,7 +124,7 @@ var TCW_SLIDES = [
       c.fillStyle = TCW_INK2; c.font = "700 34px " + F; c.fillText((name ? name + " · " : "") + d.label.toUpperCase(), TCW_X, 300);
       c.fillStyle = TCW_INK; c.font = "900 100px " + F; c.fillText(L("Tu mes en", "Your month in"), TCW_X, 418); c.fillText("TatoCine", TCW_X, 528);
       var pw = 380, ph = 570; tcwImg(c, imgs[0], (TCW_W - pw) / 2, 590, pw, ph, 28, d.top[0] && d.top[0].title);
-      tcwTiles(c, [[Math.round(d.secs / 60).toLocaleString(UI_EN ? "en-US" : "es"), L("minutos viendo", "minutes watched")], [String(d.titles), L("títulos", "titles")],
+      tcwTiles(c, [[Math.round(d.secs / 60).toLocaleString(tcLocaleTag()), L("minutos viendo", "minutes watched")], [String(d.titles), L("títulos", "titles")],
         [String(d.finished), L("terminados", "finished")], [String(d.genres.length), L("géneros", "genres")]], 1210, 2);
       tcwBrand(c);
     } },
@@ -177,11 +177,11 @@ var TCW_SLIDES = [
     draw: function (c, d) {
       var F = tcwFont(), y0 = tcwHeader(c, d, L("Viste", "You watched")) + 60, m = Math.round(d.secs / 60);
       tcwGlass(c, TCW_X, y0, TCW_W - 2 * TCW_X, 420, 44);
-      var fs = 230, txt = m.toLocaleString(UI_EN ? "en-US" : "es"); c.font = "900 " + fs + "px " + F; while (c.measureText(txt).width > TCW_W - 2 * TCW_X - 100 && fs > 110) { fs -= 10; c.font = "900 " + fs + "px " + F; }
+      var fs = 230, txt = m.toLocaleString(tcLocaleTag()); c.font = "900 " + fs + "px " + F; while (c.measureText(txt).width > TCW_W - 2 * TCW_X - 100 && fs > 110) { fs -= 10; c.font = "900 " + fs + "px " + F; }
       c.fillStyle = "#fff"; c.fillText(txt, TCW_X + 50, y0 + 60 + fs * 0.82);
       c.fillStyle = TCW_INK; c.font = "800 58px " + F; c.fillText(m === 1 ? L("minuto de pantalla", "minute of screen time") : L("minutos de pantalla", "minutes of screen time"), TCW_X + 50, y0 + 360);
       var now = new Date(), days = (d.y === now.getFullYear() && d.m === now.getMonth()) ? now.getDate() : new Date(d.y, d.m + 1, 0).getDate();
-      var yy = tcwTiles(c, [[(Math.round(d.secs / 360) / 10).toLocaleString(UI_EN ? "en-US" : "es"), L("horas", "hours")], [Math.round(m / Math.max(1, days)) + " min", L("al día", "per day")],
+      var yy = tcwTiles(c, [[(Math.round(d.secs / 360) / 10).toLocaleString(tcLocaleTag()), L("horas", "hours")], [Math.round(m / Math.max(1, days)) + " min", L("al día", "per day")],
         [String(d.movies), L("películas", "movies")], [String(d.shows), L("series", "series")]], y0 + 444, 2);
       tcwBrand(c);
     } },
@@ -202,7 +202,7 @@ var TCW_SLIDES = [
         if (g) { c.fillStyle = TCW_INK; c.fillText(tcwFit(c, (i + 1) + ". " + g.name, "700 30px " + F, colW - 10), cx2, y + 38); c.fillStyle = TCW_INK2; c.font = "500 25px " + F; c.fillText(g.pct + " %", cx2, y + 72); }
       }
       var ty = ly + 604, w1 = 300, w2 = TCW_W - 2 * TCW_X - w1 - 24, gl = d.genres[0] ? d.genres[0].name : L("Variado", "Mixed");
-      tcwGlass(c, TCW_X, ty, w1, 150, 36); c.fillStyle = TCW_INK; c.fillText(tcwFit(c, Math.round(d.secs / 60).toLocaleString(UI_EN ? "en-US" : "es"), "800 56px " + F, w1 - 60), TCW_X + 32, ty + 78); c.fillStyle = TCW_INK2; c.font = "600 30px " + F; c.fillText(L("minutos", "minutes"), TCW_X + 32, ty + 122);
+      tcwGlass(c, TCW_X, ty, w1, 150, 36); c.fillStyle = TCW_INK; c.fillText(tcwFit(c, Math.round(d.secs / 60).toLocaleString(tcLocaleTag()), "800 56px " + F, w1 - 60), TCW_X + 32, ty + 78); c.fillStyle = TCW_INK2; c.font = "600 30px " + F; c.fillText(L("minutos", "minutes"), TCW_X + 32, ty + 122);
       tcwGlass(c, TCW_X + w1 + 24, ty, w2, 150, 36); c.fillStyle = TCW_INK; var gs = 56; c.font = "800 " + gs + "px " + F; while (c.measureText(gl).width > w2 - 60 && gs > 34) { gs -= 2; c.font = "800 " + gs + "px " + F; }
       c.fillText(tcwFit(c, gl, "800 " + gs + "px " + F, w2 - 60), TCW_X + w1 + 56, ty + 78); c.fillStyle = TCW_INK2; c.font = "600 30px " + F; c.fillText(L("tu género", "your genre"), TCW_X + w1 + 56, ty + 122);
       tcwBrand(c);
@@ -224,7 +224,7 @@ function tcwPoster(t) {
 }
 var tcwCache = {};
 function tcwRender(s, d) {
-  var k = s.id + "|" + d.key + "|" + Math.round(d.secs / 60) + "|" + d.top.map(function (t) { return t.id; }).join(",") + "|" + (UI_EN ? "en" : "es");
+  var k = s.id + "|" + d.key + "|" + Math.round(d.secs / 60) + "|" + d.top.map(function (t) { return t.id; }).join(",") + "|" + (tcLocaleTag());
   if (tcwCache[k]) return tcwCache[k];
   tcwCache[k] = Promise.all([tcwLogoLoad()].concat((s.pics(d) || []).map(tcwPoster))).then(function (all) {
     tcwLogoImg = all[0]; var imgs = all.slice(1);

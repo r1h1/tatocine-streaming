@@ -123,7 +123,7 @@ decorate("saveProfileFromModal", function (original) {
 /* ---------- Resumen semanal ---------- */
 function weekDays() {
   var out = [];
-  for (var i = 6; i >= 0; i--) { var d = new Date(Date.now() - i * 86400000); out.push({ key: usageDayKey(d), label: d.toLocaleDateString(UI_LANG === "en" ? "en" : "es", { weekday: "short" }).replace(".", "") }); }
+  for (var i = 6; i >= 0; i--) { var d = new Date(Date.now() - i * 86400000); out.push({ key: usageDayKey(d), label: d.toLocaleDateString(tcLocaleTag(), { weekday: "short" }).replace(".", "") }); }
   return out;
 }
 function fmtHours(secs) { var m = Math.round(secs / 60); return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60 ? (m % 60) + " min" : "").trim() : m + " min"; }

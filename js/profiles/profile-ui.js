@@ -36,13 +36,18 @@
     }
     var profileFormLang = (typeof deviceLang === "function" ? deviceLang() : "es");   // 11 dic 2026: perfil nuevo en el idioma del dispositivo
     function setProfileFormLang(lang) {
-      profileFormLang = lang === "en" ? "en" : "es";
+      profileFormLang = typeof tcLangOk === "function" && tcLangOk(lang) ? lang : (lang === "en" ? "en" : "es");
       document.querySelectorAll("#tc-profile-create-overlay .tc-lang-btn").forEach(function (b) {
         var on = b.getAttribute("data-lang") === profileFormLang;
         b.classList.toggle("active", on);
         b.setAttribute("aria-checked", on ? "true" : "false");
       });
     }
+    // 12 dic 2026: 9 idiomas → un solo manejador para todos los botones de idioma del formulario.
+    document.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest("#tc-profile-create-overlay .tc-lang-btn[data-lang]") : null;
+      if (b) setProfileFormLang(b.getAttribute("data-lang"));
+    });
     function markPinForRemoval() {
       profileFormRemovePin = true;
       var pinInput = document.getElementById("tc-new-profile-pin");
@@ -267,7 +272,7 @@
           '<button type="button" class="tc-profile-select-btn" data-profile-action="select"' + (blockedForKid ? ' aria-disabled="true"' : "") + ' data-profile-id="' + safeId + '" aria-label="Seleccionar perfil ' + safeName + '">' +
           '<span class="tc-profile-card-avatar' + (avatarDef(p.avatar) ? " has-av" : "") + '" aria-hidden="true">' + profileAvatarHTML(p, getProfileInitial(p)) + '</span>' +
           '<span class="tc-profile-card-name">' + safeName + '</span>' +
-          '<span class="tc-profile-active-label">' + (active ? "Actual" : "Seleccionar") + (p.guest ? " · Sin historial" : "") + (p.kind === "kid" ? " · Niño" : "") + (p.lang === "en" && !p.guest ? " · ENG" : "") + (profileHasPin(p) ? " · PIN" : "") + '</span>' +
+          '<span class="tc-profile-active-label">' + (active ? "Actual" : "Seleccionar") + (p.guest ? " · Sin historial" : "") + (p.kind === "kid" ? " · Niño" : "") + (p.lang && p.lang !== "es" && !p.guest ? " · " + (p.lang === "en" ? "ENG" : String(p.lang).toUpperCase()) : "") + (profileHasPin(p) ? " · PIN" : "") + '</span>' +
           '</button>' +
           delButton + editButton +
           '</div>';

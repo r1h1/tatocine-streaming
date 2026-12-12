@@ -79,7 +79,7 @@ async function htTrailerKeys(m) {
   var keys = [];
   try {
     var lang = UI_LANG === "en" ? "en" : "es";
-    var d = await fetchTMDB("/" + (m.type === "tv" ? "tv" : "movie") + "/" + m.id + "/videos", "&include_video_language=" + lang + ",en,null");
+    var d = await fetchTMDB("/" + (m.type === "tv" ? "tv" : "movie") + "/" + m.id + "/videos", "&include_video_language=" + (typeof UI_LOCALE !== "undefined" && UI_LOCALE !== "es" && UI_LOCALE !== "en" ? UI_LOCALE + "," : "") + lang + ",en,null");
     var vids = ((d && d.results) || []).filter(function (v) { return v.site === "YouTube" && /^[A-Za-z0-9_-]{6,15}$/.test(v.key || "") && (v.type === "Trailer" || v.type === "Teaser"); });
     // Idioma del tráiler: ES → español latino, si no español de España, si no inglés. EN → inglés, y solo si no hay, español.
     var LATAM = /^(MX|AR|CO|CL|PE|VE|UY|PY|BO|EC|CR|GT|HN|SV|NI|PA|DO|CU|PR|419)$/;

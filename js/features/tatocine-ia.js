@@ -2045,7 +2045,7 @@ var TCIA = (function () {
       if (step === "done") search(); else { botSay([step]); focusFirst(); }
     }
   }
-  function soonDate(d) { try { return new Date(d + "T12:00:00").toLocaleDateString(UI_EN ? "en-US" : "es-MX", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return d; } }
+  function soonDate(d) { try { return new Date(d + "T12:00:00").toLocaleDateString(tcLocaleTag(), { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return d; } }
   function tmdbBoth(q, tvOnly) {
     var qs = "&query=" + encodeURIComponent(q) + "&include_adult=false", safe = function (p) { return p.catch(function () { return null; }); };
     return Promise.all([tvOnly ? Promise.resolve(null) : safe(fetchTMDB("/search/movie", qs)), safe(fetchTMDB("/search/tv", qs)), tvOnly ? Promise.resolve(null) : safe(fetchTMDB("/search/movie", qs + "&page=2"))]).then(function (r) {

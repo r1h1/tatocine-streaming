@@ -95,7 +95,7 @@
     }
     if (listening && rec) { try { rec.stop(); } catch (e) { } return; }
     rec = new SR();
-    rec.lang = UI_LANG === "en" ? "en-US" : "es-ES";
+    rec.lang = UI_LANG === "en" ? (typeof TC_BCP47 !== "undefined" && TC_BCP47[UI_LOCALE]) || "en-US" : "es-ES";
     rec.continuous = false;
     rec.interimResults = true;
     rec.maxAlternatives = 1;

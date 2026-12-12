@@ -8,10 +8,19 @@
     const ACTIVE_PROFILE_STORAGE_KEY = "tatoActiveProfileV1";
     const PROFILE_SESSION_STORAGE_KEY = "tatoProfileSelectedForSessionV1";
     /** Idioma del dispositivo: español si el primer idioma preferido es español; cualquier otro idioma → inglés. Se usa para los perfiles NUEVOS (y el Invitado). */
+    // 12 dic 2026: 9 idiomas (pedido del dueño). Código del perfil → nombre nativo. «pt» = portugués de Brasil, «zh» = chino mandarín (simplificado).
+    var TC_LANGS = [["es", "Español"], ["en", "English"], ["de", "Deutsch"], ["pt", "Português (BR)"], ["da", "Dansk"], ["tr", "Türkçe"], ["ro", "Română"], ["pl", "Polski"], ["zh", "中文"]];
+    function tcLangOk(c) { for (var i = 0; i < TC_LANGS.length; i++) if (TC_LANGS[i][0] === c) return true; return false; }
+    /** Idioma del dispositivo entre los 9 de la app (el primero de la lista del navegador que esté); cualquier otro → inglés. */
     function deviceLang() {
       try {
         var list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || navigator.userLanguage || "es"]);
-        return /^es\b|^es[-_]/i.test(String(list[0] || "es")) ? "es" : "en";
+        for (var i = 0; i < list.length; i++) {
+          var c = String(list[i] || "").toLowerCase().split(/[-_]/)[0];
+          if (c === "nb" || c === "no" || c === "nn") c = "da";        // noruego: el danés se entiende mejor que el inglés
+          if (tcLangOk(c)) return c;
+        }
+        return "en";
       } catch (e) { return "es"; }
     }
     function initializeLocalProfiles() {
@@ -25,9 +34,12 @@
       // Avatares: se conservan solo los identificadores válidos («a1»…«a10»); los antiguos emojis se retiran sin borrar perfiles ni su actividad.
       stored.forEach(function (p) { if (Object.prototype.hasOwnProperty.call(p, "avatar") && !/^a(10|[1-9])$/.test(String(p.avatar))) delete p.avatar; });
       // Tipo de perfil (adulto/niño) y PIN opcional; los perfiles antiguos pasan a "adulto" sin PIN.
+      var migrateLang = false;
+      try { migrateLang = !localStorage.getItem("tatoLangMigr12"); localStorage.setItem("tatoLangMigr12", "1"); } catch (e) { }
       stored.forEach(function (p) {
         if (p.kind !== "kid") p.kind = "adult";
-        if (p.lang !== "en" && p.lang !== "es") p.lang = deviceLang();   // 11 dic 2026: sin idioma guardado → el del dispositivo (todo lo que no sea español = inglés)
+        if (!tcLangOk(p.lang)) p.lang = deviceLang();   // 11 dic 2026: sin idioma guardado → el del dispositivo
+        if (migrateLang && p.lang === "en" && deviceLang() !== "en" && deviceLang() !== "es") p.lang = deviceLang();   // 12 dic: antes todo lo que no era español quedaba en inglés
         if (p.id === "main" && p.name === "Yo") p.name = "Mi perfil";       // el perfil principal de usuarios anteriores se llamaba «Yo»: ahora se llama igual que el de los nuevos
         if (!p.pin || typeof p.pin.h !== "string" || typeof p.pin.s !== "string") delete p.pin;
       });
@@ -89,10 +101,16 @@
     function saveLocalProfiles() { return safeStorageSet(PROFILE_STORAGE_KEY, JSON.stringify(localProfiles)); }
     function getActiveProfile() { return localProfiles.find(function (p) { return p.id === activeProfileId; }) || localProfiles[0]; }
     // ---- Idioma del perfil activo (ESP / ENG) ----
-    var UI_LANG = (function () { var p = getActiveProfile(); return p && p.lang === "en" ? "en" : "es"; })();
+    // UI_LOCALE = idioma real del perfil (es, en, de, pt, da, tr, ro, pl, zh). UI_LANG/UI_EN siguen siendo «es» o «en»: todo lo que no es español
+    // usa el camino del inglés y js/i18n/i18n.js traduce ese inglés al idioma del perfil (diccionarios js/i18n/lang/<código>.json).
+    var UI_LOCALE = (function () { var p = getActiveProfile(); return p && tcLangOk(p.lang) ? p.lang : "es"; })();
+    var UI_LANG = UI_LOCALE === "es" ? "es" : "en";
     var UI_EN = UI_LANG === "en";
-    var TMDB_LANG = UI_EN ? "en-US" : "es-MX";
-    function defaultServerFor(lang) { return "OP1"; }   // web: MovieMaster primero (ver TC_WEB_SAFE_FIRST en player-robust.js)      // sin ENG1 (quitado por publicidad engañosa): OP1 también tiene la versión «Subtitulado» (audio original)
+    var TC_BCP47 = { es: "es-MX", en: "en-US", de: "de-DE", pt: "pt-BR", da: "da-DK", tr: "tr-TR", ro: "ro-RO", pl: "pl-PL", zh: "zh-CN" };
+    var TMDB_LANG = TC_BCP47[UI_LOCALE] || "en-US";
+    /** Etiqueta para fechas y números (Intl / toLocale…). */
+    function tcLocaleTag() { return TC_BCP47[UI_LOCALE] || "es-MX"; }
+    function defaultServerFor(lang) { return /^es/i.test(String(lang || "es")) ? "OP1" : "OP1S"; }   // 12 dic 2026: español → Latino; otros idiomas → subtitulado (audio original)   // web: MovieMaster primero (ver TC_WEB_SAFE_FIRST en player-robust.js)      // sin ENG1 (quitado por publicidad engañosa): OP1 también tiene la versión «Subtitulado» (audio original)
     // ---- Perfiles infantiles, PIN y seguridad local ----
     function isGuestProfile() { var p = getActiveProfile(); return !!p && !!p.guest; }
     /** Solo un perfil adulto (no Niño ni Invitado) administra perfiles. */

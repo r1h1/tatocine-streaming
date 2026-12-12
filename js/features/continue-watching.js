@@ -144,7 +144,7 @@
 
         var progress = document.createElement("div");
         progress.style.cssText = "font-size:13px;line-height:1.35;color:#d0d0d0;margin-top:5px;";
-        progress.textContent = progressInfo + (m.timestamp ? " · " + (new Date(m.timestamp).toLocaleDateString(UI_EN ? "en-US" : "es-GT", { day: "numeric", month: "short" })) : "");
+        progress.textContent = progressInfo + (m.timestamp ? " · " + (new Date(m.timestamp).toLocaleDateString(tcLocaleTag(), { day: "numeric", month: "short" })) : "");
 
         overlay.appendChild(title);
         overlay.appendChild(progress);

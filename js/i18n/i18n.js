@@ -197,7 +197,33 @@
     var I18N_LC = {};
     Object.keys(I18N_EXACT).forEach(function (k) { I18N_LC[k.toLowerCase()] = I18N_EXACT[k]; });
     // API para módulos nuevos: L() elige el texto según el idioma del perfil; i18nAdd/i18nRule amplían el diccionario.
-    function L(es, en) { return UI_EN ? en : es; }
+    // 12 dic 2026 · 9 idiomas: con un perfil en alemán, portugués (BR), danés, turco, rumano, polaco o chino, la app sigue el camino del inglés
+    // (UI_EN) y cada texto en inglés se cambia por el del diccionario js/i18n/lang/<código>.json (generado con tools/i18n-extract.js).
+    // Lo que no está en el diccionario se queda en inglés. Se carga de forma síncrona (una sola vez, ~60 KB, queda en la caché del service worker)
+    // para que el primer pintado ya salga en el idioma del perfil.
+    var TC_LOC = (function () {
+      var code = typeof UI_LOCALE !== "undefined" ? UI_LOCALE : "es";
+      if (code === "es" || code === "en") return null;
+      try {
+        var x = new XMLHttpRequest();
+        x.open("GET", "js/i18n/lang/" + code + ".json", false);
+        x.send(null);
+        if (x.status === 200 || (x.status === 0 && x.responseText)) { var d = JSON.parse(x.responseText); return d && typeof d === "object" ? d : null; }
+      } catch (e) { }
+      return null;
+    })();
+    var TC_LOC_LC = null;
+    if (TC_LOC) { TC_LOC_LC = {}; Object.keys(TC_LOC).forEach(function (k) { TC_LOC_LC[k.toLowerCase()] = TC_LOC[k]; }); }
+    /** Inglés → idioma del perfil (respeta espacios al inicio y al final: «Trending in » + país). */
+    function tcLoc(en) {
+      if (!TC_LOC || en == null) return en;
+      var str = String(en), m = /^(\s*)([\s\S]*?)(\s*)$/.exec(str), core = m[2].replace(/\s+/g, " ");
+      if (!core) return str;
+      var out = TC_LOC[core];
+      if (out === undefined) { var lc = TC_LOC_LC[core.toLowerCase()]; if (lc !== undefined) out = core === core.toUpperCase() && core !== core.toLowerCase() ? lc.toUpperCase() : lc; }
+      return out === undefined ? str : m[1] + out + m[3];
+    }
+    function L(es, en) { return UI_EN ? tcLoc(en) : es; }
     var i18nRetranslatePending = false;
     function i18nAdd(map) {
       Object.keys(map).forEach(function (k) { I18N_EXACT[k] = map[k]; I18N_LC[k.toLowerCase()] = map[k]; });
@@ -215,17 +241,18 @@
       var core = m[2].replace(/\s+/g, " ");
       if (core.length < 2) return raw;
       var out = I18N_EXACT[core];
+      if (out === undefined && TC_LOC && TC_LOC[core] !== undefined) return m[1] + TC_LOC[core] + m[3];   // texto que ya venía en inglés
       if (out === undefined) {
         var lc = I18N_LC[core.toLowerCase()];
         if (lc !== undefined) out = (core === core.toUpperCase() && core !== core.toLowerCase()) ? lc.toUpperCase() : lc;
       }
       if (out === undefined) {
         var cur = core;
-        for (var i = 0; i < I18N_RULES.length; i++) cur = cur.replace(I18N_RULES[i][0], I18N_RULES[i][1]);
+        for (var i = 0; i < I18N_RULES.length; i++) cur = cur.replace(I18N_RULES[i][0], TC_LOC && typeof I18N_RULES[i][1] === "string" ? tcLoc(I18N_RULES[i][1]) : I18N_RULES[i][1]);
         if (cur === core) return raw;
-        out = cur;
+        return m[1] + cur + m[3];
       }
-      return m[1] + out + m[3];
+      return m[1] + tcLoc(out) + m[3];
     }
     var I18N_ATTRS = ["title", "aria-label", "placeholder"];
     function trAttrs(el) {
@@ -264,7 +291,7 @@
       if (root.querySelectorAll) root.querySelectorAll("[title],[aria-label],[placeholder]").forEach(trAttrs);
     }
     if (UI_EN) {
-      document.documentElement.lang = "en";
+      document.documentElement.lang = typeof TC_BCP47 !== "undefined" && TC_BCP47[UI_LOCALE] ? (UI_LOCALE === "zh" ? "zh-Hans" : TC_BCP47[UI_LOCALE]) : "en";
       var nativeConfirm = window.confirm;
       window.confirm = function (msg) { return nativeConfirm.call(window, trText(msg)); };
       var nativeShare = navigator.share;

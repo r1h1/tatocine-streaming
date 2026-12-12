@@ -10,14 +10,14 @@
 var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "Nuevo selector de perfiles con un mural de portadas.",
-    "Sígueme en Instagram @tatodrh para novedades, errores e ideas.",
-    "En celular, «Elige tu perfil» ahora va arriba."
+    "TatoCine ahora en 9 idiomas, con el de tu dispositivo de forma automática.",
+    "«Para estas fechas»: películas de temporada según tu país, y tema navideño.",
+    "Sin anuncios: las apps del creador viven solo en la pestaña Apps."
   ],
   en: [
-    "New profile picker with a wall of posters.",
-    "Follow me on Instagram @tatodrh for news, bugs and ideas.",
-    "On phones, “Choose your profile” is now at the top."
+    "TatoCine now in 9 languages, using your device language automatically.",
+    "«For the season»: seasonal movies for your country, plus a Christmas theme.",
+    "No ads: the creator's apps now live only in the Apps tab."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

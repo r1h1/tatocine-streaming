@@ -44,7 +44,7 @@ function calDayLabel(date) {
   if (n === 0) return L("Hoy", "Today");
   if (n === 1) return L("Mañana", "Tomorrow");
   if (n < 7) return L("En " + n + " días", "In " + n + " days");
-  return a.toLocaleDateString(UI_LANG === "en" ? "en" : "es", { weekday: "short", day: "numeric", month: "short" });
+  return a.toLocaleDateString(typeof TC_BCP47 !== "undefined" ? TC_BCP47[UI_LOCALE] || "es" : (UI_LANG === "en" ? "en" : "es"), { weekday: "short", day: "numeric", month: "short" });
 }
 function calSkeleton() {
   var h = '<div class="cal-skel cal-grid" aria-hidden="true">';

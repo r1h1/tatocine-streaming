@@ -463,7 +463,7 @@
       CL: "Chile", AR: "Argentina", UY: "Uruguay", PY: "Paraguay", BO: "Bolivia", VE: "Venezuela", EC: "Ecuador", DO: "República Dominicana", PR: "Puerto Rico", CU: "Cuba", BR: "Brasil",
       US: "Estados Unidos", CA: "Canadá", ES: "España", PT: "Portugal", GB: "Reino Unido", FR: "Francia", DE: "Alemania", IT: "Italia", HT: "Haití", JM: "Jamaica" };
     function tcRegionName(r) {
-      try { if (window.Intl && Intl.DisplayNames) return new Intl.DisplayNames([UI_EN ? "en" : "es"], { type: "region" }).of(r); } catch (e) { }
+      try { if (window.Intl && Intl.DisplayNames) return new Intl.DisplayNames([typeof tcLocaleTag === "function" ? tcLocaleTag() : (UI_EN ? "en" : "es")], { type: "region" }).of(r); } catch (e) { }
       return UI_EN ? r : (TC_REGION_ES[r] || r);
     }
     /** Lo más popular disponible en el país (películas o series); vacío → la vista usa las tendencias globales. */

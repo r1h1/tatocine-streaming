@@ -1,32 +1,22 @@
 /**
- * TatoCine · js/data/house-ads.js (11 dic 2026) — ANUNCIOS PROPIOS (apps del creador, no de terceros).
+ * TatoCine · js/data/house-ads.js — APPS DEL CREADOR DE TATOCINE (12 dic 2026, pedido del dueño).
  * ─────────────────────────────────────────────────────────────────────────────────────────────────────
- *  Para ENCENDERLOS: cambia `enabled: false` → `enabled: true`, ejecuta `node tools/stamp.js` y vuelve a empaquetar.
- *  Para VERLOS sin encenderlos (solo en tu navegador): abre el sitio con ?tcads=1 al final de la dirección
- *  (se recuerda en ese navegador; ?tcads=0 lo quita).
- *  Cada anuncio: nombre, texto (es/en), botón (es/en), enlace al producto, icono (icons/ads/…) y color de acento.
- *  Cuando la app tenga su página o su tienda, cambia `url` por ese enlace. Mientras tanto apuntan al Instagram del creador.
- *  `slots`: dónde puede salir cada uno → home (entre filas de la portada), list (al final de búsquedas, secciones y Mi cine),
- *  details (al final de la ficha de una película o serie) y settings (al final de Ajustes). Nunca en el reproductor, el
- *  selector de perfiles, perfiles Niño ni televisores.
+ *  Solo se muestran en la pestaña **Apps**, en el bloque «Del creador de TatoCine» (js/features/house-ads.js). Ya NO hay anuncios en Inicio,
+ *  secciones, ficha, Ajustes ni ventanas: la única ventana que queda es «Sígueme en Instagram» (js/features/follow-ig.js).
+ *  Cada app: nombre, texto (es/en; los demás idiomas salen del diccionario de traducciones a partir del inglés), icono (icons/ads/…),
+ *  y enlace (12 dic 2026: solo TiniTravel, UFOScan y TuTuQui, pedido del dueño).
  */
 var TC_HOUSE_ADS = {
-  enabled: false,
-  label: { es: "Anuncios propios", en: "Own ads" },
+  title: { es: "Del creador de TatoCine", en: "From the creator of TatoCine" },
+  sub: { es: "Otras apps hechas por el mismo creador de TatoCine. No son anuncios de terceros.", en: "Other apps made by the same creator of TatoCine. Not third-party ads." },
+  by: { es: "Por el creador de TatoCine", en: "By the creator of TatoCine" },
+  cta: { es: "Conocer", en: "Learn more" },
   items: [
-    {
-      id: "tinitravel", name: "TiniTravel", icon: "icons/ads/tinitravel.png", accent: "#A8E66A",
-      text: { es: "Planea tu viaje: itinerario, visas, boletos y documentos en un solo lugar. Muy pronto, para todo el mundo.", en: "Plan your trip: itinerary, visas, tickets and documents in one place. Coming soon, worldwide." },
-      cta: { es: "Conocer", en: "Learn more" },
-      url: "https://www.instagram.com/tatodrh",
-      slots: ["home", "list", "details", "settings"]
-    },
-    {
-      id: "ufoscan", name: "UFOScan", icon: "icons/ads/ufoscan.png", accent: "#7CF2C4",
-      text: { es: "Escanea un papel y conviértelo en un PDF impecable, texto, apuntes o tarjetas para estudiar. Todo en tu teléfono. Muy pronto.", en: "Scan a paper and turn it into a clean PDF, text, notes or study cards. All on your phone. Coming soon." },
-      cta: { es: "Conocer", en: "Learn more" },
-      url: "https://www.instagram.com/tatodrh",
-      slots: ["home", "list", "details", "settings"]
-    }
+    { id: "tinitravel", name: "TiniTravel", icon: "icons/ads/tinitravel.png", url: "https://tinitravel.vercel.app",
+      text: { es: "Planea tu viaje: itinerario, visas, boletos y documentos en un solo lugar.", en: "Plan your trip: itinerary, visas, tickets and documents in one place." } },
+    { id: "ufoscan", name: "UFOScan", icon: "icons/ads/ufoscan.png", url: "https://ufoscan.vercel.app",
+      text: { es: "Escanea un papel y conviértelo en PDF, texto o tarjetas para estudiar. Todo en tu dispositivo.", en: "Scan a paper and turn it into a PDF, text or study cards. All on your device." } },
+    { id: "tutuqui", name: "TuTuQui", icon: "icons/ads/tutuqui.png", url: "https://tuqui-frontend.onrender.com/",
+      text: { es: "Decisiones financieras más claras para Guatemala.", en: "Clearer financial decisions for Guatemala." } }
   ]
 };

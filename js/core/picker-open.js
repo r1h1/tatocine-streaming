@@ -25,7 +25,7 @@ if (document.documentElement.classList.contains("tc-picker-boot")) {
       else av.textContent = Array.from(name)[0] ? Array.from(name)[0].toLocaleUpperCase("es") : "U";
       nm.className = "tc-profile-card-name"; nm.textContent = name;
       lb.className = "tc-profile-active-label";
-      lb.textContent = (isActive ? "Actual" : "Seleccionar") + (guest ? " · Sin historial" : "") + (p.kind === "kid" ? " · Niño" : "") + (p.lang === "en" && !guest ? " · ENG" : "") + (p.pin && p.pin.h ? " · PIN" : "");
+      lb.textContent = (isActive ? "Actual" : "Seleccionar") + (guest ? " · Sin historial" : "") + (p.kind === "kid" ? " · Niño" : "") + (p.lang && p.lang !== "es" && !guest ? " · " + (p.lang === "en" ? "ENG" : String(p.lang).toUpperCase()) : "") + (p.pin && p.pin.h ? " · PIN" : "");
       btn.appendChild(av); btn.appendChild(nm); btn.appendChild(lb); card.appendChild(btn); frag.appendChild(card);
     });
     if (frag.childNodes.length) { grid.innerHTML = ""; grid.appendChild(frag); grid.setAttribute("aria-busy", "true"); }

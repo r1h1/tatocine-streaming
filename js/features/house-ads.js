@@ -1,96 +1,42 @@
 /**
- * TatoCine · js/features/house-ads.js (11 dic 2026)
- * Banners de ANUNCIOS PROPIOS (apps del creador: TiniTravel, UFOScan…). Configuración y textos: js/data/house-ads.js.
- *  · APAGADOS por defecto (`enabled: false`): no se crea nada en la página ni se descarga ningún icono.
- *  · Vista previa en un navegador: ?tcads=1 (se recuerda; ?tcads=0 la quita).
- *  · Lugares: portada (después de la fila 3 y de la 11), final de búsquedas/secciones/Mi cine, final de la ficha y final de Ajustes.
- *  · Nunca: reproductor, selector de perfiles, perfiles Niño ni televisores (no hay navegador para abrir el enlace).
- *  · Etiqueta clara «Anuncios propios» / «Own ads»: no son de terceros. Al tocarlos se abre el producto en otra pestaña.
+ * TatoCine · js/features/house-ads.js — «Del creador de TatoCine» en la pestaña Apps (12 dic 2026, pedido del dueño).
+ *  · Las apps del creador (js/data/house-ads.js) salen SOLO en la pestaña Apps, debajo del título, antes de las descargas de TatoCine.
+ *  · Ya no hay anuncios en Inicio, secciones, ficha, Ajustes ni ventana periódica (se quitaron). La única ventana es «Sígueme en Instagram».
+ *  · Misma tarjeta de la app (fondo #1c1c1e, hilo fino, pastilla blanca) con la firma «Por el creador de TatoCine». Toda la tarjeta es el
+ *    enlace directo. En TV no hay navegador para abrir enlaces: la tarjeta se muestra sin enlace.
  * Script clásico (sin módulos). Sin gap en flex ni `inset` (Chromium 68).
  */
-(function houseAds() {
+(function creatorApps() {
+  try { localStorage.removeItem("tatoHouseAdsPreview"); localStorage.removeItem("tatoHouseAdsClockV1"); } catch (e) { }   // restos de la vista previa de anuncios
   var CFG = typeof TC_HOUSE_ADS !== "undefined" ? TC_HOUSE_ADS : null;
-  if (!CFG || !CFG.items || !CFG.items.length) return;
-  var preview = false;
-  try {
-    var q = /[?&]tcads=([01])\b/.exec(location.search);
-    if (q) { if (q[1] === "1") localStorage.setItem("tatoHouseAdsPreview", "1"); else localStorage.removeItem("tatoHouseAdsPreview"); }
-    preview = localStorage.getItem("tatoHouseAdsPreview") === "1";
-  } catch (e) { }
-  if (!CFG.enabled && !preview) return;
-
-  var isTV = document.documentElement.classList.contains("tc-tv") || document.body.classList.contains("tv-mode");
-  if (isTV) return;
-  var kid = function () { try { return typeof isKidProfile === "function" && isKidProfile(); } catch (e) { return false; } };
-  var en = function () { return typeof L === "function" && L("es", "en") === "en"; };
-  var txt = function (o) { return o ? (en() ? o.en || o.es : o.es || o.en) || "" : ""; };
+  if (!CFG || !CFG.items || !CFG.items.length || typeof decorate !== "function") return;
+  var tx = function (o) { return o ? (typeof L === "function" ? L(o.es, o.en) : o.es) : ""; };
   var esc = function (s) { return typeof escapeHTML === "function" ? escapeHTML(String(s)) : String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var okUrl = function (u) { return /^https:\/\/[^\s"'<>]+$/.test(String(u || "")); };
-  var turn = Math.floor(Math.random() * 1000);
+  var isTV = function () { return document.documentElement.classList.contains("tc-tv") || document.body.classList.contains("tv-mode"); };
 
-  function pick(slot) {
-    var list = CFG.items.filter(function (a) { return a && okUrl(a.url) && (!a.slots || a.slots.indexOf(slot) >= 0); });
-    if (!list.length) return null;
-    return list[(turn++) % list.length];
+  // 12 dic 2026: mismo diseño que las filas de descarga de TatoCine (Google TV, Android…): icono, nombre, frase y botón blanco.
+  function card(a) {
+    var btn = isTV() || !okUrl(a.url) ? "" : '<a class="tc-app-dl" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer" data-app="' + esc(a.id) + '">' + esc(tx(CFG.cta)) + "</a>";
+    return '<div class="settings-option tc-app-row tc-creator-row">' +
+      '<span class="tc-app-ic tc-app-ic-img" aria-hidden="true"><img src="' + esc(a.icon) + '" alt="" width="46" height="46" loading="lazy" decoding="async"></span>' +
+      '<div class="tc-app-main"><div class="label">' + esc(a.name) + '</div><div class="sub-label">' + esc(tx(a.text)) + "</div></div>" + btn + "</div>";
   }
-  function bannerHTML(a, slot) {
-    return '<a class="tc-hads-card" href="' + esc(a.url) + '" target="_blank" rel="noopener" data-ad="' + esc(a.id) + '" style="--hads-accent:' + esc(a.accent || "#fff") + '">' +
-      '<img class="tc-hads-icon" src="' + esc(a.icon) + '" alt="" width="56" height="56" loading="lazy" decoding="async">' +
-      '<span class="tc-hads-main"><span class="tc-hads-tag">' + esc(txt(CFG.label) || (en() ? "Own ads" : "Anuncios propios")) + '</span>' +
-      '<span class="tc-hads-name">' + esc(a.name) + '</span><span class="tc-hads-text">' + esc(txt(a.text)) + "</span></span>" +
-      '<span class="tc-hads-cta">' + esc(txt(a.cta) || (en() ? "Learn more" : "Conocer")) + "</span></a>";
-  }
-  function makeSlot(slot) {
-    if (kid()) return null;
-    var a = pick(slot); if (!a) return null;
-    var el = document.createElement("aside");
-    el.className = "tc-hads tc-hads-" + slot;
-    el.setAttribute("aria-label", txt(CFG.label) || "Anuncios propios");
-    el.innerHTML = bannerHTML(a, slot);
-    return el;
-  }
-
-  /* Portada y listas: todo se dibuja dentro de #rows-container; se observa y se agregan los espacios sin tocar esa lógica. */
-  var rows = document.getElementById("rows-container");
-  if (rows && window.MutationObserver) {
-    var busy = false;
-    var place = function () {
-      if (busy) return; busy = true;
+  decorate("renderAppsView", function (orig) {
+    return function () {
+      var r = orig.apply(this, arguments);
       try {
-        var view = typeof currentView !== "undefined" ? currentView : "home";
-        var kids = rows.children, rowEls = [], hasCards = false, i;
-        for (i = 0; i < kids.length; i++) {
-          var c = kids[i];
-          if (c.classList.contains("tc-hads")) continue;
-          if (c.classList.contains("catalog-row") || c.classList.contains("row")) rowEls.push(c);
-          if (!hasCards && c.querySelector && c.querySelector(".card, .movie-card, img")) hasCards = true;
-        }
-        if (view === "home") {
-          [3, 11].forEach(function (n) {
-            var r = rowEls[n - 1];
-            if (r && !(r.nextElementSibling && r.nextElementSibling.classList.contains("tc-hads"))) { var s = makeSlot("home"); if (s) rows.insertBefore(s, r.nextSibling); }
-          });
-        } else if (hasCards && !rows.querySelector(".tc-hads-list")) {
-          var s2 = makeSlot("list"); if (s2) rows.appendChild(s2);
+        var rows = document.getElementById("rows-container"), head = rows && rows.querySelector(".tc-apps-page .fav-head");
+        if (head && !rows.querySelector(".tc-creator-apps")) {
+          var el = document.createElement("section");
+          el.className = "tc-creator-apps";
+          el.setAttribute("aria-label", tx(CFG.title));
+          el.innerHTML = '<h2 class="row-title tc-apps-h">' + esc(tx(CFG.title)) + '</h2><p class="tc-apps-intro">' + esc(tx(CFG.sub)) + "</p>" +
+            '<div class="tc-apps-grid">' + CFG.items.map(card).join("") + "</div>";
+          head.parentNode.insertBefore(el, head.nextSibling);
         }
       } catch (e) { }
-      busy = false;
+      return r;
     };
-    var t = null;
-    new MutationObserver(function () { clearTimeout(t); t = setTimeout(place, 400); }).observe(rows, { childList: true });
-  }
-
-  /* Ficha: al final del cuerpo (después de «Para ti»), un anuncio distinto cada vez que se abre. */
-  var det = document.getElementById("details-modal"), body = document.getElementById("details-body");
-  if (det && body && window.MutationObserver) {
-    new MutationObserver(function () {
-      if (!det.classList.contains("open")) return;
-      var old = body.querySelector(".tc-hads"); if (old) old.parentNode.removeChild(old);
-      var s = makeSlot("details"); if (s) body.appendChild(s);
-    }).observe(det, { attributes: true, attributeFilter: ["class"] });
-  }
-
-  /* Ajustes: al final. */
-  var set = document.querySelector("#settings-modal .modal-body");
-  if (set) { var s3 = makeSlot("settings"); if (s3) set.appendChild(s3); }
+  });
 })();
