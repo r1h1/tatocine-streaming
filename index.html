@@ -20,6 +20,9 @@
     .tc-splash-center { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 16px; }
     .tc-splash-logo { position: relative; width: 80px; height: 80px; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 0 70px rgba(255,255,255,.14), 0 22px 60px rgba(0,0,0,.75); }
     .tc-splash-logo img { display: block; width: 100%; height: 100%; }
+    #tc-splash.tc-splash-wall { background: #000; }
+    #tc-splash.tc-splash-wall .tc-splash-bg { display: none; }
+    #tc-splash.tc-splash-wall::before { background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.35) 0, rgba(0,0,0,.72) 75%), linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.35) 50%, rgba(0,0,0,.75) 100%); }
     .tc-splash-name { color: #fff; -webkit-text-fill-color: #fff; font-size: 22px; font-weight: 800; letter-spacing: -.5px; line-height: 1.2; text-align: center; }
   </style>
   <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover" />
@@ -175,7 +178,8 @@
     </div>
   </noscript>
   <div id="tc-splash" role="status" aria-label="Cargando TatoCine"><div class="tc-splash-bg" id="tc-splash-bg"></div><div class="tc-splash-center"><div class="tc-splash-logo"><img src="icons/palomera2/icon-128.png" width="80" height="80" alt="" decoding="async" fetchpriority="high"></div><div class="tc-splash-name">TatoCine</div></div></div>
-  <script src="js/ui/splash.js?v=07174b4c"></script>
+  <script src="js/data/poster-wall.js?v=ee84ee1f"></script>
+  <script src="js/ui/splash.js?v=507c6126"></script>
   <div class="modal tc-menu" id="mobile-menu">
     <div class="settings-content">
       <div class="modal-header">
@@ -1252,7 +1256,6 @@
   <script defer src="js/core/episode-parts.js?v=50cf4e34"></script>
   <script defer src="js/data/profile-backdrops.js?v=3d962c01"></script>
   <script defer src="js/profiles/profile-backdrop.js?v=146ffcc3"></script>
-  <script defer src="js/data/poster-wall.js?v=ee84ee1f"></script>
   <script defer src="js/profiles/poster-wall.js?v=1b53fccf"></script>
   <script defer src="js/features/analytics.js?v=a6a46042"></script>
   <script defer src="js/core/utils.js?v=9e293ff2"></script>

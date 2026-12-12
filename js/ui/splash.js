@@ -46,7 +46,35 @@
   }
   var el = document.getElementById("tc-splash"); if (!el) return;
   var done = false, timer = null;
-  try {                                                                                    // fondo: si boot.js dejó la imagen COMPLETA guardada, ya se ve desde el primer cuadro; si solo hay la ruta, aparece al cargar
+  // 12 dic 2026 (pedido del dueño): la pantalla de carga usa el MISMO mural de portadas que el selector de perfiles (misma lista,
+  // mismo orden del día, mismo tamaño de miniaturas y mismas URLs: lo que se baja aquí queda en caché y el selector sale al instante).
+  // Solo se pide lo que cabe en pantalla; las miniaturas aparecen con un fundido al cargar.
+  var wallOn = false;
+  try {
+    if (typeof TC_POSTER_WALL !== "undefined" && TC_POSTER_WALL.length) {
+      var de = document.documentElement, light = de.classList.contains("tc-tv");
+      var w = Math.max(window.innerWidth || 0, 320), h = Math.max(window.innerHeight || 0, 480);
+      var tile = w <= 760 ? 92 : light ? 118 : w >= 1700 ? 132 : 118, gap = w <= 760 ? 9 : 12, tileH = Math.round(tile * 1.5);
+      var cols = Math.ceil((w * 1.45) / (tile + gap)) + 1, rows = Math.ceil((h * 1.5) / (tileH + gap)) + 1;
+      if (light) { cols = Math.min(cols, 14); rows = Math.min(rows, 6); }
+      var size = light ? "w154" : tile * (window.devicePixelRatio || 1) > 160 ? "w185" : "w154";
+      var d0 = new Date(), seed = d0.getFullYear() * 1000 + d0.getMonth() * 40 + d0.getDate(), list = TC_POSTER_WALL.slice(), i, j, t;
+      for (i = list.length - 1; i > 0; i--) { seed = (seed * 9301 + 49297) % 233280; j = Math.floor((seed / 233280) * (i + 1)); t = list[i]; list[i] = list[j]; list[j] = t; }
+      var wall = document.createElement("div"); wall.className = "tc-wall"; wall.setAttribute("aria-hidden", "true");
+      var grid = document.createElement("div"); grid.className = "tc-wall-grid";
+      grid.style.cssText = "grid-template-columns:repeat(" + cols + "," + tile + "px);grid-auto-rows:" + tileH + "px;grid-gap:" + gap + "px;width:" + (cols * (tile + gap) - gap) + "px";
+      var onl = function () { this.className = "on"; };
+      for (i = 0; i < cols * rows; i++) {
+        var pth = list[i % list.length]; if (!/^\/[A-Za-z0-9_\-]{1,80}\.jpg$/.test(pth)) continue;
+        var sp = document.createElement("span"); sp.className = "tc-wall-tile";
+        var img = document.createElement("img"); img.alt = ""; img.decoding = "async"; img.width = tile; img.height = tileH; img.onload = onl;
+        img.src = "https://image.tmdb.org/t/p/" + size + pth;
+        sp.appendChild(img); grid.appendChild(sp);
+      }
+      wall.appendChild(grid); el.insertBefore(wall, el.firstChild); el.classList.add("tc-splash-wall"); wallOn = true;
+    }
+  } catch (eW) { }
+  if (!wallOn) try {                                                                                 // fondo: si boot.js dejó la imagen COMPLETA guardada, ya se ve desde el primer cuadro; si solo hay la ruta, aparece al cargar
     var seed = localStorage.getItem("tatoSplashBgV1");
     if (seed && /^\/[A-Za-z0-9_-]+\.jpg$/.test(seed) && !document.documentElement.classList.contains("tc-seed-data")) {
       var bg = document.getElementById("tc-splash-bg"), im = new Image();
