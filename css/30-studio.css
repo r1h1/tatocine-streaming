@@ -1303,3 +1303,17 @@ html:not(.tc-br-old) body:not(.rm):not(.hc) .details-backdrop { -webkit-animatio
 .iaa-src.mc b { background: #ffcc34; color: #000; }
 .iaa-src.tmdb b { background: #01b4e4; color: #fff; }
 .iaa-vtext { min-width: 0; }
+
+/* 12 dic 2026 · Selector de perfiles en celular: con 4 perfiles + Invitado las tarjetas ocupaban toda la pantalla (88 px c/u).
+   Ahora tarjetas de 64 px, avatar de 44 px y los botones de borrar/editar uno al lado del otro. */
+@media (max-width: 600px) {
+  #tc-profile-grid { gap: 8px !important; }
+  #tc-profile-grid .tc-profile-card { min-height: 0 !important; }
+  #tc-profile-grid .tc-profile-select-btn { min-height: 64px !important; height: auto !important; padding: 10px 92px 10px 12px !important; }
+  #tc-profile-grid .tc-profile-card-avatar { width: 44px !important; height: 44px !important; min-width: 44px !important; font-size: 20px !important; border-radius: 12px !important; margin-top: 0 !important; }
+  #tc-profile-grid .tc-profile-select-btn { grid-template-columns: 44px minmax(0, 1fr) !important; -webkit-column-gap: 12px !important; column-gap: 12px !important; }
+  #tc-profile-grid .tc-profile-card-name { font-size: 16px !important; }
+  #tc-profile-grid .tc-profile-active-label { font-size: 12.5px !important; }
+  .tc-pf-side .tc-profile-del-btn { margin-top: -16px !important; right: 52px !important; }
+  .tc-pf-side .tc-profile-edit-btn { margin-top: -16px !important; }
+}

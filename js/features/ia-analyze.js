@@ -301,7 +301,9 @@ function iaaBuild(base, extra, reviews, type, id, critics) {
   // 3) De qué va
   var tones = gids.map(function (g) { return IAA_TONE[g] ? iaaL(IAA_TONE[g]) : ""; }).filter(Boolean).slice(0, 3);
   var themes = [];
-  kws.forEach(function (k) { if (themes.length >= 6) return; var t = UI_EN ? (IAA_KW.hasOwnProperty(k) && IAA_KW[k] === "" ? "" : k) : IAA_KW[k]; if (t && themes.indexOf(t) < 0) themes.push(t); });
+  kws.forEach(function (k) { if (themes.length >= 6) return; var t = UI_EN ? (IAA_KW.hasOwnProperty(k) && IAA_KW[k] === "" ? "" : k) : IAA_KW[k];
+    if (t && UI_EN && typeof UI_LOCALE !== "undefined" && UI_LOCALE !== "en") { var tl = tcLoc(t); t = tl !== t ? tl : ""; }   /* 12 dic 2026: en de/pt/da/tr/ro/pl/zh solo temas traducidos */
+    if (t && themes.indexOf(t) < 0) themes.push(t); });
   if (tones.length || themes.length)
     cards += iaaSection(IAA_IC.tone, L("De qué va", "What it's about"), (tones.length ? iaaP(escapeHTML(L("Combina ", "It mixes ") + iaaList(tones) + ".")) : "") + iaaChips(themes));
 
@@ -316,7 +318,7 @@ function iaaBuild(base, extra, reviews, type, id, critics) {
   var tm = "";
   if (type === "movie" && base.runtime) {
     var end = new Date(Date.now() + base.runtime * 60000), hh = end.getHours(), mm = end.getMinutes();
-    var endTxt = UI_EN ? ((hh % 12) || 12) + ":" + (mm < 10 ? "0" : "") + mm + (hh < 12 ? " am" : " pm") : (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm;
+    var endTxt = UI_EN && (typeof UI_LOCALE === "undefined" || UI_LOCALE === "en") ? ((hh % 12) || 12) + ":" + (mm < 10 ? "0" : "") + mm + (hh < 12 ? " am" : " pm") : (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm;
     var size = base.runtime >= 150 ? L("Es larga: mejor con tiempo y sin prisa.", "It's long: best with time to spare.") : base.runtime <= 95 ? L("Es corta: perfecta para una noche entre semana.", "It's short: perfect for a weeknight.") : L("Duración normal.", "Standard length.");
     tm = iaaP("<strong>" + iaaHours(base.runtime) + "</strong> · " + escapeHTML(size)) + iaaP(escapeHTML(L("Si empieza ahora, termina a las ", "If you start now, it ends at ") + endTxt + "."));
   } else if (type === "tv") {

@@ -398,3 +398,19 @@ body:not(.hero-ready) #hero-content { visibility: hidden; }
 
 /* Bienvenida: fondo opaco (antes dejaba ver la portada «Cargando…» detrás, sobre todo en TV y en la app de Android) */
 #tc-welcome { background: #0a0a0a !important; }
+
+/* 12 dic 2026 · «Elija 3 que ya vio»: el título no queda detrás de la isla dinámica ni los botones bajo la barra de inicio (como las demás ventanas) */
+@media (max-width: 820px) {
+  #tc-onb-overlay .tc-onb-dialog { max-height: 100vh; max-height: 100dvh; padding-bottom: calc(var(--sab) + 18px) !important; }
+  #tc-onb-overlay .tc-onb-dialog > h3 { padding-top: calc(var(--sat) + var(--modal-gap)) !important; }
+}
+
+/* 12 dic 2026 · Cabecera en celular más grande (se veía pequeña en el iPhone): botones de 44 px (tamaño táctil de Apple) y nombre más grande */
+@media (max-width: 600px) and (pointer: coarse) {
+  .hamburger-btn, .tc-fs-btn.tc-install-btn, .tc-fs-btn.tc-settings-btn, .tc-profile-trigger { width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; }
+  .tc-fs-btn.tc-install-btn svg, .tc-fs-btn.tc-settings-btn svg { width: 22px; height: 22px; }
+  .hamburger-btn svg { width: 24px; height: 24px; }
+  .tc-profile-trigger { font-size: 16px !important; }
+  .nav-brand { font-size: 22px !important; }
+  .nav-brand-icon { width: 32px !important; height: 32px !important; }
+}

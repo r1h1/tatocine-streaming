@@ -4,7 +4,7 @@
  *  Solo se muestran en la pestaña **Apps**, en el bloque «Del creador de TatoCine» (js/features/house-ads.js). Ya NO hay anuncios en Inicio,
  *  secciones, ficha, Ajustes ni ventanas: la única ventana que queda es «Sígueme en Instagram» (js/features/follow-ig.js).
  *  Cada app: nombre, texto (es/en; los demás idiomas salen del diccionario de traducciones a partir del inglés), icono (icons/ads/…),
- *  y enlace (12 dic 2026: solo TiniTravel, UFOScan y TuTuQui, pedido del dueño).
+ *  y enlace (12 dic 2026: solo TiniTravel, UtzScan (antes UFOScan) y TuTuQui, pedido del dueño).
  */
 var TC_HOUSE_ADS = {
   title: { es: "Del creador de TatoCine", en: "From the creator of TatoCine" },
@@ -14,7 +14,7 @@ var TC_HOUSE_ADS = {
   items: [
     { id: "tinitravel", name: "TiniTravel", icon: "icons/ads/tinitravel.png", url: "https://tinitravel.vercel.app",
       text: { es: "Planea tu viaje: itinerario, visas, boletos y documentos en un solo lugar.", en: "Plan your trip: itinerary, visas, tickets and documents in one place." } },
-    { id: "ufoscan", name: "UFOScan", icon: "icons/ads/ufoscan.png", url: "https://ufoscan.vercel.app",
+    { id: "ufoscan", name: "UtzScan", icon: "icons/ads/ufoscan.png", url: "https://ufoscan.vercel.app",
       text: { es: "Escanea un papel y conviértelo en PDF, texto o tarjetas para estudiar. Todo en tu dispositivo.", en: "Scan a paper and turn it into a PDF, text or study cards. All on your device." } },
     { id: "tutuqui", name: "TuTuQui", icon: "icons/ads/tutuqui.png", url: "https://tuqui-frontend.onrender.com/",
       text: { es: "Decisiones financieras más claras para Guatemala.", en: "Clearer financial decisions for Guatemala." } }

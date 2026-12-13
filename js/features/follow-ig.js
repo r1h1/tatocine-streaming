@@ -2,16 +2,17 @@
  * TatoCine · js/features/follow-ig.js (11 dic 2026)
  * Instagram del creador (@tatodrh): novedades, avisos de errores y sugerencias.
  *  · Siempre visible (sin molestar): bienvenida, selector de perfiles (abajo, junto a «TatoCine»), Ajustes y Legal → Créditos.
- *  · Aviso «Sígueme en Instagram» con el mismo diseño de las confirmaciones de la app, con reglas para que NO sea spam:
+ *  · Aviso «Sígueme en Instagram» con el MISMO diseño que las demás ventanas de la app (la de «¡Actualización disponible!»: misma tarjeta,
+ *    icono en círculo, título y botones; 12 dic 2026), con reglas para que NO sea spam:
  *      - nunca en la primera sesión (la persona nueva ya ve bienvenida, perfiles y aviso legal), ni en perfiles Niño;
  *      - a partir de la 2.ª sesión, unos segundos después de que la portada esté libre (sin ventanas, reproductor ni selector abiertos);
- *      - después, como mucho una vez cada 30 días; «Ya lo sigo» o «No volver a mostrar» lo apagan para siempre en este dispositivo.
+ *      - después, como mucho UNA vez al día (12 dic 2026, pedido del dueño; antes cada 30 días); «Ya lo sigo» o «No volver a mostrar» lo apagan para siempre en este dispositivo.
  *  · En televisores no hay navegador cómodo: en lugar del botón se muestra un código QR para abrir el perfil con el celular.
  * Script clásico (sin módulos).
  */
 var TC_IG_HANDLE = "tatodrh", TC_IG_URL = "https://www.instagram.com/tatodrh";
 var TC_IG_KEY = "tatoIgFollowV1";          // { n: sesiones, last: fecha del último aviso, off: 1 si no se vuelve a mostrar }
-var TC_IG_EVERY_DAYS = 30;
+var TC_IG_EVERY_DAYS = 1;
 
 if (typeof i18nAdd === "function") i18nAdd({
   "Sígueme en Instagram": "Follow me on Instagram",
@@ -61,10 +62,10 @@ function tcIgShow() {
     o.className = "tc-profile-create-overlay tc-ig-overlay"; o.id = "tc-ig-overlay";
     o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
     o.setAttribute("aria-labelledby", "tc-ig-title"); o.setAttribute("aria-describedby", "tc-ig-text"); o.setAttribute("aria-hidden", "true");
-    o.innerHTML = '<section class="tc-profile-create-dialog tc-delprof-dialog tc-ig-dialog">' +
-      '<span class="tc-delprof-ic tc-ig-badge" aria-hidden="true">' + tcIgIcon(28) + "</span>" +
+    o.innerHTML = '<section class="tc-profile-create-dialog tc-update tc-ig-dialog">' +
+      '<span class="tc-update-ico" aria-hidden="true">' + tcIgIcon(28) + "</span>" +
       '<h3 id="tc-ig-title">' + L("Sígueme en Instagram", "Follow me on Instagram") + "</h3>" +
-      '<p class="tc-profile-create-subtitle" id="tc-ig-text">' + escapeHTML(L("Para no perderte las novedades y contarme errores o sugerencias, sígueme en Instagram @tatodrh.", "To keep up with what's new and to tell me about bugs or ideas, follow me on Instagram @tatodrh.")) + "</p>" +
+      '<p class="tc-ig-text" id="tc-ig-text">' + escapeHTML(L("Para no perderte las novedades y contarme errores o sugerencias, sígueme en Instagram @tatodrh.", "To keep up with what's new and to tell me about bugs or ideas, follow me on Instagram @tatodrh.")) + "</p>" +
       (tv ? '<div class="tc-ig-qr" id="tc-ig-qr"></div><p class="tc-ig-qr-note">' + L("Escanea el código con tu celular para abrir @tatodrh.", "Scan the code with your phone to open @tatodrh.") + "</p>" : "") +
       '<div class="tc-profile-create-actions">' +
       '<button class="tc-profile-cancel-btn" type="button" data-ig="later">' + L("Ahora no", "Not now") + "</button>" +

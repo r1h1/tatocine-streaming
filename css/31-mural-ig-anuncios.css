@@ -76,14 +76,8 @@ a.tc-ig-line:focus { outline: none; text-decoration: underline; }
 /* botón «@tatodrh» en Ajustes y Legal */
 .tc-ig-btn { display: -webkit-inline-box; display: -webkit-inline-flex; display: inline-flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; white-space: nowrap; text-decoration: none; }
 .tc-ig-btn .tc-ig-ic { margin-right: 7px; }
-/* aviso «Sígueme en Instagram» (mismo diseño de las confirmaciones) */
-.tc-ig-dialog { text-align: center; }
-.tc-ig-dialog h3, .tc-ig-dialog .tc-profile-create-subtitle { text-align: center !important; margin-left: auto !important; margin-right: auto !important; }
-.tc-ig-dialog .tc-ig-badge { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
-  width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 19px; }
-.tc-ig-dialog .tc-ig-badge { color: #fff !important; background: -webkit-linear-gradient(225deg, #7a2ff7 0%, #d62976 45%, #fa7e1e 80%, #feda75 100%) !important;
-  background: linear-gradient(225deg, #7a2ff7 0%, #d62976 45%, #fa7e1e 80%, #feda75 100%) !important; box-shadow: 0 10px 30px rgba(214,41,118,.35) !important; }
-.tc-ig-dialog .tc-ig-go { background: #fff !important; color: #000 !important; }
+/* aviso «Sígueme en Instagram»: usa las clases de la ventana de actualización (.tc-update, .tc-update-ico en css/20-modales.css). Aquí solo el texto. */
+.tc-ig-dialog .tc-ig-text { margin: 4px 0 18px; text-align: center; color: rgba(255,255,255,.88); font-size: calc(14.5px * var(--ts, 1) - var(--fd, 0px)); line-height: 1.5; }
 .tc-ig-never { display: block; margin: 14px auto 0; padding: 6px 10px; border: 0; background: none; color: rgba(235,235,245,.55); font: inherit;
   font-size: calc(13px * var(--ts, 1) - var(--fd, 0px)); cursor: pointer; border-radius: 8px; }
 .tc-ig-never:focus { outline: none; color: #fff; background: rgba(255,255,255,.1); }
@@ -167,3 +161,7 @@ html.tc-tv .tc-profile-overlay .tc-wall::after, body.tv-mode .tc-profile-overlay
 @media (min-width: 761px) {
   .tc-profile-overlay.tc-has-wall .tc-pf-side .tc-profile-heading h2, .tc-profile-overlay.tc-has-wall .tc-pf-brand .tc-profile-brand { font-size: calc(clamp(30px, 2.7vw, 46px) * var(--ts, 1) - var(--fd, 0px)) !important; }
 }
+/* «Sígueme en Instagram»: botones a lo ancho, uno debajo del otro (como «Actualizar ahora»): primero «Seguir», debajo «Ahora no» */
+.tc-ig-dialog .tc-profile-create-actions { display: -webkit-box !important; display: -webkit-flex !important; display: flex !important; -webkit-box-orient: vertical !important; -webkit-box-direction: reverse !important; -webkit-flex-direction: column-reverse !important; flex-direction: column-reverse !important; }
+.tc-ig-dialog .tc-profile-create-actions > button { width: 100% !important; -webkit-flex: none !important; flex: none !important; margin: 0 !important; white-space: nowrap; }
+.tc-ig-dialog .tc-profile-create-actions > .tc-profile-cancel-btn { margin-top: 0 !important; }

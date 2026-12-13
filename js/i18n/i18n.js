@@ -212,15 +212,47 @@
       } catch (e) { }
       return null;
     })();
-    var TC_LOC_LC = null;
-    if (TC_LOC) { TC_LOC_LC = {}; Object.keys(TC_LOC).forEach(function (k) { TC_LOC_LC[k.toLowerCase()] = TC_LOC[k]; }); }
+    var TC_LOC_LC = null, TC_LOC_TPL = [];
+    if (TC_LOC) {
+      TC_LOC_LC = {};
+      Object.keys(TC_LOC).forEach(function (k) {
+        TC_LOC_LC[k.toLowerCase()] = TC_LOC[k];
+        // 12 dic 2026: claves con huecos ($1, $2…) = plantillas para frases armadas por partes («Break in 5 minutes», «Showing Home»).
+        if (/\$\d/.test(k) && /[A-Za-z]/.test(k.replace(/\$\d/g, ""))) {
+          var src = "^" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\\$(\d)/g, "(.+?)") + "$";
+          var lit = k.replace(/\$\d/g, "").replace(/[^A-Za-z]/g, "").length;
+          if (lit < 7) src = src.replace(/\(\.\+\?\)/g, "([\\d.,]+)");          // plantilla corta («$1 titles»): el hueco solo puede ser un número
+          try { TC_LOC_TPL.push([new RegExp(src), k.match(/\$\d/g), TC_LOC[k]]); } catch (e) { }
+        }
+      });
+      TC_LOC_TPL.sort(function (a, b) { return b[0].source.length - a[0].source.length; });   // las más específicas primero
+    }
+    /** Plantilla: «Break in 5 minutes» → «Break in $1 minutes» → «Przerwa za 5 minut». Lo que va en el hueco también se traduce si es texto. */
+    function tcLocTpl(core, depth) {
+      for (var i = 0; i < TC_LOC_TPL.length; i++) {
+        var t = TC_LOC_TPL[i], m = t[0].exec(core); if (!m) continue;
+        var out = t[2];
+        for (var j = 0; j < t[1].length; j++) {
+          var part = m[j + 1], tr = /[A-Za-z]/.test(part) && depth < 2 ? tcLocCore(part, depth + 1) : undefined;
+          out = out.split(t[1][j]).join(tr === undefined ? part : tr);
+        }
+        return out;
+      }
+      return undefined;
+    }
+    function tcLocCore(core, depth) {
+      var out = TC_LOC[core];
+      if (out === undefined) { var lc = TC_LOC_LC[core.toLowerCase()]; if (lc !== undefined) out = core === core.toUpperCase() && core !== core.toLowerCase() ? lc.toUpperCase() : lc; }
+      if (out === undefined) out = tcLocTpl(core, depth || 0);
+      return out;
+    }
     /** Inglés → idioma del perfil (respeta espacios al inicio y al final: «Trending in » + país). */
     function tcLoc(en) {
       if (!TC_LOC || en == null) return en;
       var str = String(en), m = /^(\s*)([\s\S]*?)(\s*)$/.exec(str), core = m[2].replace(/\s+/g, " ");
       if (!core) return str;
-      var out = TC_LOC[core];
-      if (out === undefined) { var lc = TC_LOC_LC[core.toLowerCase()]; if (lc !== undefined) out = core === core.toUpperCase() && core !== core.toLowerCase() ? lc.toUpperCase() : lc; }
+      var out = tcLocCore(core, 0);
+      if (out === undefined && window.__tcLocMiss && /[A-Za-z]{2}/.test(core)) window.__tcLocMiss[core] = 1;   // solo pruebas de traducción
       return out === undefined ? str : m[1] + out + m[3];
     }
     function L(es, en) { return UI_EN ? tcLoc(en) : es; }
@@ -241,7 +273,7 @@
       var core = m[2].replace(/\s+/g, " ");
       if (core.length < 2) return raw;
       var out = I18N_EXACT[core];
-      if (out === undefined && TC_LOC && TC_LOC[core] !== undefined) return m[1] + TC_LOC[core] + m[3];   // texto que ya venía en inglés
+      if (out === undefined && TC_LOC) { var en0 = tcLocCore(core, 0); if (en0 !== undefined) return m[1] + en0 + m[3]; }   // texto que ya venía en inglés
       if (out === undefined) {
         var lc = I18N_LC[core.toLowerCase()];
         if (lc !== undefined) out = (core === core.toUpperCase() && core !== core.toLowerCase()) ? lc.toUpperCase() : lc;

@@ -48,9 +48,9 @@ function setProfileFormAvatar(id) {
 }
 function renderAvatarGrid() {
   var grid = document.getElementById("pf-avatar-grid"); if (!grid || grid.childNodes.length) return;
-  var en = (document.documentElement.lang || "es").slice(0, 2) === "en";
+  var nm = function (a) { return typeof L === "function" ? L(a.es, a.en) : a.es; };   // 12 dic 2026: en los 9 idiomas
   grid.innerHTML = TC_AVATARS.map(function (a) {
-    return '<button type="button" class="pf-av" role="radio" aria-checked="false" data-av="' + a.id + '" aria-label="' + (en ? a.en : a.es) + '" title="' + (en ? a.en : a.es) + '">' + avatarSvg(a.id, 34) + "</button>";
+    return '<button type="button" class="pf-av" role="radio" aria-checked="false" data-av="' + a.id + '" aria-label="' + nm(a) + '" title="' + nm(a) + '">' + avatarSvg(a.id, 34) + "</button>";
   }).join("");
   grid.onclick = function (e) {
     var b = e.target && e.target.closest ? e.target.closest(".pf-av") : null; if (!b) return;

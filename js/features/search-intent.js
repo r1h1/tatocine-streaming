@@ -198,7 +198,7 @@ if (typeof decorate === "function" && typeof document !== "undefined") {
         pages.forEach(function (d) { (d && d.results || []).forEach(function (r) { if (!seen[r.id] && (r.backdrop_path || r.poster_path)) { seen[r.id] = 1; list.push(map(r)); } }); });
         list = list.filter(function (m) { return !m.isUpcoming; });
         var kind = it.anime ? L("Anime", "Anime") : (it.type === "tv" ? L("Series", "Series") : L("Películas", "Movies"));
-        var g = it.label[UI_LANG === "en" ? 1 : 0];
+        var g = UI_LANG === "en" ? (typeof tcLoc === "function" ? tcLoc(it.label[1]) : it.label[1]) : it.label[0];
         var title = (it.best ? L("Las mejores · ", "Best · ") : it.recent ? L("Lo más nuevo · ", "Newest · ") : "") + kind + (it.isSubject ? L(" de ", ": ") + g.toLowerCase() : it.genre ? (it.anime ? " · " + g : L(" de ", ": ") + g.toLowerCase()) : "") + (it.year ? " · " + it.year : "");
         var show = function (items, titles) {
           if (myId !== searchRequestId) return;
@@ -256,7 +256,7 @@ if (typeof decorate === "function" && typeof document !== "undefined") {
       if (!it || !panel) return original.apply(this, arguments);
       suggestRun++;                                                                 // anula una petición de sugerencias en curso
       var kind = it.anime ? L("Anime", "Anime") : (it.type === "tv" ? L("Series", "Series") : L("Películas", "Movies"));
-      var g = it.label[UI_LANG === "en" ? 1 : 0];
+      var g = UI_LANG === "en" ? (typeof tcLoc === "function" ? tcLoc(it.label[1]) : it.label[1]) : it.label[0];
       var text = (it.best ? L("Las mejores ", "Best ") + kind.toLowerCase() : kind) + (it.genre && !it.anime ? L(" de ", ": ") + g.toLowerCase() : (it.anime && it.genre ? " · " + g : "")) + (it.year ? " · " + it.year : "");
       panel.innerHTML = '<button type="button" class="suggest-item" data-intent="1"><span class="suggest-thumb"></span><span class="suggest-text"><span class="suggest-title">' +
         escapeHTML(L("Buscar: ", "Search: ") + text) + '</span><span class="suggest-sub">' + escapeHTML(L("Las mejores del género", "Top titles of the genre")) + "</span></span></button>";

@@ -67,7 +67,7 @@ function openDetails(id, type) {
         var runtime = data.runtime
           ? data.runtime + " min"
           : data.number_of_seasons
-            ? data.number_of_seasons + " temporadas"
+            ? data.number_of_seasons + L(" temporadas", " seasons")
             : "";
         var status = data.status || "";
         var statusText = getStatusText(status);

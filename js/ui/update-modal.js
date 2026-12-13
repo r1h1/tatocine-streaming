@@ -10,14 +10,14 @@
 var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "TatoCine ahora en 9 idiomas, con el de tu dispositivo de forma automática.",
-    "«Para estas fechas»: películas de temporada según tu país, y tema navideño.",
-    "Sin anuncios: las apps del creador viven solo en la pestaña Apps."
+    "Traducción completa en los 9 idiomas, también el análisis con IA.",
+    "En el celular: perfiles más compactos y cabecera más grande.",
+    "Pasa tu historial con QR de la dirección vieja a la nueva."
   ],
   en: [
-    "TatoCine now in 9 languages, using your device language automatically.",
-    "«For the season»: seasonal movies for your country, plus a Christmas theme.",
-    "No ads: the creator's apps now live only in the Apps tab."
+    "Full translation in all 9 languages, AI analysis included.",
+    "On phones: more compact profiles and a bigger header.",
+    "Move your history by QR from the old address to the new one."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;
@@ -29,7 +29,7 @@ function tcShowUpdate(apply) {
   var list = document.getElementById("tc-update-list");
   function paint(notes) {
     list.textContent = "";
-    notes.slice(0, 3).forEach(function (t) { var li = document.createElement("li"); li.textContent = t; list.appendChild(li); });
+    notes.slice(0, 3).forEach(function (t) { var li = document.createElement("li"); li.textContent = typeof tcLoc === "function" ? tcLoc(t) : t; list.appendChild(li); });
     var more = document.createElement("li"); more.className = "tc-update-more"; more.textContent = L("Y más… ¡Actualiza!", "And more… Update now!"); list.appendChild(more);
   }
   paint(typeof UI_EN !== "undefined" && UI_EN ? TC_RELEASE_NOTES.en : TC_RELEASE_NOTES.es);

@@ -107,7 +107,10 @@ async function qrBuildLink(origin, parts) {
   return { link: link, counts: counts, fits: link.length <= QR_MAX_URL, expiresAt: expires * 60000 };
 }
 
-/** Saca el código TC1.… de lo leído en un QR. Solo acepta el mismo sitio. */
+/** 12 dic 2026 · Migración de servidor: un QR hecho en la dirección vieja (o en la nueva) se acepta en cualquiera de las dos.
+ *  Solo estas direcciones oficiales de TatoCine; el contenido igual se valida entero (qrValidate). */
+var QR_TRUSTED_ORIGINS = ["https://tatocine.vercel.app", "https://tatocine.de-rivasherrera.workers.dev"];
+/** Saca el código TC1.… de lo leído en un QR. Acepta el mismo sitio y las direcciones oficiales de TatoCine. */
 function qrExtractPayload(text, origin) {
   var t = String(text == null ? "" : text).trim();
   if (!t) return { ok: false, error: "empty" };
@@ -117,7 +120,7 @@ function qrExtractPayload(text, origin) {
   try { url = new URL(t); } catch (e) { return { ok: false, error: "not_tatocine" }; }
   if (url.protocol !== "https:" && url.protocol !== "http:") return { ok: false, error: "not_tatocine" };
   if (url.username || url.password) return { ok: false, error: "unsafe_link" };
-  if (url.origin !== origin) return { ok: false, error: "other_site" };
+  if (url.origin !== origin && QR_TRUSTED_ORIGINS.indexOf(url.origin) < 0) return { ok: false, error: "other_site" };
   var m = /^#tcimport=(TC1\.[A-Za-z0-9_-]+)$/.exec(url.hash);
   return m ? { ok: true, payload: m[1] } : { ok: false, error: "not_tatocine" };
 }
