@@ -23,6 +23,8 @@ function htWhyNot() {
   var forced = htMode === "on" && (htExplicitOn || (typeof IS_TV !== "undefined" && IS_TV && (typeof LITE_PREF === "undefined" || LITE_PREF !== "on")));
   htWhyNotify = false;
   if (htMode === "off") return L("Desactivado en Ajustes.", "Off in Settings.");
+  // 13 dic 2026 (pedido del dueño): en la TV nunca hay tráiler detrás de la portada; un vídeo de YouTube ahí satura los televisores
+  if (typeof IS_TV !== "undefined" && IS_TV) return L("En la TV está apagado para que vaya fluida.", "Off on TV so it runs smoothly.");
   if (document.body.classList.contains("legal-pending")) return "legal-pending";                    // sin aceptar el aviso legal no se reproduce nada (ni el tráiler de la portada)
   try { if (navigator.connection && navigator.connection.saveData) return L("Ahorro de datos activado en el dispositivo.", "Data saver is on."); } catch (e) { }
   var picker = document.getElementById("tc-profile-overlay");

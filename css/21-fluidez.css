@@ -97,3 +97,9 @@ html.tc-app, html.tc-app body { touch-action: pan-x pan-y; }
 /* Atribución de TMDB en Legal (logotipo oficial + aviso), siempre visible */
 .legal-tmdb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0 0; padding: 8px 24px 28px; font-size: .85em; opacity: .9; }   /* mismo margen lateral que .legal-third: el cuerpo de Legal no tiene relleno */
 .legal-tmdb img { height: 21px; width: auto; flex: 0 0 auto; }
+
+/* 13 dic 2026 (pedido del dueño: «que no se sature la pobre TV»): en la TV nada de efectos que gasten la GPU.
+   Sin desenfoques ni filtros (los fondos borrosos quedan como imagen normal oscurecida), sin sombras grandes y sin capas
+   reservadas (will-change). El foco del mando sigue siendo el contorno blanco de arriba. */
+body.tv-mode *, body.tv-mode *::before, body.tv-mode *::after { filter: none !important; -webkit-filter: none !important; will-change: auto !important; }
+body.tv-mode *:not(:focus), body.tv-mode *::before, body.tv-mode *::after { box-shadow: none !important; }

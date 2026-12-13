@@ -11,12 +11,12 @@ var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
     "Traducción completa en los 9 idiomas, también el análisis con IA.",
-    "En el celular: perfiles más compactos y cabecera más grande.",
+    "En la TV va más fluida: sin tráiler de fondo ni efectos pesados.",
     "Pasa tu historial con QR de la dirección vieja a la nueva."
   ],
   en: [
     "Full translation in all 9 languages, AI analysis included.",
-    "On phones: more compact profiles and a bigger header.",
+    "Smoother on TV: no background trailer or heavy effects.",
     "Move your history by QR from the old address to the new one."
   ]
 };

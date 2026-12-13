@@ -1317,3 +1317,18 @@ html:not(.tc-br-old) body:not(.rm):not(.hc) .details-backdrop { -webkit-animatio
   .tc-pf-side .tc-profile-del-btn { margin-top: -16px !important; right: 52px !important; }
   .tc-pf-side .tc-profile-edit-btn { margin-top: -16px !important; }
 }
+
+/* 13 dic 2026 (pedido del dueño): en la TV los perfiles se veían muy grandes; columna y tarjetas más compactas */
+html.tc-tv .tc-pf-side .tc-profile-heading { margin-bottom: 14px !important; }
+html.tc-tv .tc-pf-side .tc-profile-heading h2 { font-size: 22px !important; }
+html.tc-tv .tc-pf-side .tc-profile-select-btn, html.tc-tv .tc-pf-side .tc-profile-add-card { grid-template-columns: 40px 1fr !important; gap: 0 12px !important; grid-column-gap: 12px !important; padding: 7px 10px !important; min-height: 0 !important; }
+html.tc-tv .tc-pf-side .tc-profile-card-editable .tc-profile-select-btn { padding-right: 76px !important; }
+html.tc-tv .tc-pf-side .tc-profile-card-avatar { width: 40px !important; height: 40px !important; border-radius: 10px !important; font-size: 17px !important; }
+html.tc-tv .tc-pf-side .tc-profile-card-name { font-size: 14px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.tc-tv .tc-pf-side .tc-profile-active-label { font-size: 11px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.tc-tv .tc-pf-side .tc-profile-card { margin-bottom: 6px !important; }
+html.tc-tv .tc-pf-side .tc-profile-edit-btn, html.tc-tv .tc-pf-side .tc-profile-del-btn { width: 26px !important; height: 26px !important; margin-top: -13px !important; }
+html.tc-tv .tc-pf-side .tc-profile-edit-btn { right: 10px !important; }
+html.tc-tv .tc-pf-side .tc-profile-del-btn { right: 42px !important; }   /* lado a lado (antes uno encima del otro) */
+html.tc-tv .tc-pf-side .tc-profile-skel { grid-template-columns: 40px 1fr; padding: 7px 10px !important; }
+html.tc-tv .tc-pf-side .tc-profile-skel span { width: 40px; height: 40px; }

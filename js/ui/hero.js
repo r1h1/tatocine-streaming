@@ -468,7 +468,8 @@
     }
     // Rotación de la portada: UN temporizador por título (no un intervalo global), así cada título dura lo mismo aunque
     // se salte con los puntos, se vuelva de otra pestaña o se espere al selector de perfiles: 12 s (sin tráiler) o 1,8 + 20 + 6 s (con tráiler).
-    var HERO_DWELL = 12000, HERO_LAST_DWELL = 25000, heroShownAt = 0, heroCarouselOn = false;   // 12 s por título (pedido del dueño, 2 dic 2026)
+    // 13 dic 2026: en la TV cambia cada 30 s (cada cambio descarga y decodifica una imagen grande)
+    var HERO_DWELL = (typeof IS_TV !== "undefined" && IS_TV) ? 30000 : 12000, HERO_LAST_DWELL = (typeof IS_TV !== "undefined" && IS_TV) ? 45000 : 25000, heroShownAt = 0, heroCarouselOn = false;   // 12 s por título (pedido del dueño, 2 dic 2026)
     function heroBlocked() {
       var picker = document.getElementById("tc-profile-overlay");
       return document.hidden || isSearching || heroSectionIsEmpty() || (picker && picker.classList.contains("open")) || document.body.style.overflow === "hidden" ||
