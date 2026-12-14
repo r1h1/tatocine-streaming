@@ -240,3 +240,26 @@
     padding-top: calc(110px + env(safe-area-inset-top));
   }
 }
+
+/* ---------- 14 dic 2026 · Jerarquía de acciones en la ficha (solo web) ----------
+ * «Ver» es la única acción primaria (blanca). Las secundarias (Analizar con IA, Compartir,
+ * Favoritos…) se atenúan un punto para que no compitan con ella, SIN cambiar tamaños ni
+ * posición (la ficha sigue cabiendo en pantalla; no se toca ningún botón ni su acción).
+ * Acotado a html:not(.tc-tv): en la TV el foco del mando manda y no se atenúa nada. */
+html:not(.tc-tv) .details-actions .hero-btn.secondary {
+  color: rgba(255, 255, 255, .86);
+}
+
+html:not(.tc-tv) .details-actions .hero-btn.secondary svg {
+  opacity: .78;
+}
+
+html:not(.tc-tv) .details-actions .hero-btn.secondary:hover,
+html:not(.tc-tv) .details-actions .hero-btn.secondary:focus-visible {
+  color: #fff;
+}
+
+html:not(.tc-tv) .details-actions .hero-btn.secondary:hover svg,
+html:not(.tc-tv) .details-actions .hero-btn.secondary:focus-visible svg {
+  opacity: 1;
+}

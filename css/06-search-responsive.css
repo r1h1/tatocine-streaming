@@ -78,6 +78,27 @@
         z-index: 1500;
       }
 
+      /* 14 dic 2026 · la barra fija flotaba sobre la primera fila y se veían los
+       * pósters (y sus badges) por detrás del vidrio y en los costados. Fondo sólido
+       * a lo ancho (scrim) detrás de la cápsula: cubre el hueco bajo el encabezado y
+       * los lados, con un desvanecido corto abajo para que no quede un corte duro.
+       * Llega justo a los bordes del viewport (-20px = los márgenes de la barra): sin
+       * desbordes. No cambia la posición ni el JS. */
+      .hero-content .search-wrap::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        top: -14px;
+        left: -20px;
+        right: -20px;
+        bottom: -14px;
+        pointer-events: none;
+        background: linear-gradient(to bottom,
+            #000 0%,
+            #000 62%,
+            rgba(0, 0, 0, 0) 100%);
+      }
+
       .hero-content .search-input-large {
         padding: 12px 18px 12px 44px;
         font-size: calc(14px * var(--ts, 1) - var(--fd, 0px));

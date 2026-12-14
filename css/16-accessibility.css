@@ -38,3 +38,29 @@
     align-self: flex-end;
   }
 }
+
+/* ── Foco visible por teclado, consistente (14 dic 2026) ──────────────────────
+ * Un único anillo blanco para toda la navegación con teclado en la WEB. Se usa
+ * :focus-visible (solo aparece con teclado, no al tocar/clicar). Acotado a
+ * html:not(.tc-tv): la TV conserva su propio :focus (contorno del mando) definido
+ * en css/21-fluidez.css y css/28-premium.css, que NO se toca. Los navegadores sin
+ * :focus-visible siguen con el respaldo html.no-focus-visible :focus (21-fluidez). */
+html:not(.tc-tv) .card:focus-visible,
+html:not(.tc-tv) .similar-card:focus-visible,
+html:not(.tc-tv) .cast-item:focus-visible,
+html:not(.tc-tv) .brand-tile:focus-visible,
+html:not(.tc-tv) .nav-item:focus-visible,
+html:not(.tc-tv) .hero-btn:focus-visible,
+html:not(.tc-tv) .genre-chip:focus-visible,
+html:not(.tc-tv) .wiz-chip:focus-visible,
+html:not(.tc-tv) .fav-seg-btn:focus-visible,
+html:not(.tc-tv) .danger-btn:focus-visible,
+html:not(.tc-tv) .ua-btn:focus-visible,
+html:not(.tc-tv) .tc-app-dl:focus-visible,
+html:not(.tc-tv) .settings-option:focus-visible,
+html:not(.tc-tv) .hamburger-btn:focus-visible,
+html:not(.tc-tv) .modal-close:focus-visible,
+html:not(.tc-tv) .details-close:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, .9);
+  outline-offset: 2px;
+}

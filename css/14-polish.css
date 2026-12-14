@@ -245,3 +245,20 @@
         height: 34px;
       }
     }
+
+/* ---------- 14 dic 2026 · Microinteracción de «press» unificada (solo web) ----------
+ * Respuesta táctil al pulsar coherente en toda la app: un hundido mínimo con transform/opacity
+ * (lo pinta la GPU). NO reintroduce el zoom al pasar el ratón (el dueño lo quitó a propósito en
+ * css/21-fluidez.css); solo actúa al pulsar. Acotado a html:not(.tc-tv). Con «Reducir movimiento»
+ * (body.rm) o en modo ligero (body.lite) no se aplica. */
+html:not(.tc-tv) body:not(.rm):not(.lite) .hero-btn:active,
+html:not(.tc-tv) body:not(.rm):not(.lite) .danger-btn:active,
+html:not(.tc-tv) body:not(.rm):not(.lite) .genre-chip:active,
+html:not(.tc-tv) body:not(.rm):not(.lite) .tc-app-dl:active {
+  transform: scale(.97);
+}
+
+html:not(.tc-tv) body:not(.rm):not(.lite) .row-scroll .card:active,
+html:not(.tc-tv) body:not(.rm):not(.lite) .grid-container .card:active {
+  opacity: .9;
+}

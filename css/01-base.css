@@ -10,6 +10,35 @@
       --font:
         system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
         "Helvetica Neue", Arial, sans-serif;
+
+      /* ── Capa de tokens de diseño (14 dic 2026) ───────────────────────────────
+       * Extracción pura de los valores que la app YA usa (radios, espacios, elevación,
+       * duraciones). NO cambia nada visual: sirve de base para unificar a futuro,
+       * archivo por archivo, sin tocar nada hoy. No se migra ningún valor en esta tanda. */
+      --tc-radius-card: 14px;      /* tarjetas (css/29-apple.css .card) */
+      --tc-radius-pill: 20px;      /* pastillas y chips */
+      --tc-radius-btn: 50px;       /* botones de acción (hero-btn) */
+      --tc-radius-round: 999px;    /* totalmente redondo (buscador, badges) */
+      --tc-radius-modal: 22px;     /* hojas/ventanas (css/29-apple.css .modal-content) */
+
+      --tc-space-1: 6px;
+      --tc-space-2: 8px;
+      --tc-space-3: 12px;
+      --tc-space-4: 16px;
+      --tc-space-5: 24px;
+      --tc-space-6: 30px;
+
+      --tc-elev-1: 0 6px 18px rgba(0, 0, 0, .32);   /* tarjetas */
+      --tc-elev-2: 0 10px 30px rgba(0, 0, 0, .6);   /* barra fija / popovers */
+      --tc-elev-3: 0 30px 90px rgba(0, 0, 0, .6);   /* ventanas grandes */
+
+      --tc-dur-fast: .15s;
+      --tc-dur-base: .2s;
+      --tc-dur-slow: .3s;
+
+      --tc-ease: ease;
+      /* Anillo de foco por teclado (solo web; la TV usa su propio :focus) */
+      --tc-focus-ring: 0 0 0 3px rgba(255, 255, 255, .85);
     }
 
     * {

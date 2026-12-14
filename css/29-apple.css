@@ -103,6 +103,15 @@ body.tv-mode .rating-badge, body.tv-mode .hero-content .search-wrap { -webkit-ba
   box-shadow: inset 0 .5px 0 rgba(255,255,255,.1) !important; font-weight: 600 !important; }
 @media (hover: hover) and (pointer: fine) { #settings-modal .settings-option button:hover { background: rgba(118,118,128,.36) !important; } }
 #settings-modal .settings-option:last-of-type .danger-btn { color: #ff453a !important; }   /* «Restablecer a cero»: rojo destructivo de Apple */
+/* 14 dic 2026 · acciones destructivas (Borrar / Resetear / Olvidar / Borrar preferidos): señal SUTIL —
+ * texto rojo atenuado y un hilo fino rojizo, sin relleno estridente ni emojis. Menos intenso que el rojo
+ * pleno de «Restablecer a cero». La confirmación sigue viniendo por JS (tcConfirm). */
+#settings-modal .settings-option .danger-btn.tc-destructive { color: #ff6b61 !important;
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.08), 0 0 0 .5px rgba(255,69,58,.4) !important; }
+@media (hover: hover) and (pointer: fine) {
+  #settings-modal .settings-option .danger-btn.tc-destructive:hover { color: #ff8078 !important; background: rgba(255,69,58,.16) !important;
+    box-shadow: inset 0 .5px 0 rgba(255,255,255,.08), 0 0 0 .5px rgba(255,69,58,.55) !important; }
+}
 #settings-modal .settings-option button:focus:not(:focus-visible) { box-shadow: inset 0 .5px 0 rgba(255,255,255,.1) !important; outline: none !important; }
 
 /* ═══════════════════════════════════════════════════════════════════════════════════════════════
