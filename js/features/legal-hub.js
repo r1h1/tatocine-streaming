@@ -93,10 +93,7 @@ registerAction("legal-third", function (el) {
   if (open) box.scrollIntoView({ block: "nearest", behavior: "auto" });
 });
 
-/* ---------- Pie legal: al final de cada vista y de las ventanas con scroll (nunca fijo ni sobre controles) ---------- */
-function legalFooterHTML(cls) {
-  return '<div class="' + cls + '"><button type="button" class="tc-legal-link" data-act="open-disclaimer">' + L("Aviso legal y descargo de responsabilidad", "Legal notice and disclaimer") + "</button></div>";
-}
+/* ---------- Extras legales (sin pie en las pantallas desde el 7 dic) ---------- */
 (function mountLegalExtras() {
   // 7 dic 2026: sin pie «Aviso legal y descargo de responsabilidad» en las pantallas; Legal vive en Mi cine (botón) y en Ajustes (fila).
   // Aviso de terceros debajo del iframe del reproductor (fuera del iframe y sin empujar la X fuera de pantalla)

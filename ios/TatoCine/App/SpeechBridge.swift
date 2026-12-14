@@ -20,6 +20,9 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     private var finishTimer: Timer?
 
     func userContentController(_ uc: WKUserContentController, didReceive m: WKScriptMessage) {
+        // Solo la página principal de TatoCine puede encender el micrófono (nunca los iframes de los reproductores)
+        guard m.frameInfo.isMainFrame else { return }
+        guard m.frameInfo.securityOrigin.host == "127.0.0.1", m.frameInfo.securityOrigin.port == Int(LocalServer.port) else { return }   // QA-7: y solo desde el servidor local
         guard let b = m.body as? [String: Any], let cmd = b["cmd"] as? String else { return }
         let rid = (b["id"] as? NSNumber)?.intValue ?? 0
         switch cmd {

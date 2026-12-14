@@ -1,7 +1,7 @@
 {
   "name": "tatocine",
   "productName": "TatoCine",
-  "version": "5.6.0",
+  "version": "5.7.0",
   "description": "TatoCine para Windows: la app web dentro de la app, con servidor local y bloqueador de anuncios.",
   "main": "main.js",
   "license": "GPL-3.0",

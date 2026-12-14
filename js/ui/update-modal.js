@@ -10,14 +10,14 @@
 var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "Traducción completa en los 9 idiomas, también el análisis con IA.",
-    "En la TV va más fluida: sin tráiler de fondo ni efectos pesados.",
-    "Pasa tu historial con QR de la dirección vieja a la nueva."
+    "El reproductor ya no cambia de servidor solo si la película se está viendo.",
+    "Tras un cierre inesperado en la TV, retoma en el mismo servidor.",
+    "Más liviana y segura: limpieza de código y arreglos de seguridad."
   ],
   en: [
-    "Full translation in all 9 languages, AI analysis included.",
-    "Smoother on TV: no background trailer or heavy effects.",
-    "Move your history by QR from the old address to the new one."
+    "The player no longer switches servers on its own while a movie is playing.",
+    "After an unexpected close on TV, it resumes on the same server.",
+    "Lighter and safer: code cleanup and security fixes."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

@@ -23,7 +23,7 @@
   function ui() {
   var el = document.getElementById("tc-rate-lock");
   if (!el) return;
-  var es = (document.documentElement.lang || "es").slice(0, 2) !== "en";
+  var es = (document.documentElement.lang || "es").slice(0, 2) === "es";      // QA-28: los demás idiomas ven inglés (antes español)
   function T(a, b) { return es ? a : b; }
   el.querySelector("h3").textContent = T("Demasiadas peticiones", "Too many requests");
   var time = document.getElementById("tc-rate-lock-time");

@@ -297,7 +297,10 @@
         }
       }
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
-        if (isTypingTarget(ae) || (document.body.classList.contains("cp-active") && !document.body.classList.contains("cp-details"))) return;     // «Decidir en pareja» usa ← → para responder
+        // QA-9: en la TV un <select> cerrado (Idioma en Ajustes) no atrapa ↑ ↓: el foco sigue bajando y OK abre su lista
+        var tvSel = IS_TV && ae && ae.tagName === "SELECT" && (e.key === "ArrowUp" || e.key === "ArrowDown");
+        if ((isTypingTarget(ae) && !tvSel) || (document.body.classList.contains("cp-active") && !document.body.classList.contains("cp-details"))) return;     // «Decidir en pareja» usa ← → para responder
+        if (tvSel) { e.preventDefault(); e.stopImmediatePropagation(); spatialMove(e.key); return; }   // nunca cambia el idioma sin querer
         var kb = false;
         try { kb = !!ae && ae !== document.body && ae.matches(":focus-visible"); } catch (err) { }
         if (IS_TV && ae && ae !== document.body) kb = true;                                // 5.43: en TV el control SIEMPRE navega foco a foco (WebViews sin :focus-visible saltaban ~5 tarjetas)
@@ -331,6 +334,8 @@
  *  La actualización obligatoria y el aviso legal sin aceptar «se tragan» el Atrás (no se pueden saltar). */
 window.tcHandleBack = function () {
   try {
+    var sc = document.getElementById("tc-srv-confirm");                                  // «¿Cambiar de servidor?»: Atrás = seguir en el que funciona
+    if (sc && sc.classList.contains("open")) { var st = sc.querySelector(".tc-srv-stay"); if (st) st.click(); else sc.classList.remove("open"); return true; }
     var layer = topLayer(), menu = document.getElementById("mobile-menu");
     if (document.getElementById("tcw")) { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return true; }   // 5.39: cierra «Tu mes»
     if (layer && layer.id === "tc-update-overlay") return true;

@@ -43,7 +43,7 @@
       sent[id] = day; Object.keys(sent).forEach(function (x) { if (sent[x] !== day) delete sent[x]; });
       try { localStorage.setItem(sentKey, JSON.stringify(sent)); } catch (e5) { }
       sentThisSession++;
-      var body = JSON.stringify({ id: id, k: kind, m: m, w: w, v: (typeof tcRunningFp === "function" ? String(tcRunningFp() || "") : ""), p: String(location.hash || "").slice(0, 60),
+      var body = JSON.stringify({ id: id, k: kind, m: m, w: w, v: (typeof tcRunningFp === "function" ? String(tcRunningFp() || "") : ""),
         lang: navigator.language || "", ua: String(navigator.userAgent || "").slice(0, 160), tv: !!window.TatoNative });
       fetch("/api/errlog", { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true, credentials: "omit" }).catch(function () { });
     } catch (e6) { }

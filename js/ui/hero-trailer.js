@@ -14,9 +14,6 @@ var htMode = (function () { try { var v = localStorage.getItem(HT_KEY); return v
 // con el modo ligero automático (o activado a mano) se queda la imagen fija: un vídeo detrás de la portada pesa mucho en esos equipos.
 var htExplicitOn = (function () { try { return localStorage.getItem(HT_KEY) === "on"; } catch (e) { return false; } })();
 var htStatus = "";
-/** ¿Reproducir CON sonido? Sí si ya interactuaste con la página (el navegador solo lo permite así) y no lo silenciaste tú; si no, en silencio con el botón. */
-function htWantSound() { return true; }
-function htRememberSound() { }
 /** Motivo por el que NO se reproduce el tráiler ahora ("" = se puede). `htWhyNotify` indica si conviene avisar al usuario (una vez por sesión). */
 var htWhyNotify = false;
 function htWhyNot() {

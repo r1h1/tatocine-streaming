@@ -44,3 +44,12 @@
   html.tc-tv #player-modal .server-switcher .server-btn { min-height: 48px; font-size: calc(14px * var(--ts, 1) - var(--fd, 0px)); }
   html.tc-tv #player-modal .server-hint { font-size: calc(13.5px * var(--ts, 1) - var(--fd, 0px)); }
 }
+
+/* 14 dic 2026: confirmación al cambiar de servidor mientras uno funciona (TV) */
+.tc-srv-confirm{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72)}
+.tc-srv-confirm.open{display:flex}
+.tc-srv-confirm-box{max-width:520px;margin:0 24px;padding:28px 30px;border-radius:18px;background:#16161a;border:1px solid rgba(255,255,255,.12);color:#fff}
+.tc-srv-confirm-t{margin:0 0 20px;font-size:20px;line-height:1.35;font-weight:600}
+.tc-srv-confirm-a{display:flex;gap:12px;justify-content:flex-end}
+.tc-srv-confirm-a button{min-height:48px;padding:0 22px;border-radius:12px;font-size:17px;font-weight:700;border:1px solid rgba(255,255,255,.18);background:#26262c;color:#fff;cursor:pointer}
+.tc-srv-confirm-a .tc-srv-stay{background:#fff;color:#000;border-color:#fff}

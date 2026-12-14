@@ -35,8 +35,21 @@ for (const file of walk(ROOT, ".js")) {
   for (const [re, why] of JS_TOO_NEW) if (re.test(src)) bad.push(rel + ": usa " + why);
   src.split("\n").forEach((line, n) => { const code = line.replace(/\/\/.*$/, "").replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '""'); if (/compat:ok/.test(line)) return; for (const [re, why] of JS_C68) if (re.test(code)) bad.push(rel + ":" + (n + 1) + ": usa " + why + " (piso Chromium 68)"); });
 }
+/** Quita los bloques @supports (detección de la función: los navegadores viejos los ignoran enteros) para no contarlos. */
+function stripSupports(css) {
+  let out = "", i = 0;
+  for (;;) {
+    const at = css.indexOf("@supports", i);
+    if (at < 0) return out + css.slice(i);
+    out += css.slice(i, at);
+    let j = css.indexOf("{", at), depth = 0;
+    if (j < 0) return out;
+    for (; j < css.length; j++) { if (css[j] === "{") depth++; else if (css[j] === "}" && --depth === 0) break; }
+    i = j + 1;
+  }
+}
 for (const file of walk(path.join(ROOT, "css"), ".css")) {
-  const src = fs.readFileSync(file, "utf8"), rel = path.relative(ROOT, file);
+  const src = stripSupports(fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")), rel = path.relative(ROOT, file);
   for (const [re, why] of CSS_TOO_NEW) if (re.test(src)) bad.push(rel + ": usa " + why);
 }
 if (bad.length) { console.error("✗ compatibilidad:\n  " + bad.join("\n  ")); process.exit(1); }

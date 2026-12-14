@@ -101,6 +101,16 @@ const ok = async (name, fn) => { await fn(); n++; console.log("✓", name); };
     assert.strictEqual(v.error, "too_big");
   });
 
+  await ok("QR entre las direcciones oficiales (tatocine.bid, vercel.app, workers.dev) y rechazo de otros sitios", async () => {
+    const off = ["https://tatocine.bid", "https://www.tatocine.bid", "https://tatocine.vercel.app", "https://tatocine.de-rivasherrera.workers.dev"];
+    for (const from of off) for (const to of off) {
+      const r = P.qrExtractPayload(from + "/#tcimport=TC1.abcdefgh", to);
+      assert.strictEqual(r.ok, true, from + " → " + to);
+    }
+    assert.strictEqual(P.qrExtractPayload("https://tatocine.bid.evil.example/#tcimport=TC1.abcdefgh", "https://tatocine.bid").error, "other_site");
+    assert.strictEqual(P.qrExtractPayload("http://tatocine.bid/#tcimport=TC1.abcdefgh", "https://tatocine.vercel.app").error, "other_site");
+  });
+
   await ok("el enlace generado jamás contiene claves", async () => {
     const r = await P.qrBuildLink(ORIGIN + "/", { kind: "adult", favs: [{ type: "movie", id: 1 }], lists: [], seen: [], cont: [], hist: [] });
     assert(!/api[_-]?key|[a-f0-9]{32}/i.test(r.link));

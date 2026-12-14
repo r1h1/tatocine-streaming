@@ -11,6 +11,7 @@
  * Si esbuild no está instalado (cd tools && npm install) o se usa --no-minify, empaqueta igual pero sin minificar.
  *   node tools/package.js                  → dist/site + dist/tatocine-<versión>.zip
  *   node tools/package.js --out ~/Desktop  → además deja una copia del ZIP en esa carpeta
+ *   node tools/package.js --offline        → no prueba la clave de TMDB contra el servicio (por omisión: 401 = no se empaqueta)
  */
 const fs = require("node:fs"), path = require("node:path"), crypto = require("node:crypto"), zlib = require("node:zlib");
 const { spawnSync, execFileSync } = require("node:child_process");
@@ -28,7 +29,7 @@ for (const [name, script] of [["stamp", "stamp.js"], ["gen-headers", "gen-header
 
 // 2) copia limpia
 fs.rmSync(SITE, { recursive: true, force: true }); fs.mkdirSync(SITE, { recursive: true });
-const ROOT_FILES = ["index.html", "offline.html", "404.html", "500.html", "manifest.webmanifest", "config.js", "sw.js", "build.json", "_headers", "netlify.toml", "vercel.json", "robots.txt", "sitemap.xml", "llms.txt", "llm.txt", "LICENSE",
+const ROOT_FILES = ["index.html", "offline.html", "404.html", "500.html", "manifest.webmanifest", "config.js", "sw.js", "build.json", "_headers", "netlify.toml", "vercel.json", "robots.txt", "sitemap.xml", "llms.txt", "LICENSE",
   // 7 dic 2026 · registro de errores en el servidor: Vercel (api/errlog.js + package.json) y Cloudflare Pages (_worker.js + _routes.json)
   "api/errlog.js", "package.json", "_worker.js", "_routes.json",
   // 11 dic 2026 · enlaces cortos (/tv, /android…) en Cloudflare Pages y Netlify (Vercel los lee de vercel.json)
@@ -46,6 +47,20 @@ ROOT_FILES.forEach((f) => { if (fs.existsSync(path.join(ROOT, f))) copy(f); });
   if (/^[0-9a-f]{32}$/i.test(key)) s = s.replace(/TMDB_API_KEY:\s*"[^"]*"/, 'TMDB_API_KEY: "' + key + '"');
   if (!/TMDB_API_KEY:\s*"[0-9a-f]{32}"/i.test(s)) { console.error("✗ config.js del paquete NO tiene una clave real de TMDB (solo el marcador). Pon la clave en " + file + " o en $TMDB_API_KEY."); process.exit(1); }
   fs.writeFileSync(cfg, s);
+  // 14 dic 2026 (QA-16): la clave se prueba contra TMDB de verdad (/3/configuration) antes de empaquetar: un 401 aborta (incidente TatoCine 401).
+  // La clave va al proceso hijo por variable de entorno (no por argumentos, no se imprime). Sin red: solo una advertencia. --offline lo salta.
+  const real = (s.match(/TMDB_API_KEY:\s*"([0-9a-f]{32})"/i) || [])[1];
+  if (process.argv.includes("--offline")) { console.warn("! --offline: la clave de TMDB NO se probó contra el servicio"); return; }
+  const probe = "const c=new AbortController();setTimeout(()=>c.abort(),10000);" +
+    "fetch('https://api.themoviedb.org/3/configuration?api_key='+encodeURIComponent(process.env.TC_PROBE_KEY),{signal:c.signal})" +
+    ".then(r=>{console.log(r.status);process.exit(r.status===200?0:(r.status===401||r.status===403)?2:4)})" +
+    ".catch(e=>{console.log(String(e&&e.name||'error'));process.exit(3)})";
+  const r = spawnSync(process.execPath, ["-e", probe], { encoding: "utf8", timeout: 15000, env: Object.assign({}, process.env, { TC_PROBE_KEY: real }) });
+  const status = String(r.stdout || "").trim().split("\n").pop();
+  if (r.status === 0) return;
+  if (r.status === 2) { console.error("✗ TMDB rechaza la clave del paquete (HTTP " + status + "): la app daría «clave del catálogo no válida». Revisa la clave (no se empaquetó nada)."); process.exit(1); }
+  if (r.status === 4) { console.warn("! TMDB respondió HTTP " + status + " al probar la clave (no es 401): se empaqueta igual; revisa el servicio."); return; }
+  console.warn("! No se pudo probar la clave contra TMDB (sin red o sin respuesta: " + (status || (r.error && r.error.code) || "error") + "). Se empaqueta igual: PRUÉBALA antes de publicar.");
 })();
 DIRS.forEach((d) => walk(d).filter((r) => !SKIP.has(r) && !/\.(map|md)$/.test(r)).forEach(copy));
 const all = (dir, ext) => walk(dir).filter((r) => r.endsWith(ext) && fs.existsSync(path.join(SITE, r)));
@@ -120,7 +135,7 @@ wr("vercel.json", JSON.stringify(JSON.parse(rd("vercel.json"))));
 wr("index.html", rd("index.html").replace(/((?:href|src)=")((?:css|js)\/[^"?]+)(?:\?v=[0-9a-f]+)?(")/g, (m, a, f, c) => a + f + "?v=" + hashOf(f) + c));
 const vh = crypto.createHash("sha1");
 siteList("css").concat(siteList("js"), siteList("icons"), ROOT_FILES.filter((f) => f !== "sw.js" && f !== "build.json" && fs.existsSync(path.join(SITE, f)))).sort().forEach((r) => { vh.update(r + "\0" + hashOf(r) + "\0"); });
-const VERSION = "5.6-" + vh.digest("hex").slice(0, 8);
+const VERSION = "5.7-" + vh.digest("hex").slice(0, 8);
 let swSrc = rd("sw.js"); if (!/^const VERSION = ".*";$/m.test(swSrc)) { console.error("✗ sw.js no tiene la línea const VERSION"); process.exit(1); }
 wr("sw.js", minJs(swSrc.replace(/^const VERSION = ".*";$/m, 'const VERSION = "' + VERSION + '";')));
 // las NOTAS de esta versión viajan en build.json (la ventana de actualización de la versión vieja las lee de aquí; ver tools/stamp.js)

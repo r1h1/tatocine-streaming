@@ -253,7 +253,6 @@ body.hc .hero-desc, body.hc .sub-label, body.hc .card-overlay span, body.hc .her
 .empty-state .genre-chip { margin-top: 4px; }
 
 /* ---------- Calendario y Ver más tarde ---------- */
-.cal-day { margin: 14px 0 6px; font-size: calc(13px * var(--ts, 1) - var(--fd, 0px)); font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: rgba(255, 255, 255, .7); text-align: left; }
 .cal-item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px; margin: 0 0 6px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 12px; background: rgba(255, 255, 255, .04); color: #fff; font: inherit; text-align: left; cursor: pointer; }
 .cal-item:hover, .cal-item:focus-visible { background: rgba(255, 255, 255, .1); }
 .cal-thumb { flex: none; width: 96px; height: 54px; border-radius: 8px; object-fit: cover; background: #1a1a1a; }
@@ -262,7 +261,6 @@ body.hc .hero-desc, body.hc .sub-label, body.hc .card-overlay span, body.hc .her
 .cal-sub { font-size: calc(12.5px * var(--ts, 1) - var(--fd, 0px)); color: rgba(255, 255, 255, .65); }
 .cal-skel .cal-item { cursor: default; }
 .ua-btn[data-act="later-toggle"].active { background: #fff; color: #000; }
-.wrapped-canvas { display: block; width: min(300px, 80%); height: auto; margin: 6px auto 12px; border-radius: 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); }
 .wrapped-cta { margin: 0 0 14px; }
 
 /* ---------- Decidir en pareja ---------- */
@@ -302,7 +300,6 @@ body.lite .skeleton-card::after, body.lite .skel::after, body.lite .sk-line::aft
 
 /* Decidir en pareja: número de turno y botones del resultado */
 .tour-num { font-size: calc(30px * var(--ts, 1) - var(--fd, 0px)); font-weight: 800; color: #fff; }
-.cp-res-btn { flex: 1; min-width: 0; }
 .cp-btns button { display: inline-flex; align-items: center; justify-content: center; }
 
 /* Portada: fundido cruzado más suave (dos capas de fondo) */
@@ -321,7 +318,6 @@ body.rm .hero-bg { transition: none; }
 .tc-qr.tc-qr-wide .tc-qr-note { text-align: left; }
 .tc-qr.tc-qr-wide #tc-qr-title { text-align: left; }
 .cal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px 14px; }
-.cal-grid .cal-day { grid-column: 1 / -1; }
 .tc-qr-wide .cal-thumb { width: 132px; height: 74px; }
 .tc-qr-wide .cal-item { padding: 10px; margin: 0; }
 @media (max-width: 600px) { .tc-qr.tc-qr-wide { padding: 22px 16px; } .cal-grid { grid-template-columns: 1fr; } }
@@ -339,7 +335,6 @@ body.rm .hero-bg { transition: none; }
 .cal-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (max-width: 600px) { .cal-grid { grid-template-columns: 1fr; } }
 .tc-qr .tour-title { text-align: center; }
-.cp-res-btn { justify-content: center; }
 #details-modal.has-accent .details-body { background: radial-gradient(60% 40% at 25% 60%, rgba(var(--accent-rgb), .20), transparent 70%); }
 
 /* Decidir en pareja: la ficha se abre encima del diálogo (que sigue abierto debajo, con su ronda) */

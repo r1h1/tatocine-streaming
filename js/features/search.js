@@ -15,12 +15,13 @@
       $heroVideoWrap.dataset.key = "";
       heroBgClear();
       $heroTitle.textContent = L("No se encontró «" + q + "»", "Nothing found for “" + q + "”");
-      try { window.scrollTo(0, 0); } catch (e) { }
+      // QA-22: sin window.scrollTo (regla del dueño: al buscar no se mueve nada)
       $heroYear.textContent = L("Sin resultados", "No results");
       $heroMeta.innerHTML = "";
-      $heroDesc.textContent =
-        "No encontramos películas, series o anime con ese nombre. Prueba con otro título o revisa la escritura.";
+      $heroDesc.textContent = L("No encontramos películas, series o anime con ese nombre. Prueba con otro título o revisa la escritura.",
+        "We couldn't find movies, series or anime with that name. Try another title or check the spelling.");
       $heroActions.style.display = "none";
+      $heroPlayBtn.onclick = null;                                             // QA-4: «Ver» ya no abre el título anterior (los botones se ocultan con .empty-search)
       $rowsContainer.innerHTML = "";
       $loadMoreContainer.innerHTML = "";
       $genreContainer.innerHTML = "";
@@ -33,12 +34,13 @@
       $heroVideoWrap.classList.remove("active");
       $heroVideoWrap.innerHTML = "";
       heroBgClear();
-      $heroTitle.textContent = "No se pudo completar la búsqueda";
-      $heroYear.textContent = "Comprueba tu conexión";
+      $heroTitle.textContent = L("No se pudo completar la búsqueda", "The search could not be completed");
+      $heroYear.textContent = L("Comprueba tu conexión", "Check your connection");
       $heroMeta.innerHTML = "";
-      $heroDesc.textContent =
-        "TatoCine no pudo consultar el catálogo en este momento. Inténtalo de nuevo.";
+      $heroDesc.textContent = L("TatoCine no pudo consultar el catálogo en este momento. Inténtalo de nuevo.",
+        "TatoCine could not reach the catalog right now. Please try again.");
       $heroActions.style.display = "none";
+      $heroPlayBtn.onclick = null;
       $rowsContainer.innerHTML = "";
       $loadMoreContainer.innerHTML = "";
     }
@@ -92,7 +94,24 @@
       if (!on) { sbPin.active = false; sbUnpin(); }
     }
     window.tcSearchMode = tcSearchMode;
-    if ($searchInput) $searchInput.addEventListener("input", function () { if (!$searchInput.value.trim()) { tcSearchMode(false); } });
+    /** Buscador vacío: vuelve la portada normal (sin mover la pantalla: switchView con r=false no desplaza). */
+    function clearSearchView() {
+      // Solo si de verdad hay una búsqueda en pantalla (input + change + search llegan juntos: se repinta una sola vez)
+      if (!isSearching && !$heroSection.classList.contains("empty-search") && !/[?&]q=/.test(location.search)) return;
+      isSearching = false;
+      try {
+        var url = new URL(location.href);
+        url.searchParams.delete("q");
+        history.replaceState(null, "", url.toString());
+      } catch (err) { }
+      switchView(currentView, false);
+    }
+    // QA-23: borrar la búsqueda con Retroceso (sin Esc ni la X) también vuelve a la portada; antes quedaban los resultados viejos
+    if ($searchInput) $searchInput.addEventListener("input", function () {
+      if ($searchInput.value.trim()) return;
+      tcSearchMode(false);
+      clearSearchView();
+    });
     // switchView se carga después (views.js): se decora cuando ya están todos los scripts
     document.addEventListener("DOMContentLoaded", function () {
       if (typeof decorate === "function" && typeof window.switchView === "function") decorate("switchView", function (original) { return function () { tcSearchMode(false); return original.apply(this, arguments); }; });
@@ -223,13 +242,7 @@
       var sp = document.getElementById("search-suggest");
       if (q.length && IS_TV && sp && sp.classList.contains("open")) return;   // TV: se está bajando a las sugerencias; la búsqueda completa va con la tecla Buscar/Enter del teclado
       if (q.length === 0) {
-        isSearching = false;
-        try {
-          var url = new URL(location.href);
-          url.searchParams.delete("q");
-          history.replaceState(null, "", url.toString());
-        } catch (err) { }
-        switchView(currentView, false);
+        clearSearchView();
         return;
       }
       performSearch(q);
@@ -254,13 +267,5 @@
       }
     });
     $searchInput.addEventListener("search", function () {
-      if (!$searchInput.value.trim()) {
-        isSearching = false;
-        try {
-          var url = new URL(location.href);
-          url.searchParams.delete("q");
-          history.replaceState(null, "", url.toString());
-        } catch (err) { }
-        switchView(currentView, false);
-      }
+      if (!$searchInput.value.trim()) clearSearchView();
     });

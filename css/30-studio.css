@@ -130,8 +130,6 @@ body.tv-mode .tc-pf-side .tc-profile-card:focus { -webkit-transform: none !impor
 .tc-apps-intro { margin: 0 0 18px; max-width: 640px; color: rgba(235,235,245,.65); font-size: calc(15px * var(--ts, 1) - var(--fd, 0px)); line-height: 1.5; }
 .tc-app-ic { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 46px; height: 46px; margin-right: 14px; border-radius: 12px; background: rgba(118,118,128,.22); color: #fff;
   display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; }
-.tc-soon { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 12px; padding: 7px 14px; border-radius: 999px; background: rgba(118,118,128,.18); color: rgba(235,235,245,.7); font-size: calc(13px * var(--ts, 1) - var(--fd, 0px)); font-weight: 600; white-space: nowrap; }
-
 /* Bienvenida (onboarding): mismo lenguaje que el selector de perfiles — portada a pantalla completa oscurecida desde la izquierda,
    contenido alineado a la izquierda con título grande, cabecera y pie transparentes (sin barras ni líneas) y botones en píldora. */
 #tc-welcome > .settings-content { background: linear-gradient(90deg, rgba(0,0,0,.94) 0%, rgba(0,0,0,.8) 42%, rgba(0,0,0,.35) 100%), linear-gradient(0deg, rgba(0,0,0,.8) 0%, rgba(0,0,0,0) 40%),
@@ -169,7 +167,7 @@ html:not(.tc-tv) body:not(.tv-mode) #details-modal > .details-content { width: 1
   width: 44px !important; height: 44px !important; border-radius: 50% !important; background: rgba(18,18,20,.55) !important; color: #fff !important;
   box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 0 0 .5px rgba(255,255,255,.08), 0 8px 24px rgba(0,0,0,.3) !important; }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  html:not(.tc-tv) body:not(.tv-mode):not(.tc-lite) #details-modal .details-close { -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+  html:not(.tc-tv) body:not(.tv-mode) #details-modal .details-close { -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
 }
 @media (min-width: 1100px) { #details-modal .details-body { padding-left: clamp(40px, 5vw, 96px) !important; padding-right: clamp(40px, 5vw, 96px) !important; } }
 .details-genres span, .details-meta span { border-radius: 999px !important; }
@@ -232,7 +230,7 @@ body.tv-mode .cp-card:focus, body.tv-mode .ep-item:focus, body.tv-mode .list-car
 .tc-app-req { margin: 0; color: rgba(235,235,245,.7); font-size: calc(13.5px * var(--ts, 1) - var(--fd, 0px)); line-height: 1.5; }
 .tc-app-steps { margin: 0; padding-left: 20px; color: rgba(235,235,245,.7); font-size: calc(13.5px * var(--ts, 1) - var(--fd, 0px)); line-height: 1.5; }
 .tc-app-steps li { margin: 2px 0; }
-@media (max-width: 480px) { .tc-soon { padding: 6px 10px; font-size: calc(12px * var(--ts, 1) - var(--fd, 0px)); } .tc-app-ic { width: 40px; height: 40px; margin-right: 12px; } }
+@media (max-width: 480px) { .tc-app-ic { width: 40px; height: 40px; margin-right: 12px; } }
 
 /* ═══════════════════════ 8 · MENÚ CENTRADO (como Apple TV) ═══════════════════════
    Los enlaces quedan justo en el centro de la barra, entre el logo y los botones de la derecha. Solo donde caben (≥ 1000 px y TV). */
@@ -255,7 +253,6 @@ body.tv-mode .top-nav, html.tc-tv .top-nav { box-sizing: border-box !important; 
 .tc-apps-page .tc-app-more[hidden] { display: none !important; }
 @media (max-width: 600px) {
   .tc-apps-page .tc-app-main { -webkit-flex-basis: calc(100% - 60px); flex-basis: calc(100% - 60px); }
-  .tc-apps-page .tc-soon { margin: 10px 0 0 60px; }
   .tc-apps-page .tc-app-row .danger-btn { margin: 10px 0 0 auto; }
   .tc-apps-page .tc-app-more { padding-left: 0; }
 }
@@ -319,14 +316,14 @@ body.view-list .fav-toolbar .genre-chip:not(.active), body.view-list .tc-apps-pa
 /* Buscador más delgado y corto (pedido del dueño): «Busca algo...» */
 .hero-content .search-wrap { max-width: 340px !important; margin-bottom: 20px !important; }
 .hero-content .search-input-large { padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 44px !important; font-size: calc(15px * var(--ts, 1) - var(--fd, 0px)) !important; }
-.hero-content .search-wrap > svg:first-child, .hero-content .search-wrap .search-icon { left: 16px !important; width: 18px !important; height: 18px !important; }
+.hero-content .search-wrap > svg:first-child { left: 16px !important; width: 18px !important; height: 18px !important; }
 @media (max-width: 600px) { .hero-content .search-wrap { max-width: none !important; } }
 body.tv-mode .hero-content .search-wrap { max-width: 380px !important; }
 
 /* 7 dic · Selector de perfiles: las imágenes del fondo van ligeramente desenfocadas y oscurecidas (como la bienvenida), así el texto de la derecha se lee siempre. Sin velos ni recuadros. */
-html:not(.tc-br-old) body:not(.tv-mode):not(.tc-lite) .tc-profile-backdrop-layer { -webkit-filter: blur(2px); filter: blur(2px); -webkit-transform: scale(1.02); transform: scale(1.02); }   /* desenfoque muy ligero (18 px y 4 px quedaban demasiado) */
+html:not(.tc-br-old) body:not(.tv-mode) .tc-profile-backdrop-layer { -webkit-filter: blur(2px); filter: blur(2px); -webkit-transform: scale(1.02); transform: scale(1.02); }   /* desenfoque muy ligero (18 px y 4 px quedaban demasiado) */
 .tc-profile-backdrop::after { background: linear-gradient(90deg, rgba(0,0,0,.8) 0%, rgba(0,0,0,.55) 40%, rgba(0,0,0,.62) 100%), linear-gradient(0deg, rgba(0,0,0,.7) 0%, rgba(0,0,0,0) 40%) !important; }   /* oscurecido como la bienvenida */
-body.tv-mode .tc-profile-backdrop::after, body.tc-lite .tc-profile-backdrop::after { background: linear-gradient(90deg, rgba(0,0,0,.82) 0%, rgba(0,0,0,.62) 45%, rgba(0,0,0,.74) 100%) !important; }
+body.tv-mode .tc-profile-backdrop::after { background: linear-gradient(90deg, rgba(0,0,0,.82) 0%, rgba(0,0,0,.62) 45%, rgba(0,0,0,.74) 100%) !important; }
 
 /* 7 dic · Bienvenida: la palomera junto a «TatoCine» arriba, como en el selector. */
 #tc-welcome .modal-title { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; }
@@ -347,7 +344,7 @@ html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .hero .hero-bg { -webkit-ani
 #tc-welcome > .settings-content { position: relative; isolation: isolate; overflow: hidden; background: #000 !important; }
 #tc-welcome > .settings-content::before, #tc-welcome > .settings-content::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
 #tc-welcome > .settings-content::before { z-index: -2; background: var(--tw-bg, var(--tc-seed-bg, url("../icons/splash.jpg"))) center 35% / cover no-repeat; }
-html:not(.tc-br-old) body:not(.tv-mode):not(.tc-lite) #tc-welcome > .settings-content::before { -webkit-filter: blur(2px); filter: blur(2px); -webkit-transform: scale(1.02); transform: scale(1.02); }
+html:not(.tc-br-old) body:not(.tv-mode) #tc-welcome > .settings-content::before { -webkit-filter: blur(2px); filter: blur(2px); -webkit-transform: scale(1.02); transform: scale(1.02); }
 #tc-welcome > .settings-content::after { z-index: -1; background: linear-gradient(90deg, rgba(0,0,0,.94) 0%, rgba(0,0,0,.8) 42%, rgba(0,0,0,.35) 100%), linear-gradient(0deg, rgba(0,0,0,.8) 0%, rgba(0,0,0,0) 40%); }
 @media (max-width: 760px) {
   #tc-welcome > .settings-content::before { background-position: center top; }
@@ -394,7 +391,7 @@ html:not(.tc-br-old) body:not(.tv-mode):not(.tc-lite) #tc-welcome > .settings-co
 #mobile-menu.tc-menu { background: rgba(0,0,0,.28) !important; }
 #mobile-menu.tc-menu > .settings-content { background: rgba(18,18,20,.62) !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 0 0 .5px rgba(255,255,255,.08) !important; }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  html:not(.tc-tv) body:not(.tv-mode):not(.tc-lite) #mobile-menu.tc-menu > .settings-content { background: rgba(18,18,20,.5) !important; -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); }
+  html:not(.tc-tv) body:not(.tv-mode) #mobile-menu.tc-menu > .settings-content { background: rgba(18,18,20,.5) !important; -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); }
 }
 #mobile-menu .modal-header { background: transparent !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 #mobile-menu .modal-header::before, #mobile-menu .modal-header::after { display: none !important; }
@@ -440,8 +437,8 @@ body.kid-mode .tc-profile-del-btn { display: none !important; }
   padding: 26px 22px 20px !important; border-radius: 22px !important; border: 0 !important; background: rgba(30,30,32,.94) !important; text-align: center;
   box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 0 0 .5px rgba(255,255,255,.08), 0 24px 60px rgba(0,0,0,.6) !important; }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  html:not(.tc-tv) body:not(.tv-mode):not(.tc-lite) #tc-delprof-overlay { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-  html:not(.tc-tv) body:not(.tv-mode):not(.tc-lite) #tc-delprof-overlay .tc-delprof-dialog { background: rgba(30,30,32,.78) !important; -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); }
+  html:not(.tc-tv) body:not(.tv-mode) #tc-delprof-overlay { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  html:not(.tc-tv) body:not(.tv-mode) #tc-delprof-overlay .tc-delprof-dialog { background: rgba(30,30,32,.78) !important; -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); }
 }
 #tc-delprof-overlay .tc-delprof-ic { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; background: rgba(255,69,58,.16); color: #ff453a; }
 #tc-delprof-overlay h3 { margin: 0 0 8px !important; padding: 0 !important; font-size: calc(19px * var(--ts, 1) - var(--fd, 0px)) !important; font-weight: 700; text-align: center; }
@@ -602,10 +599,10 @@ body.tv-mode .tc-app-dl:focus { box-shadow: 0 0 0 3px rgba(255,255,255,.5); -web
 .ia-orb span, .ia-orb i { position: absolute; left: -6px; top: -6px; right: -6px; bottom: -6px; border-radius: 50%; border: 2px solid rgba(140,200,255,.45); opacity: 0; }
 .ia-orb i { left: -12px; top: -12px; right: -12px; bottom: -12px; border-color: rgba(170,140,255,.35); }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.tc-tv) body:not(.tv-mode):not(.lite):not(.tc-lite) .ia-orb { -webkit-animation: iaBreath 3.2s ease-in-out infinite; animation: iaBreath 3.2s ease-in-out infinite; }
-  html:not(.tc-tv) body:not(.tv-mode):not(.lite):not(.tc-lite) .ia-orb.speaking { -webkit-animation: iaTalk .42s ease-in-out infinite alternate; animation: iaTalk .42s ease-in-out infinite alternate; }
-  html:not(.tc-tv) body:not(.tv-mode):not(.lite):not(.tc-lite) .ia-orb.speaking span, html:not(.tc-tv) body:not(.tv-mode):not(.lite):not(.tc-lite) .ia-orb.listening span { -webkit-animation: iaRing 1.2s ease-out infinite; animation: iaRing 1.2s ease-out infinite; }
-  html:not(.tc-tv) body:not(.tv-mode):not(.lite):not(.tc-lite) .ia-orb.speaking i, html:not(.tc-tv) body:not(.tv-mode):not(.lite):not(.tc-lite) .ia-orb.listening i { -webkit-animation: iaRing 1.2s ease-out .4s infinite; animation: iaRing 1.2s ease-out .4s infinite; }
+  html:not(.tc-tv) body:not(.tv-mode):not(.lite) .ia-orb { -webkit-animation: iaBreath 3.2s ease-in-out infinite; animation: iaBreath 3.2s ease-in-out infinite; }
+  html:not(.tc-tv) body:not(.tv-mode):not(.lite) .ia-orb.speaking { -webkit-animation: iaTalk .42s ease-in-out infinite alternate; animation: iaTalk .42s ease-in-out infinite alternate; }
+  html:not(.tc-tv) body:not(.tv-mode):not(.lite) .ia-orb.speaking span, html:not(.tc-tv) body:not(.tv-mode):not(.lite) .ia-orb.listening span { -webkit-animation: iaRing 1.2s ease-out infinite; animation: iaRing 1.2s ease-out infinite; }
+  html:not(.tc-tv) body:not(.tv-mode):not(.lite) .ia-orb.speaking i, html:not(.tc-tv) body:not(.tv-mode):not(.lite) .ia-orb.listening i { -webkit-animation: iaRing 1.2s ease-out .4s infinite; animation: iaRing 1.2s ease-out .4s infinite; }
 }
 .ia-orb.listening { background: radial-gradient(circle at 35% 30%, #fff 0%, #eaf4ff 40%, #9fd8ff 100%); box-shadow: 0 0 26px rgba(255,255,255,.6); }
 .ia-orb.speaking span, .ia-orb.listening span, .ia-orb.speaking i, .ia-orb.listening i { opacity: .7; }
@@ -621,7 +618,6 @@ body.tv-mode .tc-app-dl:focus { box-shadow: 0 0 0 3px rgba(255,255,255,.5); -web
 .ia-msg.bot { background: rgba(118,118,128,.22); color: #fff; border-bottom-left-radius: 6px; }
 .ia-msg.me { margin-left: auto; background: #fff; color: #000; border-bottom-right-radius: 6px; }
 .ia-msg.bot .wiz-results { margin-top: 10px; }
-.ia-note { margin: 8px 0 0; font-size: calc(13px * var(--ts, 1) - var(--fd, 0px)); color: rgba(235,235,245,.65); }
 .ia-msg.bot { max-width: 100%; }
 .ia-msg.bot { max-width: 86%; }   /* sin el selector has (TV con Chromium < 105): la burbuja con resultados lleva .has-results */
 .ia-chips { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 4px 0 10px; }
@@ -658,9 +654,6 @@ html.tc-tv .ia-input, body.tv-mode .ia-input { -webkit-box-pack: center; -webkit
 /* TatoCine IA · botones originales («Ver en base a tus gustos», «Decidir en pareja») en una fila propia bajo los ánimos */
 .ia-chips .ia-quick-break { -webkit-flex-basis: 100%; flex-basis: 100%; height: 0; }
 /* Modal «Recomendaciones de TatoCine IA» */
-.tc-iarec .iarec-head { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; margin: 0 52px 16px 0; }
-.tc-iarec .iarec-head .ia-orb { width: 46px; height: 46px; margin-right: 14px; }
-.tc-iarec .iarec-head h3 { margin: 0 !important; padding: 0 !important; font-size: calc(22px * var(--ts, 1) - var(--fd, 0px)) !important; }
 .tc-iarec .iarec-sub { margin: 4px 0 0; font-size: calc(13.5px * var(--ts, 1) - var(--fd, 0px)); color: rgba(235,235,245,.65); }
 .tc-iarec .iarec-actions { margin-top: 18px; }
 
@@ -722,7 +715,7 @@ html.tc-tv .top-nav, body.tv-mode .top-nav { padding-top: 32px !important; heigh
 .top-nav .streak-pill { background: rgba(18,18,20,.55) !important; border: 0 !important; color: #fff !important;
   box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 0 0 .5px rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.25) !important; }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  html:not(.tc-tv) body:not(.tv-mode):not(.tc-lite) .top-nav .streak-pill { background: rgba(18,18,20,.42) !important; -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+  html:not(.tc-tv) body:not(.tv-mode) .top-nav .streak-pill { background: rgba(18,18,20,.42) !important; -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
 }
 /* Diálogo «Este reproductor funciona con anuncios» (mismo diseño que «¿Borrar este perfil?», por encima del reproductor) */
 #tc-ads-overlay { z-index: 100060 !important; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; padding: 20px !important; background: rgba(0,0,0,.6) !important; }
@@ -778,25 +771,6 @@ body.tv-mode .top-nav .nav-links .nav-item:focus *,
 body.tv-mode .top-nav .nav-links .nav-item:focus svg { color: #000 !important; }
 body.tv-mode .top-nav .nav-links .nav-item:not(:focus):hover { background: rgba(255,255,255,.16) !important; color: #fff !important; }
 
-/* TatoCine IA · saga completa en orden (7 dic 2026) */
-#tc-iarec-overlay.iasaga .iasaga-list { list-style: none; margin: 4px 0 0; padding: 0 4px 0 0; max-height: min(60vh, 560px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-#tc-iarec-overlay.iasaga .iasaga-row { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
-#tc-iarec-overlay.iasaga .iasaga-n { flex: 0 0 26px; text-align: center; font-weight: 700; opacity: .6; font-variant-numeric: tabular-nums; }
-#tc-iarec-overlay.iasaga .iasaga-row img, #tc-iarec-overlay.iasaga .iasaga-ph { flex: 0 0 auto; width: 112px; height: 63px; object-fit: cover; border-radius: 9px; background: rgba(255, 255, 255, .08); }
-#tc-iarec-overlay.iasaga .iasaga-info { flex: 1 1 auto; min-width: 0; }
-#tc-iarec-overlay.iasaga .iasaga-info h4 { margin: 0 0 3px; font-size: calc(15px - var(--fd, 0px)); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-#tc-iarec-overlay.iasaga .iasaga-btns { flex: 0 0 auto; display: flex; gap: 6px; }
-@media (max-width: 560px) {
-  #tc-iarec-overlay.iasaga .iasaga-row { display: grid; grid-template-columns: 20px 96px minmax(0, 1fr); grid-template-areas: "n img info" ". btn btn"; column-gap: 10px; row-gap: 10px; align-items: center; padding: 10px; }
-  #tc-iarec-overlay.iasaga .iasaga-n { grid-area: n; flex: none; }
-  #tc-iarec-overlay.iasaga .iasaga-row img, #tc-iarec-overlay.iasaga .iasaga-ph { grid-area: img; width: 96px; height: 54px; }
-  #tc-iarec-overlay.iasaga .iasaga-info { grid-area: info; }
-  #tc-iarec-overlay.iasaga .iasaga-info h4 { font-size: calc(14px - var(--fd, 0px)); }
-  #tc-iarec-overlay.iasaga .iasaga-btns { grid-area: btn; width: auto; padding: 0; }
-  #tc-iarec-overlay.iasaga .iasaga-btns .wiz-btn { flex: 1; justify-content: center; min-height: 38px; }
-  #tc-iarec-overlay.iasaga .iasaga-list { max-height: 62vh; }
-}
-
 /* 7 dic 2026 · Bug «errorenpantalla» (iPhone 15, PWA): «Recomendaciones de TatoCine IA» era más alta que la pantalla y la
    cabecera con la X quedaba debajo de la barra de estado/isla. En pantallas chicas es una hoja de pantalla completa como la
    conversación: cabecera a la altura de la X, lista con su propio scroll y los dos botones fijos abajo (nada se tapa). */
@@ -809,13 +783,8 @@ body.tv-mode .top-nav .nav-links .nav-item:not(:focus):hover { background: rgba(
     padding: calc(var(--sat, env(safe-area-inset-top, 0px)) + var(--modal-gap, 12px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
     box-sizing: border-box !important; overflow: hidden !important; }
   html body #tc-iarec-overlay .tc-profile-create-close { position: absolute !important; top: calc(var(--sat, env(safe-area-inset-top, 0px)) + var(--modal-gap, 12px) + 16px) !important; right: calc(16px + env(safe-area-inset-right, 0px)) !important; width: var(--btn-h, 44px) !important; height: var(--btn-h, 44px) !important; margin: 0 !important; }
-  html body #tc-iarec-overlay .iarec-head { -webkit-flex: 0 0 auto; flex: 0 0 auto; min-height: var(--btn-h, 44px); margin: 0 calc(var(--btn-h, 44px) + 10px) 14px 0 !important; }
-  html body #tc-iarec-overlay .iarec-head .ia-orb { width: 38px !important; height: 38px !important; margin-right: 12px !important; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
-  html body #tc-iarec-overlay .iarec-head > div:last-child { min-width: 0; }
-  html body #tc-iarec-overlay .iarec-head h3 { font-size: calc(19px * var(--ts, 1) - var(--fd, 0px)) !important; line-height: 1.2 !important; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   html body #tc-iarec-overlay .iarec-sub { font-size: calc(12.5px * var(--ts, 1) - var(--fd, 0px)) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   html body #tc-iarec-overlay #tc-iarec-body { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px 8px; }
-  html body #tc-iarec-overlay.iasaga .iasaga-list { max-height: none !important; overflow: visible !important; }
   html body #tc-iarec-overlay .wiz-results { margin: 0 !important; }
   html body #tc-iarec-overlay .wiz-result { -webkit-box-orient: horizontal !important; -webkit-flex-direction: row !important; flex-direction: row !important; padding: 10px !important; margin: 0 0 10px !important; }
   html body #tc-iarec-overlay .wiz-result > img { width: 96px !important; height: 144px !important; -webkit-flex: 0 0 96px !important; flex: 0 0 96px !important; min-height: 0 !important; object-fit: cover; border-radius: 10px !important; margin-right: 12px !important; }
@@ -858,10 +827,9 @@ html body #tc-wizard-overlay.tc-profile-create-overlay .ia-input, html body #tc-
 html body #tc-wizard-overlay.tc-profile-create-overlay .iarec-sub, html body #tc-iarec-overlay.tc-profile-create-overlay .iarec-sub { margin: -6px 0 16px !important; font-size: calc(14px * var(--ts, 1) - var(--fd, 0px)) !important; color: rgba(235,235,245,.62) !important; white-space: normal !important; }
 html body #tc-wizard-overlay.tc-profile-create-overlay #tc-iarec-body, html body #tc-iarec-overlay.tc-profile-create-overlay #tc-iarec-body { -webkit-box-flex: 1; -webkit-flex: 1 0 auto !important; flex: 1 0 auto !important; min-height: 0; max-height: none !important; overflow: visible !important; margin: 0 !important; padding-bottom: 16px !important; }
 html body #tc-wizard-overlay.tc-profile-create-overlay .wiz-results, html body #tc-iarec-overlay.tc-profile-create-overlay .wiz-results { margin: 0 !important; }
-html body #tc-wizard-overlay.tc-profile-create-overlay .wiz-result, html body #tc-wizard-overlay.tc-profile-create-overlay .iasaga-row, html body #tc-iarec-overlay.tc-profile-create-overlay .wiz-result, html body #tc-iarec-overlay.tc-profile-create-overlay .iasaga-row { background: #1c1c1e !important; border: 0 !important; border-radius: 14px !important; box-shadow: 0 0 0 .5px rgba(255,255,255,.09) !important; }
+html body #tc-wizard-overlay.tc-profile-create-overlay .wiz-result, html body #tc-iarec-overlay.tc-profile-create-overlay .wiz-result { background: #1c1c1e !important; border: 0 !important; border-radius: 14px !important; box-shadow: 0 0 0 .5px rgba(255,255,255,.09) !important; }
 html body #tc-wizard-overlay.tc-profile-create-overlay .wiz-btn, html body #tc-iarec-overlay.tc-profile-create-overlay .wiz-btn { border: 0 !important; border-radius: 20px !important; background: rgba(118,118,128,.24) !important; color: #fff !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.1) !important; font-weight: 600 !important; }
 html body #tc-wizard-overlay.tc-profile-create-overlay .wiz-btn.primary, html body #tc-wizard-overlay.tc-profile-create-overlay .wiz-btn[data-wiz="play"], html body #tc-wizard-overlay.tc-profile-create-overlay .wiz-btn[data-iarec="play"], html body #tc-iarec-overlay.tc-profile-create-overlay .wiz-btn.primary, html body #tc-iarec-overlay.tc-profile-create-overlay .wiz-btn[data-wiz="play"], html body #tc-iarec-overlay.tc-profile-create-overlay .wiz-btn[data-iarec="play"] { background: #fff !important; color: #000 !important; }
-html body #tc-wizard-overlay.tc-profile-create-overlay.iasaga .iasaga-list, html body #tc-iarec-overlay.tc-profile-create-overlay.iasaga .iasaga-list { max-height: none !important; overflow: visible !important; padding: 0 !important; }
 html body #tc-wizard-overlay.tc-profile-create-overlay .iarec-actions, html body #tc-iarec-overlay.tc-profile-create-overlay .iarec-actions { position: -webkit-sticky !important; position: sticky !important; bottom: 0; z-index: 4; -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-box !important; display: -webkit-flex !important; display: flex !important; -webkit-flex-direction: row !important; flex-direction: row !important; gap: 10px; margin: 0 !important; border: 0 !important;
   padding: 18px 16px calc(16px + 0px) 16px !important; padding: 18px 16px calc(16px + env(safe-area-inset-bottom, 0px)) 16px !important; background: linear-gradient(0deg, rgba(0,0,0,.96) 0%, rgba(0,0,0,.86) 70%, rgba(0,0,0,0) 100%) !important; }
 html body #tc-wizard-overlay.tc-profile-create-overlay .iarec-actions > button, html body #tc-iarec-overlay.tc-profile-create-overlay .iarec-actions > button { -webkit-box-flex: 1 !important; -webkit-flex: 1 1 0 !important; flex: 1 1 0 !important; min-width: 0; width: auto !important; max-width: 320px !important; height: var(--btn-h, 48px) !important; min-height: var(--btn-h, 48px) !important; margin: 0 !important; padding: 0 14px !important; border: 0 !important; border-radius: 20px !important; font-weight: 600 !important; font-size: calc(15px * var(--ts, 1) - var(--fd, 0px)) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: inset 0 .5px 0 rgba(255,255,255,.1) !important; }
@@ -876,7 +844,6 @@ html body #tc-wizard-overlay.tc-profile-create-overlay .iarec-actions [data-iare
   html body #tc-wizard-overlay.tc-profile-create-overlay .iarec-actions, html body #tc-iarec-overlay.tc-profile-create-overlay .iarec-actions { padding-left: 32px !important; padding-right: 32px !important; -webkit-box-pack: end; -webkit-justify-content: flex-end; justify-content: flex-end; }
   html body #tc-wizard-overlay.tc-profile-create-overlay .wiz-results, html body #tc-iarec-overlay.tc-profile-create-overlay .wiz-results { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   html body #tc-wizard-overlay.tc-profile-create-overlay .wiz-result, html body #tc-iarec-overlay.tc-profile-create-overlay .wiz-result { margin: 0 !important; }
-  html body #tc-wizard-overlay.tc-profile-create-overlay.iasaga .iasaga-list, html body #tc-iarec-overlay.tc-profile-create-overlay.iasaga .iasaga-list { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   html body #tc-wizard-overlay.tc-profile-create-overlay .ia-wrap, html body #tc-iarec-overlay.tc-profile-create-overlay .ia-wrap { max-width: 820px; }
 }
 @media (min-width: 1184px) {
@@ -962,7 +929,7 @@ html body #tc-iarec-overlay.tc-profile-create-overlay #tc-iarec-body { padding-t
 /* 8 dic 2026 · La bolita de la IA ya NO tira ondas (anillos fuera): solo se mueve ella. Hablando: late rápido; escuchando: late suave. */
 html body .ia-orb span, html body .ia-orb i { display: none !important; -webkit-animation: none !important; animation: none !important; }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.tc-tv) body:not(.tv-mode):not(.lite):not(.tc-lite) .ia-orb.listening:not(.speaking) { -webkit-animation: iaTalk .9s ease-in-out infinite alternate; animation: iaTalk .9s ease-in-out infinite alternate; }
+  html:not(.tc-tv) body:not(.tv-mode):not(.lite) .ia-orb.listening:not(.speaking) { -webkit-animation: iaTalk .9s ease-in-out infinite alternate; animation: iaTalk .9s ease-in-out infinite alternate; }
 }
 /* 8 dic 2026 · «Guardar» la saga como lista de Mi cine: fijo abajo junto a «Volver a preguntar» */
 html body #tc-iarec-overlay.tc-profile-create-overlay .iarec-actions > [data-iarec="save"] { display: -webkit-inline-box; display: -webkit-inline-flex; display: inline-flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; background: #fff !important; color: #000 !important; }
@@ -973,7 +940,7 @@ html body #tc-iarec-overlay.tc-profile-create-overlay .iarec-actions > [data-iar
 /* 8 dic 2026 · Filtros de Mi cine (Todo/Películas/Series · Recientes/A–Z/Mejor valoradas/Más nuevas) con el mismo vidrio oscuro teñido del menú */
 html body .fav-controls .fav-seg { border: 0 !important; padding: 4px !important; background: rgba(18,18,20,.55) !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 0 0 .5px rgba(255,255,255,.08), 0 8px 24px rgba(0,0,0,.25) !important; }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  html:not(.tc-tv) body:not(.tv-mode):not(.lite):not(.tc-lite) .fav-controls .fav-seg { background: rgba(18,18,20,.4) !important; -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+  html:not(.tc-tv) body:not(.tv-mode):not(.lite) .fav-controls .fav-seg { background: rgba(18,18,20,.4) !important; -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
 }
 html body .fav-controls .fav-seg .fav-seg-btn { margin: 0 1px; background: transparent !important; color: rgba(255,255,255,.92) !important; font-weight: 600 !important; box-shadow: none !important; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
 html body .fav-controls .fav-seg .fav-seg-btn.active { background: rgba(255,255,255,.2) !important; color: #fff !important; }
@@ -1067,7 +1034,7 @@ html body #tc-profile-create-overlay input[type="time"]::-webkit-date-and-time-v
 html body #tc-profile-create-overlay input[type="time"]::-webkit-datetime-edit { display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; line-height: normal; }
 /* 8 dic 2026 · mismo parallax lento de la portada en los fondos del selector de perfiles. Las dos capas (fundido entre fondos)
  * se mueven siempre, de ida y vuelta, para que al cambiar de imagen no haya saltos. Sin movimiento con «Reducir movimiento». */
-html:not(.tc-br-old) body:not(.rm):not(.hc):not(.tc-lite):not(.lite) .tc-profile-backdrop-layer { -webkit-animation: tcKen2 12s ease-in-out infinite alternate both; animation: tcKen2 12s ease-in-out infinite alternate both; will-change: transform; }
+html:not(.tc-br-old) body:not(.rm):not(.hc):not(.lite) .tc-profile-backdrop-layer { -webkit-animation: tcKen2 12s ease-in-out infinite alternate both; animation: tcKen2 12s ease-in-out infinite alternate both; will-change: transform; }
 html:not(.tc-br-old) body.tv-mode:not(.rm):not(.hc) .tc-profile-backdrop-layer { -webkit-animation-duration: 16s; animation-duration: 16s; }
 @media (prefers-reduced-motion: reduce) { .tc-profile-backdrop-layer { -webkit-animation: none !important; animation: none !important; } }
 /* 8 dic 2026 · barra de búsqueda fija entre el encabezado y «Resultados para…» mientras hay una búsqueda */
@@ -1157,13 +1124,10 @@ html.tc-tv #tc-wizard-overlay .ia-disclaimer, body.tv-mode #tc-wizard-overlay .i
 .iaa-card p strong { color: #fff; }
 .iaa-chips { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-top: 4px; }
 .iaa-chips span { margin: 0 6px 6px 0; padding: 5px 11px; border-radius: 999px; background: rgba(255,255,255,.09); color: rgba(255,255,255,.9); font-size: calc(12.5px * var(--ts, 1) - var(--fd, 0px)); }
-.iaa-recs { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
-.iaa-recs .genre-chip { margin: 0 8px 8px 0; height: auto; min-height: 36px; padding: 6px 14px !important; white-space: normal; text-align: left; }
 .iaa-foot { margin: 10px 4px 0; font-size: calc(11.5px * var(--ts, 1) - var(--fd, 0px)); color: rgba(235,235,245,.45); line-height: 1.4; }
 @media (max-width: 600px) { .details-ia { padding: 14px; border-radius: 18px; } .iaa-card { -webkit-flex-basis: 100%; flex-basis: 100%; } .iaa-score { width: 62px; height: 62px; } .iaa-score b { font-size: 20px; } }
 html.tc-tv .iaa-card p, body.tv-mode .iaa-card p, html.tc-tv .iaa-vtext p, body.tv-mode .iaa-vtext p { font-size: 19px; }
 html.tc-tv .iaa-card h4, body.tv-mode .iaa-card h4 { font-size: 20px; }
-body.tv-mode .iaa-recs .genre-chip:focus { box-shadow: 0 0 0 3px #fff !important; background: rgba(255,255,255,.28) !important; color: #fff !important; }
 @media (prefers-reduced-motion: reduce) { .iaa-dots i { -webkit-animation: none; animation: none; opacity: .8; } }
 html.rm .iaa-dots i, body.tv-mode .iaa-dots i { -webkit-animation: none; animation: none; opacity: .8; }
 /* 9 dic 2026 · barra de avance en «Reanudar» de la ficha */
@@ -1241,7 +1205,8 @@ html.mouse-rows body .no-hbar, html.mouse-rows body .row-scroll, html.mouse-rows
    (antes «La Ley y el Orden: Unidad de Víctimas Especiales» hacía la portada más alta que la pantalla) */
 .hero.hero-tl-l .hero-content, .hero.hero-tl-xl .hero-content { max-width: min(78%, 1060px) !important; }
 @media (max-width: 768px) { .hero.hero-tl-l .hero-content, .hero.hero-tl-xl .hero-content { max-width: 100% !important; } }
-.hero.hero-tl-l .hero-title, .hero.hero-tl-xl .hero-title { line-height: 1.04 !important; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; text-wrap: balance; }
+.hero.hero-tl-l .hero-title, .hero.hero-tl-xl .hero-title { line-height: 1.04 !important; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+@supports (text-wrap: balance) { .hero.hero-tl-l .hero-title, .hero.hero-tl-xl .hero-title { text-wrap: balance; } }   /* solo donde existe (Chromium 114+, Safari 17.5+) */
 @media (min-width: 1100px) {
   .hero.hero-tl-l .hero-title { font-size: calc(clamp(38px, calc(4.1vw - 4px), 64px) - var(--fd, 0px)) !important; }
   .hero.hero-tl-xl .hero-title { font-size: calc(clamp(34px, calc(3.4vw - 4px), 54px) - var(--fd, 0px)) !important; }
@@ -1332,3 +1297,9 @@ html.tc-tv .tc-pf-side .tc-profile-edit-btn { right: 10px !important; }
 html.tc-tv .tc-pf-side .tc-profile-del-btn { right: 42px !important; }   /* lado a lado (antes uno encima del otro) */
 html.tc-tv .tc-pf-side .tc-profile-skel { grid-template-columns: 40px 1fr; padding: 7px 10px !important; }
 html.tc-tv .tc-pf-side .tc-profile-skel span { width: 40px; height: 40px; }
+/* 14 dic 2026 · En la TV no se comparte desde la ficha (no hay WhatsApp/Telegram ni portapapeles útil con el control) */
+html.tc-tv #details-share-btn, body.tv-mode #details-share-btn { display: none !important; }
+/* QA-31 (14 dic 2026): «Reducir movimiento» del SISTEMA también detiene el zoom lento de la portada y la ficha (antes solo el interruptor de Ajustes) */
+@media (prefers-reduced-motion: reduce) {
+  html:not(.tc-br-old) body:not(.rm):not(.hc) .hero .hero-bg, html:not(.tc-br-old) body:not(.rm):not(.hc) .details-backdrop { -webkit-animation: none !important; animation: none !important; }
+}

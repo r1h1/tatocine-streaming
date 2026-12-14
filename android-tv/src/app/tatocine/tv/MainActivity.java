@@ -93,6 +93,15 @@ public class MainActivity extends Activity {
     private long touchDown, lastMove;
     private boolean downPending, upPending;
     static final int REQ_VOICE = 41;
+    /** 14 dic 2026 (QA-10): importar (selector de archivos) y exportar (guardar archivo) la copia de seguridad, el diagnóstico y las imágenes. */
+    static final int REQ_FILE = 43, REQ_SAVE = 44;
+    private ValueCallback<Uri[]> fileCallback;
+    private final java.util.ArrayDeque<Object[]> saveQueue = new java.util.ArrayDeque<Object[]>();   // {nombre, tipo, bytes}
+    private Object[] saving;
+    /** Hay una ventana propia abierta (selector de archivos, guardar, voz del sistema): onStop NO vacía la página, así el resultado llega a la página viva. */
+    private boolean ownActivity;
+    /** 14 dic 2026 (QA-11): enlaces externos propios que se abren en el navegador del sistema (los mismos que en Windows y iPhone/Mac). */
+    static final String[] TRUSTED = { "github.com", "www.themoviedb.org", "themoviedb.org", "brave.com" };
     private volatile String playerUrl;
     private String userAgent;
     /** Reproductores de terceros: animaciones infinitas (zoom lento del fondo, onda del botón «play») y desenfoques (backdrop-filter) que la TV recalcula en
@@ -190,20 +199,25 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
-                return !(u != null && HOST.equals(u.getHost()));
+                if (u != null && HOST.equals(u.getHost())) return false;
+                // QA-11: un toque de la persona en un enlace propio (GitHub: descargar/actualizar apps, aviso legal) se abre en el navegador del sistema
+                if (u != null && request.isForMainFrame() && (Build.VERSION.SDK_INT < 24 || request.hasGesture()) && trustedExternal(u)) openExternal(u);
+                return true;
             }
 
             @SuppressWarnings("deprecation")
             @Override
-            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {   // solo Android < 7 (sin hasGesture)
                 Uri u = Uri.parse(url);
-                return !(u != null && HOST.equals(u.getHost()));
+                if (u != null && HOST.equals(u.getHost())) return false;
+                if (u != null && trustedExternal(u)) openExternal(u);
+                return true;
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
                 Uri u = url == null ? null : Uri.parse(url);
-                if (u != null && HOST.equals(u.getHost())) view.evaluateJavascript("window.__tcNT=" + org.json.JSONObject.quote(token) + ";", null);
+                if (u != null && HOST.equals(u.getHost())) { view.evaluateJavascript("window.__tcNT=" + org.json.JSONObject.quote(token) + ";", null); view.evaluateJavascript(DOWNLOAD_SHIM, null); }
                 if (clearOnLoad && u != null && HOST.equals(u.getHost())) { clearOnLoad = false; view.clearHistory(); }   // Atrás no vuelve a la página en blanco
                 setPointer(false, 0.5f, 0.5f);                    // una página nueva nunca hereda el puntero
             }
@@ -211,7 +225,21 @@ public class MainActivity extends Activity {
             @Override
             public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
                 ErrLog.add("webview", "motor del WebView cerrado (crash=" + (Build.VERSION.SDK_INT >= 26 && detail.didCrash()) + ")", "");
-                getSharedPreferences("tc", MODE_PRIVATE).edit().putBoolean("resume", true).apply();   // 7 dic 2026: al volver, retoma el título que se veía
+                // 14 dic 2026 (QA-12): la vista muerta se quita y se destruye (no se vuelve a usar) y se cuentan las caídas: con más de 2 en 60 s
+                // no se retoma el título (era lo que volvía a tumbar el motor) y con más de 4 se muestra una pantalla de error en lugar de reintentar sin fin.
+                android.content.SharedPreferences sp = getSharedPreferences("tc", MODE_PRIVATE);
+                long now = System.currentTimeMillis(), first = sp.getLong("crashT", 0);
+                int n = sp.getInt("crashN", 0);
+                if (now - first > 60000 || now < first) { first = now; n = 0; }
+                n++;
+                sp.edit().putLong("crashT", first).putInt("crashN", n).putBoolean("resume", n <= 2).apply();   // 7 dic 2026: al volver, retoma el título que se veía
+                if (view == web) {
+                    try { root.removeView(web); } catch (Throwable ignored) { }
+                    try { web.destroy(); } catch (Throwable ignored) { }
+                    web = null;
+                }
+                fullView = null; fullCallback = null;
+                if (n > 4) { showCrashScreen(); return true; }
                 recreate();                          // si el motor del WebView se cae (poca memoria), la app se recupera sola
                 return true;
             }
@@ -239,9 +267,58 @@ public class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(PermissionRequest request) { request.deny(); }
 
+            /** 14 dic 2026 (QA-10): <input type=file> (importar copia, subir captura del QR) abre el selector de documentos del sistema. */
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (fileCallback != null) { try { fileCallback.onReceiveValue(null); } catch (Throwable ignored) { } fileCallback = null; }
+                boolean images = false;
+                String[] acc = params == null ? null : params.getAcceptTypes();
+                if (acc != null && acc.length > 0) {
+                    images = true;
+                    for (String a : acc) if (a == null || !a.trim().toLowerCase(java.util.Locale.ROOT).startsWith("image/")) { images = false; break; }
+                }
+                // JSON: sin filtro de tipo (muchos gestores de archivos marcan .json como «octet-stream» o «text/plain» y lo dejarían gris)
+                String type = images ? "image/*" : "*/*";
+                android.content.Intent[] tries = {
+                        new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT),
+                        new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT) };
+                for (android.content.Intent i : tries) {
+                    i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+                    i.setType(type);
+                    try {
+                        fileCallback = cb;
+                        ownActivity = true;
+                        startActivityForResult(i, REQ_FILE);
+                        return true;
+                    } catch (Throwable t) {
+                        fileCallback = null;
+                        ownActivity = false;
+                    }
+                }
+                Toast.makeText(MainActivity.this, "Este equipo no tiene selector de archivos. Usa la transferencia con código QR.", Toast.LENGTH_LONG).show();
+                return false;
+            }
+
             @Override
             public Bitmap getDefaultVideoPoster() {            // sin el ícono gris de «play» de Android sobre los vídeos
                 return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+            }
+        });
+
+        // 14 dic 2026 (QA-10): descargas. Las de la propia página (blob:/data: con <a download>) las captura DOWNLOAD_SHIM y llegan por
+        // TatoNative.saveFile; esto es el respaldo para blob: de la página principal y para enlaces https propios (se abren en el navegador).
+        web.setDownloadListener(new android.webkit.DownloadListener() {
+            @Override
+            public void onDownloadStart(String url, String ua, String disposition, String mimetype, long length) {
+                if (url == null || web == null) return;
+                if (url.startsWith("blob:")) {
+                    String name = android.webkit.URLUtil.guessFileName(url, disposition, mimetype);
+                    web.evaluateJavascript("window.__tcSaveBlobUrl&&window.__tcSaveBlobUrl(" + org.json.JSONObject.quote(url) + "," + org.json.JSONObject.quote(name) + ")", null);
+                    return;
+                }
+                Uri u = Uri.parse(url);
+                if (("https".equals(u.getScheme())) && trustedExternal(u)) openExternal(u);
+                // data: y el resto: no se descargan aquí (podrían venir de un reproductor de terceros)
             }
         });
 
@@ -452,6 +529,7 @@ public class MainActivity extends Activity {
 
     private void exitFullscreen() {
         if (fullView == null) return;
+        if (web == null) { fullView = null; fullCallback = null; return; }
         revealKey = -1;
         root.removeView(fullView);
         fullView = null;
@@ -493,6 +571,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (fullView != null) { exitFullscreen(); return; }
+        if (web == null) { finish(); return; }
         web.evaluateJavascript("(window.tcHandleBack && window.tcHandleBack()) ? '1' : '0'", new ValueCallback<String>() {
             @Override
             public void onReceiveValue(String v) {
@@ -519,6 +598,146 @@ public class MainActivity extends Activity {
             return true;
         }
         return super.dispatchKeyEvent(e);
+    }
+
+    // ---------- Enlaces externos, archivos y descargas (14 dic 2026: QA-10, QA-11, QA-12) ----------
+    static boolean trustedExternal(Uri u) {
+        String h = u == null ? null : u.getHost();
+        if (h == null || !"https".equalsIgnoreCase(u.getScheme())) return false;
+        h = h.toLowerCase(java.util.Locale.ROOT);
+        for (String t : TRUSTED) if (h.equals(t)) return true;
+        return false;
+    }
+
+    /** Abre el enlace en el navegador del sistema (en algunas TV no hay ninguno: se avisa). */
+    void openExternal(Uri u) {
+        try {
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW, u);
+            i.addCategory(android.content.Intent.CATEGORY_BROWSABLE);
+            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Throwable t) {
+            Toast.makeText(this, "No hay navegador en este equipo para abrir " + u.getHost(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Página principal: captura los <a download> con blob:/data: (el WebView de Android no los descarga solo) y los pasa a TatoNative.saveFile.
+     *  Los blob: se leen con FileReader desde el objeto Blob (fetch(blob:) lo bloquearía la CSP de la página: connect-src no incluye blob:). */
+    static final String DOWNLOAD_SHIM = "(function(){if(window.__tcDl)return;window.__tcDl=1;var M={};"
+            + "try{var c=URL.createObjectURL,r=URL.revokeObjectURL;URL.createObjectURL=function(b){var u=c.apply(URL,arguments);try{if(b&&typeof Blob!=='undefined'&&b instanceof Blob)M[u]=b}catch(e){}return u};"
+            + "URL.revokeObjectURL=function(u){setTimeout(function(){delete M[u]},5000);return r.apply(URL,arguments)}}catch(e){}"
+            + "function send(n,m,b){try{if(window.TatoNative&&TatoNative.saveFile)TatoNative.saveFile(window.__tcNT||'',String(n||''),String(m||''),b)}catch(e){}}"
+            + "function fromBlob(b,n){try{var f=new FileReader();f.onload=function(){var s=String(f.result||'');send(n,b.type,s.slice(s.indexOf(',')+1))};f.readAsDataURL(b)}catch(e){}}"
+            + "window.__tcSaveBlobUrl=function(u,n){var b=M[u];if(b){fromBlob(b,n);return 1}return 0};"
+            + "document.addEventListener('click',function(e){var a=e.target;while(a&&a.nodeName!=='A')a=a.parentNode;"
+            + "if(!a||!a.hasAttribute||!a.hasAttribute('download'))return;var h=a.getAttribute('href')||'',n=a.getAttribute('download')||'';"
+            + "if(h.indexOf('data:')===0){var i=h.indexOf(','),meta=h.slice(5,i);if(i<0)return;e.preventDefault();"
+            + "if(meta.indexOf(';base64')<0){try{send(n,meta.split(';')[0],btoa(unescape(encodeURIComponent(decodeURIComponent(h.slice(i+1))))))}catch(x){}}"
+            + "else send(n,meta.split(';')[0],h.slice(i+1));}"
+            + "else if(h.indexOf('blob:')===0&&M[h]){e.preventDefault();fromBlob(M[h],n)}},true)})();";
+
+    static String safeName(String n) {
+        String s = n == null ? "" : n.replaceAll("[^\\w.\\- ]+", "_").replaceAll("^[.\\s]+", "").trim();
+        if (s.length() > 80) s = s.substring(s.length() - 80);
+        return s.isEmpty() ? "tatocine" : s;
+    }
+
+    static String safeMime(String m, String name) {
+        String l = m == null ? "" : m.toLowerCase(java.util.Locale.ROOT).trim();
+        if (l.equals("application/json") || l.equals("image/png") || l.equals("image/jpeg") || l.equals("image/webp") || l.equals("text/plain")) return l;
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        if (n.endsWith(".json")) return "application/json";
+        if (n.endsWith(".png")) return "image/png";
+        if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
+        return "application/octet-stream";
+    }
+
+    void enqueueSave(String name, String mime, byte[] data) {
+        if (saveQueue.size() >= 12) return;                    // nunca una cola sin fin de ventanas «Guardar»
+        saveQueue.add(new Object[] { name, mime, data });
+        if (saving == null) nextSave();
+    }
+
+    private void nextSave() {
+        saving = saveQueue.poll();
+        if (saving == null) return;
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        i.setType((String) saving[1]);
+        i.putExtra(android.content.Intent.EXTRA_TITLE, (String) saving[0]);
+        try {
+            ownActivity = true;
+            startActivityForResult(i, REQ_SAVE);
+        } catch (Throwable t) {                                 // sin ventana «Guardar» (algunas TV): directo a Descargas
+            ownActivity = false;
+            String where = saveToDownloads((String) saving[0], (String) saving[1], (byte[]) saving[2]);
+            Toast.makeText(this, where != null ? "Guardado en " + where : "No se pudo guardar el archivo", Toast.LENGTH_LONG).show();
+            saving = null;
+            nextSave();
+        }
+    }
+
+    /** Respaldo sin selector: Descargas (Android 10+, MediaStore) o la carpeta de la app. Devuelve dónde quedó o null. */
+    private String saveToDownloads(String name, String mime, byte[] data) {
+        java.io.OutputStream out = null;
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime);
+                v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS);
+                Uri u = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (u == null) return null;
+                out = getContentResolver().openOutputStream(u);
+                if (out == null) return null;
+                out.write(data);
+                return "Descargas/" + name;
+            }
+            java.io.File d = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS);
+            if (d == null) return null;
+            if (!d.exists() && !d.mkdirs()) return null;
+            java.io.File f = new java.io.File(d, name);
+            out = new java.io.FileOutputStream(f);
+            out.write(data);
+            return f.getPath();
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            if (out != null) try { out.close(); } catch (Throwable ignored) { }
+        }
+    }
+
+    /** QA-12: el motor del WebView se cayó varias veces seguidas: pantalla de error con «Reintentar» (sin bucle infinito). */
+    private void showCrashScreen() {
+        try {
+            root.removeAllViews();
+            android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+            box.setOrientation(android.widget.LinearLayout.VERTICAL);
+            box.setGravity(android.view.Gravity.CENTER);
+            box.setPadding(48, 48, 48, 48);
+            android.widget.TextView msg = new android.widget.TextView(this);
+            msg.setText("TatoCine se cerró varias veces por falta de memoria del equipo.\nCierra otras apps y vuelve a intentarlo.");
+            msg.setTextColor(Color.WHITE);
+            msg.setTextSize(20);
+            msg.setGravity(android.view.Gravity.CENTER);
+            box.addView(msg);
+            android.widget.Button again = new android.widget.Button(this);
+            again.setText("Reintentar");
+            again.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    getSharedPreferences("tc", MODE_PRIVATE).edit().remove("crashN").remove("crashT").putBoolean("resume", false).apply();
+                    recreate();
+                }
+            });
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = 32;
+            box.addView(again, lp);
+            root.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            again.setFocusable(true);
+            again.requestFocus();
+        } catch (Throwable t) {
+            finish();
+        }
     }
 
     /** Puente JS. Todo lo que cambia algo pide el token de la página principal (los reproductores de terceros no lo tienen). */
@@ -577,6 +796,7 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                    if (web == null) return;
                     if (!web.hasFocus()) web.requestFocus();      // si ya tiene el foco NO se pide otra vez: el WebView lo tomaría como «entrar desde arriba» y movería el foco al menú
                     if (imm != null) imm.showSoftInput(web, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
                 }
@@ -634,6 +854,17 @@ public class MainActivity extends Activity {
                 final String js = "window.__tcHsDone&&window.__tcHsDone(" + id + "," + org.json.JSONObject.quote(u == null ? "" : u) + ");";
                 runOnUiThread(new Runnable() { @Override public void run() { try { web.evaluateJavascript(js, null); } catch (Throwable e) { } } });
             } }, "tc-vimeos").start();
+        }
+
+        /** 14 dic 2026 (QA-10): guarda un archivo que la página quiere descargar (copia de seguridad, diagnóstico, imágenes). Solo la página
+         *  principal (token). La persona elige dónde guardarlo (ventana «Guardar» del sistema); si el equipo no la tiene, va a Descargas. */
+        @android.webkit.JavascriptInterface
+        public void saveFile(String t, String name, String mime, String b64) {
+            if (!ok(t) || b64 == null || b64.length() > 40 * 1024 * 1024) return;
+            final byte[] data;
+            try { data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT); } catch (Throwable e) { return; }
+            final String n = safeName(name), m = safeMime(mime, n);
+            runOnUiThread(new Runnable() { @Override public void run() { enqueueSave(n, m, data); } });
         }
 
         @android.webkit.JavascriptInterface
@@ -950,7 +1181,7 @@ public class MainActivity extends Activity {
                     // 8 dic 2026 (TV: «no reconoce bien el micrófono»): el servicio de Google suele decir «ocupado» (8) o «cliente» (5) si se
                     // vuelve a abrir muy rápido tras hablar la IA; antes eso saltaba a la ventana de voz del sistema. Se reintenta una vez en 400 ms.
                     if ((code == android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY || code == android.speech.SpeechRecognizer.ERROR_CLIENT) && !busyRetried) {
-                        busyRetried = true; web.postDelayed(new Runnable() { @Override public void run() { startRecognizer(); } }, 400); return;
+                        busyRetried = true; if (web == null) return; web.postDelayed(new Runnable() { @Override public void run() { startRecognizer(); } }, 400); return;
                     }
                     if (!voiceFallbackTried) { voiceFallbackTried = true; startVoiceActivity(); return; }   // el servicio falló: ventana de voz del sistema
                     voiceEvent("error", String.valueOf(code));
@@ -990,6 +1221,7 @@ public class MainActivity extends Activity {
 
     /** Estado de la voz para la página: ready (escuchando), speech, partial (texto parcial), end, denied (sin permiso), error */
     private void voiceEvent(String type, String text) {
+        if (web == null) return;
         web.evaluateJavascript("window.tcNativeVoiceEvent && window.tcNativeVoiceEvent(" + org.json.JSONObject.quote(type) + "," + (text == null ? "null" : org.json.JSONObject.quote(text)) + ");", null);
     }
 
@@ -1012,20 +1244,50 @@ public class MainActivity extends Activity {
             if (pick != null) i.setPackage(pick);
         } catch (Throwable ignored) { }
         try {
+            ownActivity = true;                                  // QA-35/n.º 13: la página no se vacía mientras está la ventana de voz
             startActivityForResult(i, REQ_VOICE);
         } catch (Throwable t) {
+            ownActivity = false;
             voiceResult(null);
         }
     }
 
     private void voiceResult(String text) {
+        if (web == null) return;
         web.evaluateJavascript("window.tcNativeVoice && window.tcNativeVoice(" + (text == null ? "null" : org.json.JSONObject.quote(text)) + ");", null);
     }
 
     @Override
     protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_FILE) {
+            ownActivity = false;
+            ValueCallback<Uri[]> cb = fileCallback;
+            fileCallback = null;
+            if (cb != null) {
+                Uri[] r = null;
+                try { r = WebChromeClient.FileChooserParams.parseResult(res, data); } catch (Throwable ignored) { }
+                try { cb.onReceiveValue(r); } catch (Throwable ignored) { }
+            }
+            return;
+        }
+        if (req == REQ_SAVE) {
+            ownActivity = false;
+            Object[] job = saving;
+            saving = null;
+            if (job != null && res == RESULT_OK && data != null && data.getData() != null) {
+                java.io.OutputStream out = null;
+                boolean ok = false;
+                try { out = getContentResolver().openOutputStream(data.getData(), "w"); if (out != null) { out.write((byte[]) job[2]); ok = true; } }
+                catch (Throwable ignored) { }
+                finally { if (out != null) try { out.close(); } catch (Throwable ignored) { } }
+                Toast.makeText(this, ok ? "Archivo guardado" : "No se pudo guardar el archivo", Toast.LENGTH_SHORT).show();
+            }
+            nextSave();
+            return;
+        }
         if (req != REQ_VOICE) return;
+        ownActivity = false;
         String text = null;
         if (res == RESULT_OK && data != null) {
             java.util.ArrayList<String> r = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
@@ -1059,9 +1321,17 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
-        stopped = true;
         allowAds = false; adsConsent = false;                                  // al salir de la app se vuelve a preguntar
         stopRecognizer();
+        if (ownActivity && web != null) {
+            // 14 dic 2026 (QA-10): ventana propia (selector de archivos, «Guardar», voz del sistema): la página se queda tal cual para recibir el
+            // resultado; solo se pausan los vídeos. Al volver no se recarga (stopped sigue en false).
+            try { web.evaluateJavascript("try{document.querySelectorAll('video,audio').forEach(function(v){try{v.pause()}catch(e){}})}catch(e){}", null); } catch (Exception e) { }
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            super.onStop();
+            return;
+        }
+        stopped = true;
         if (web != null) {
             try { web.evaluateJavascript("try{if(typeof closePlayer==='function')closePlayer()}catch(e){}try{document.querySelectorAll('video,audio').forEach(function(v){try{v.pause();v.removeAttribute('src');v.load()}catch(e){}})}catch(e){}", null); } catch (Exception e) { }
             web.stopLoading();
@@ -1090,7 +1360,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         unmuteTv();
-        web.onResume();
+        if (web != null) web.onResume();
         hideSystemUi();
         // La TV no debe apagarse ni poner el protector mientras TatoCine esté en pantalla (onStop quita la bandera; aquí se repone al volver)
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -1098,7 +1368,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        web.onPause();
+        if (web != null) web.onPause();
         super.onPause();
     }
 

@@ -135,6 +135,8 @@ function tcIgBusy() {
       if (typeof isKidProfile === "function" && isKidProfile()) return;
       var p = typeof getActiveProfile === "function" ? getActiveProfile() : null; if (p && p.kind === "kid") return;
       if (tcIgBusy()) { setTimeout(check, 3000); return; }
+      var s2 = tcIgState();                                                // QA-34: otra pestaña ya lo mostró mientras se esperaba
+      if (s2.off || (s2.last && Date.now() - s2.last < TC_IG_EVERY_DAYS * 864e5)) return;
       tcIgShow();
     } catch (e) { }
   }, 9000);

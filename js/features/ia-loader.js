@@ -49,6 +49,8 @@ function tcLoadIA(cb) { tcLoadLazy("ia", cb); }
   if (typeof registerAction === "function") registerAction("open-wrapped", wrapStub);
   // Precarga en segundo plano cuando la app ya terminó de arrancar
   function idle() { var go = function () { tcLoadIA(); tcLoadLazy("wrapped"); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }
-  function later() { setTimeout(idle, 3500); }
+  // En la TV y en modo ligero no se precarga (memoria y CPU justas): se carga al abrirla con el botón o el comando
+  function light() { var de = document.documentElement, b = document.body; return (typeof IS_TV !== "undefined" && IS_TV) || de.classList.contains("tc-tv") || (b && (b.classList.contains("tv-mode") || b.classList.contains("lite"))); }
+  function later() { if (!light()) setTimeout(function () { if (!light()) idle(); }, 3500); }
   if (document.readyState === "complete") later(); else window.addEventListener("load", later);
 })();

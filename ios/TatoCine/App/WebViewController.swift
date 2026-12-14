@@ -58,15 +58,21 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             if let list = list { self.web.configuration.userContentController.add(list) }
             self.boot()
         }
+        // 14 dic 2026 (QA-8): al volver del segundo plano, comprobar que el servidor local sigue escuchando
+        NotificationCenter.default.addObserver(self, selector: #selector(appWillEnterForeground), name: UIApplication.willEnterForegroundNotification, object: nil)
     }
+
+    deinit { NotificationCenter.default.removeObserver(self) }
 
     /// Arranca el servidor local; la primera vez migra los datos de la versión anterior (Vercel) y luego abre la app local.
     private func boot() {
         guard let res = Bundle.main.resourceURL, let srv = LocalServer(root: res.appendingPathComponent("site")) else { openApp(Self.remote); return }
         server = srv
-        srv.start { [weak self] ok in
+        // 14 dic 2026 (QA-14): si el puerto está ocupado NO se cae al sitio remoto (otro origen: sin perfiles ni favoritos, dominio viejo
+        // y con reto anti-bots). Se reintenta y, si sigue sin poder, se muestra un aviso nativo con «Reintentar».
+        srv.start(attempts: 5) { [weak self] ok in
             guard let self = self else { return }
-            if !ok { self.openApp(Self.remote); return }
+            if !ok { self.showServerError(); return }
             self.home = Self.local
             if UserDefaults.standard.bool(forKey: Self.migratedKey) { self.openApp(Self.local); return }
             self.phase = .readOld
@@ -76,7 +82,61 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     private func openApp(_ u: URL) { phase = .app; home = u; web.load(URLRequest(url: u)) }
 
+    /// Aviso nativo cuando el servidor local no puede escuchar en 127.0.0.1:47321 (puerto ocupado por otro programa).
+    private func showServerError() {
+        guard presentedViewController == nil else { return }
+        let a = UIAlertController(title: "TatoCine no puede abrirse",
+                                  message: "Otro programa está usando el puerto \(LocalServer.port) de este equipo. Ciérralo y vuelve a intentarlo.",
+                                  preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "Reintentar", style: .default) { [weak self] _ in
+            guard let self = self else { return }
+            if self.home == Self.local, self.phase == .app {
+                self.server?.start(attempts: 3) { [weak self] ok in
+                    guard let self = self else { return }
+                    if ok { self.web.load(URLRequest(url: Self.local)) } else { self.showServerError() }
+                }
+            } else {
+                self.boot()
+            }
+        })
+        present(a, animated: true)
+    }
+
+    /// 14 dic 2026 (QA-8): al volver al primer plano se comprueba el servidor (y se rearranca si iOS lo cerró) y, si la página quedó
+    /// rota (sin contenido, en otro origen o con el motor caído), se vuelve a cargar. Si está bien, no se toca (no se pierde lo que se veía).
+    @objc private func appWillEnterForeground() {
+        guard phase == .app, home == Self.local, let srv = server else { return }
+        srv.ensureAlive { [weak self] ok, _ in
+            guard let self = self else { return }
+            if !ok { self.showServerError(); return }
+            self.reloadIfBroken()
+        }
+    }
+
+    private func reloadIfBroken() {
+        guard web.url != nil else { web.load(URLRequest(url: Self.local)); return }
+        let js = "(function(){try{return (location.origin===\"\(LocalServer.origin)\"&&document.body&&document.body.childElementCount>0)?1:0}catch(e){return 0}})()"
+        web.evaluateJavaScript(js) { [weak self] v, err in
+            guard let self = self else { return }
+            if err != nil || (v as? NSNumber)?.intValue != 1 { self.web.load(URLRequest(url: Self.local)) }
+        }
+    }
+
+    /// Si la página principal no pudo cargar desde el servidor local (se cayó), se rearranca y se reintenta una vez.
+    private var retriedLoad = false
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        guard phase == .app, home == Self.local, !retriedLoad, let srv = server else { return }
+        let e = error as NSError
+        guard e.domain == NSURLErrorDomain, e.code != NSURLErrorCancelled else { return }
+        retriedLoad = true
+        srv.ensureAlive { [weak self] ok, _ in
+            guard let self = self else { return }
+            if ok { self.web.load(URLRequest(url: Self.local)) } else { self.showServerError() }
+        }
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if phase == .app { retriedLoad = false }
         switch phase {
         case .readOld:
             webView.evaluateJavaScript("(function(){try{return JSON.stringify(localStorage)}catch(e){return '{}'}})()") { [weak self] v, _ in
@@ -134,7 +194,14 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     }
 
     // Si iOS cierra el motor de la página (poca memoria), se vuelve a cargar sola
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.load(URLRequest(url: home)) }
+    // 14 dic 2026 (QA-8): antes de recargar se comprueba que el servidor local siga vivo.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard home == Self.local, let srv = server else { webView.load(URLRequest(url: home)); return }
+        srv.ensureAlive { [weak self] ok, _ in
+            guard let self = self else { return }
+            if ok { self.web.load(URLRequest(url: self.home)) } else { self.showServerError() }
+        }
+    }
 }
 
 /// 8 dic 2026 · Vibración del iPhone (Taptic Engine), como en las apps nativas. Solo la página principal puede pedirla (nunca los reproductores).

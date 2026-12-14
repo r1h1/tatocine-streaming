@@ -78,12 +78,6 @@
   text-shadow: 0 2px 8px rgba(0, 0, 0, .7);
 }
 
-.list-count {
-  margin-top: 3px;
-  color: rgba(255, 255, 255, .72);
-  font-size: calc(12px * var(--ts, 1) - var(--fd, 0px));
-}
-
 .list-edit {
   position: absolute;
   top: 8px;

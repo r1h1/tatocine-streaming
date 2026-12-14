@@ -167,15 +167,6 @@
       ]
     },
     {
-      "source": "/llm.txt",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=3600"
-        }
-      ]
-    },
-    {
       "source": "/404.html",
       "headers": [
         {

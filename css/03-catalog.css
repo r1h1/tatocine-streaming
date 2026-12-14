@@ -65,6 +65,9 @@
       font-weight: 600;
       color: #fff;
       letter-spacing: -0.5px;
+      overflow-wrap: anywhere;   /* QA-24: «Resultados para "xxxx…"» sin espacios ya no ensancha la página en el móvil */
+      word-break: break-word;
+      min-width: 0;
     }
 
     .row-clear-btn {

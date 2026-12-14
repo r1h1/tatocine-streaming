@@ -14,7 +14,7 @@ var TC_HOUSE_ADS = {
   items: [
     { id: "tinitravel", name: "TiniTravel", icon: "icons/ads/tinitravel.png", url: "https://tinitravel.vercel.app",
       text: { es: "Planea tu viaje: itinerario, visas, boletos y documentos en un solo lugar.", en: "Plan your trip: itinerary, visas, tickets and documents in one place." } },
-    { id: "ufoscan", name: "UtzScan", icon: "icons/ads/ufoscan.png", url: "https://ufoscan.vercel.app",
+    { id: "ufoscan", name: "UtzScan", icon: "icons/ads/ufoscan.png", url: "",   // 14 dic 2026: ufoscan.vercel.app es de OTRA persona; UtzScan no tiene web pública (el dueño no la publica en Vercel)
       text: { es: "Escanea un papel y conviértelo en PDF, texto o tarjetas para estudiar. Todo en tu dispositivo.", en: "Scan a paper and turn it into a PDF, text or study cards. All on your device." } },
     { id: "tutuqui", name: "TuTuQui", icon: "icons/ads/tutuqui.png", url: "https://tuqui-frontend.onrender.com/",
       text: { es: "Decisiones financieras más claras para Guatemala.", en: "Clearer financial decisions for Guatemala." } }

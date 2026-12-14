@@ -25,3 +25,15 @@ function tcSplitEpisodes(eps) {
   });
   return out;
 }
+/** Fecha local de hoy en «AAAA-MM-DD» (el formato de air_date de TMDB). */
+function tcTodayKey() {
+  var d = new Date();
+  return d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1) + "-" + (d.getDate() < 10 ? "0" : "") + d.getDate();
+}
+/** QA-18 (14 dic 2026): sin los episodios que aún no se emiten. Fuera los de fecha futura; los que no tienen fecha solo se quitan
+ *  si otros episodios de la temporada sí la tienen (TMDB ya fechó la serie: sin fecha = anunciado). Si no hay ninguna fecha, se deja todo. */
+function tcAiredEpisodes(eps) {
+  eps = eps || [];
+  var today = tcTodayKey(), dated = eps.some(function (e) { return !!e.air_date; });
+  return eps.filter(function (e) { return e.air_date ? e.air_date <= today : !dated; });
+}

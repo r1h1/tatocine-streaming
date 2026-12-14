@@ -17,7 +17,7 @@
       var ep = Number($episodeSelect.value || 0), season = Number($seasonSelect.value || 0);
       var later = (currentTvEpisodes || []).some(function (e) { return Number(e.episode_number) > ep; });
       if (later) return true;
-      return (currentTvSeasons || []).some(function (x) { return Number(x.season_number) > season && Number(x.episode_count || 0) > 0; });
+      return (currentTvSeasons || []).some(function (x) { return Number(x.season_number) > season && Number(x.episode_count || 0) > 0 && !(x.air_date && x.air_date > tcTodayKey()); });   // QA-18: temporadas aún no estrenadas no cuentan
     }
     function showNextEpisodePrompt() {
       if (document.querySelector(".next-ep-prompt") || !hasNextEpisode()) return;

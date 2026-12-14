@@ -51,16 +51,21 @@ function renderEpisodes(data, type, id, title) {
   loadSeasonEpisodes(id, seasons[0].season_number);
 }
 
+/** Fecha de emisión (AAAA-MM-DD de TMDB) en el formato del idioma del perfil; si algo falla, la fecha tal cual. */
+function epDate(d) {
+  if (!d) return "";
+  try { var t = new Date(d + "T12:00:00"); if (isNaN(t)) return d; return t.toLocaleDateString(typeof tcLocaleTag === "function" ? tcLocaleTag() : undefined, { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return d; }
+}
 function episodeCardHTML(ep, season, isLastAired) {
   var today = new Date().toISOString().slice(0, 10);
   var upcoming = !ep.air_date || ep.air_date > today;
   var img = ep.still_path ? IMG_W185 + ep.still_path : "";
-  var meta = [ep.runtime ? ep.runtime + " min" : "", ep.air_date || ""].filter(Boolean).join(" · ");
+  var meta = [ep.runtime ? ep.runtime + " min" : "", epDate(ep.air_date)].filter(Boolean).join(" · ");
   return '<div class="ep-item' + (upcoming ? " ep-upcoming" : "") + '" tabindex="0" role="button" data-season="' + season + '" data-ep="' + ep.episode_number + '"' + (upcoming ? ' aria-disabled="true"' : "") + ">" +
     '<div class="ep-thumb">' + (img ? '<img loading="lazy" decoding="async" alt="" src="' + escapeHTML(img) + '" data-fb="remove">' : "") +
     '<span class="ep-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></div>' +
     '<div class="ep-info"><div class="ep-title" data-i18n="skip">' + ep.episode_number + ". " + escapeHTML(ep.name || "") + "</div>" +
-    '<div class="ep-meta">' + (upcoming ? L("Próximamente", "Coming soon") + (ep.air_date ? " · " + ep.air_date : "") : escapeHTML(meta)) + "</div>" +
+    '<div class="ep-meta">' + (upcoming ? L("Próximamente", "Coming soon") + (ep.air_date ? " · " + escapeHTML(epDate(ep.air_date)) : "") : escapeHTML(meta)) + "</div>" +
     (ep.overview ? '<p class="ep-overview" data-i18n="skip">' + escapeHTML(ep.overview) + "</p>" : "") + "</div></div>";
 }
 

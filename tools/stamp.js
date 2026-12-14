@@ -48,7 +48,7 @@ function plan() {
     if (r === "sw.js") data = Buffer.from(data.toString("utf8").replace(/^const VERSION = ".*";$/m, "const VERSION = \"\";"));   // la línea de versión no cuenta
     h.update(r + "\0"); h.update(data); h.update("\0");
   }
-  return { version: "5.6-" + h.digest("hex").slice(0, 8), index, qr };
+  return { version: "5.7-" + h.digest("hex").slice(0, 8), index, qr };
 }
 module.exports = { plan, versionHtml, versionVendorLiterals, sha, compute: () => plan().version };
 if (require.main === module) {

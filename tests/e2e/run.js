@@ -47,7 +47,7 @@ function serve(rootDir) {
 const results = [];
 async function main() {
   const { srv, url } = await serve();
-  const browser = await chromium.launch({ executablePath: findBrowser(), args: ["--no-sandbox"] });
+  const browser = await chromium.launch({ executablePath: findBrowser(), args: ["--no-sandbox", "--mute-audio"] });
   async function fresh(opts) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "es-ES", ...opts });
     if (process.env.TMDB_MOCK) await require("./mock-tmdb").install(ctx);           // sin red: TMDB e imágenes simulados (ver mock-tmdb.js)
@@ -952,7 +952,7 @@ async function main() {
     }
     await page.evaluate(() => closePlayer());
   });
-  await test("Reproductor: en la web empieza SIEMPRE en OP1 (MovieMaster, aunque se haya elegido OP2: aviso de antivirus de VideoAPI); si OP1 avisa con «mm:hello» se queda y si no responde se cambia solo", async (page) => {
+  await test("Reproductor: en la web empieza SIEMPRE en OP1 (MovieMaster, aunque se haya elegido OP2: aviso de antivirus de VideoAPI); si OP1 avisa con «mm:hello» se queda; si su página cargó pero no avisa, TAMPOCO se cambia solo (14 dic 2026: solo se sugiere otro)", async (page) => {
     let mmHello = true;
     await page.route("https://videoapi.la/**", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><title>No disponible</title><h1>Contenido no disponible</h1>" }));
     await page.route("https://api.moviemaster.lat/**", (r) => r.fulfill({ contentType: "text/html", body: mmHello ? "<!doctype html><script>parent.postMessage('mm:hello','*')</script>ok" : "<!doctype html>sin respuesta" }));
@@ -974,7 +974,7 @@ async function main() {
     eq(r.first, "api.moviemaster.lat", "en la web debe empezar en MovieMaster:"); eq(r.now, "api.moviemaster.lat", "MovieMaster respondió «mm:hello» y debía quedarse:");
     mmHello = false; await page.waitForTimeout(300);
     r = await run();
-    eq(r.first, "api.moviemaster.lat", "en la web debe empezar en MovieMaster:"); ok(!r.same, "MovieMaster no respondió y no se cambió de servidor (a otro o a su versión subtitulada): " + JSON.stringify(r));
+    eq(r.first, "api.moviemaster.lat", "en la web debe empezar en MovieMaster:"); ok(r.same, "la página de MovieMaster cargó sin avisar y se cambió de servidor solo (no debe): " + JSON.stringify(r));
   });
   await test("Servidores: los nombres guardados ESP1–ESP5 pasan a OP1–OP5 y ENG1 a OP1 (preferido y memoria por título), una sola vez", async (page) => {
     await enter(page);

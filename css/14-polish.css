@@ -86,10 +86,6 @@
       display: none !important;
     }
 
-    .continue-card.has-progress .card-overlay {
-      padding-bottom: 24px;
-    }
-
     .continue-progress {
       bottom: 9px;
     }
@@ -208,10 +204,6 @@
       }
     }
 
-    .continue-card.has-progress .card-overlay {
-      padding-bottom: 27px;
-    }
-
     /* Modal de perfil sin texto de ayuda bajo el título */
     .tc-profile-create-subtitle[hidden] {
       display: none;
@@ -222,10 +214,6 @@
     }
 
     /* V9: engranaje de ajustes en la barra, lápiz de editar lista, ayudas ocultas */
-    .tc-profile-hint[hidden] {
-      display: none;
-    }
-
     .fav-edit-btn {
       display: inline-flex;
       align-items: center;

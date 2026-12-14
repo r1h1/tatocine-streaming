@@ -67,7 +67,7 @@ function openDetails(id, type) {
         var runtime = data.runtime
           ? data.runtime + " min"
           : data.number_of_seasons
-            ? data.number_of_seasons + L(" temporadas", " seasons")
+            ? data.number_of_seasons + (data.number_of_seasons === 1 ? L(" temporada", " season") : L(" temporadas", " seasons"))
             : "";
         var status = data.status || "";
         var statusText = getStatusText(status);
@@ -331,22 +331,6 @@ function openDetails(id, type) {
       }
     }
 
-    /** Biografía corta: 1 o 2 frases (máx. ~220 caracteres), sin paréntesis ni datos de edad o fechas de nacimiento. */
-    function shortBio(text) {
-      var t = String(text || "").replace(/\s+/g, " ").replace(/\([^)]*\)/g, "").replace(/\s{2,}/g, " ").trim();
-      var sentences = (t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t]).map(function (x) { return x.trim(); }).filter(function (x) {
-        return x && !/\b(\d+ years? old|\d+ años|nació el|nacido el|born on|born in \d{4}|falleció|died)\b/i.test(x);
-      });
-      if (!sentences.length) sentences = [t];
-      var out = "";
-      for (var i = 0; i < sentences.length; i++) {
-        if (out && (out + " " + sentences[i]).length > 220) break;
-        out = out ? out + " " + sentences[i] : sentences[i];
-        if (out.length >= 110) break;
-      }
-      if (out.length > 240) out = out.slice(0, 237).replace(/[\s.,;:!?-]+\S*$/, "") + "…";
-      return out;
-    }
     function openActor(actorId) {
       $actorModal.classList.add("open");
       $actorModal.classList.add("is-loading");

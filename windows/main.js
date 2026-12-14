@@ -5,7 +5,7 @@
  * Igual que las apps de Google TV y Mac/iPhone: bloqueador de anuncios en todos los marcos, sin ventanas emergentes y la página
  * principal nunca sale de TatoCine. Una sola ventana (si se abre otra vez, se enfoca la existente).
  */
-const { app, BrowserWindow, session, shell } = require("electron");
+const { app, BrowserWindow, session, shell, dialog } = require("electron");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -29,10 +29,11 @@ function startServer() {
     const root = path.resolve(SITE);
     const srv = http.createServer((req, res) => {
       if (req.method === "POST" || req.method === "OPTIONS") { res.writeHead(204); return res.end(); }   // /api/errlog: sin servidor aquí
-      let p = decodeURIComponent((req.url || "/").split("?")[0].split("#")[0]);
+      let p;
+      try { p = decodeURIComponent((req.url || "/").split("?")[0].split("#")[0]); } catch (e) { res.writeHead(400); return res.end(); }   // URL malformada: no tumba la app
       if (p === "/" || p === "") p = "/index.html";
       let file = path.resolve(root, "." + p);
-      if (!file.startsWith(root)) { res.writeHead(404); return res.end(); }
+      if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(404); return res.end(); }   // con separador: «site2» no pasa por «site»
       try { if (fs.statSync(file).isDirectory()) file = path.join(file, "index.html"); } catch (e) { /* 404 abajo */ }
       fs.readFile(file, (err, data) => {
         if (err) { res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" }); return res.end(fs.existsSync(path.join(root, "404.html")) ? fs.readFileSync(path.join(root, "404.html")) : ""); }
@@ -71,8 +72,34 @@ else {
   app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(async () => {
     session.defaultSession.webRequest.onBeforeRequest({ urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] }, (d, cb) => cb({ cancel: isAd(d.url) }));
-    session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(["fullscreen", "media", "clipboard-sanitized-write"].includes(perm)));
-    try { await startServer(); } catch (e) { /* puerto ocupado: otra copia ya sirve el sitio */ }
+    // 14 dic 2026 (QA-6): micrófono (búsqueda por voz) y cámara (lector del QR) SOLO para la página principal de TatoCine
+    // (marco principal servido desde 127.0.0.1:PORT). Los iframes de reproductores y anuncios de terceros nunca reciben "media".
+    const isOwnMain = (url, isMainFrame) => { try { return isMainFrame === true && new URL(url).origin === ORIGIN; } catch (e) { return false; } };
+    session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) => {
+      const d = details || {};
+      if (perm === "media") {
+        const types = Array.isArray(d.mediaTypes) ? d.mediaTypes : [];
+        return cb(isOwnMain(d.requestingUrl, d.isMainFrame) && types.every((t) => t === "audio" || t === "video"));
+      }
+      cb(["fullscreen", "clipboard-sanitized-write"].includes(perm));
+    });
+    session.defaultSession.setPermissionCheckHandler((wc, perm, requestingOrigin, details) => {
+      if (perm !== "media") return true;   // el resto sigue como antes (lo filtra el handler de arriba)
+      const d = details || {};
+      const origin = requestingOrigin || d.securityOrigin || d.requestingUrl || "";
+      try { return d.isMainFrame === true && new URL(origin).origin === ORIGIN; } catch (e) { return false; }
+    });
+    // 14 dic 2026 (SEC-4): si el puerto está ocupado NO se carga lo que sirva ese otro programa (tendría el mismo origen que TatoCine
+    // y vería sus datos). La app es de instancia única, así que no es «otra copia»: se reintenta y, si sigue ocupado, se avisa y se sale.
+    for (let tries = 0; ; tries++) {
+      try { await startServer(); break; } catch (e) {
+        if (tries < 3) { await new Promise((r) => setTimeout(r, 700)); continue; }
+        const r = await dialog.showMessageBox({ type: "error", title: "TatoCine", buttons: ["Reintentar", "Salir"], defaultId: 0, cancelId: 1, noLink: true,
+          message: "TatoCine no puede abrirse", detail: "Otro programa está usando el puerto " + PORT + " de este equipo (" + ((e && e.code) || "error") + "). Ciérralo o reinicia el equipo y vuelve a intentarlo." });
+        if (r.response === 0) { tries = -1; continue; }
+        app.quit(); return;
+      }
+    }
     createWindow();
   });
   app.on("window-all-closed", () => app.quit());

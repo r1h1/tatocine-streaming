@@ -77,8 +77,9 @@
   }
   /** Página al principio, sin animación aunque el CSS tenga scroll suave. */
   window.tcScrollTop = function () { lockY = null; try { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, 0); } };
+  // 14 dic 2026: performSearch ya NO sube la página (regla del dueño: al buscar no se mueve nada, tampoco con Enter)
   if (typeof decorate === "function") {
-    ["switchView", "performSearch"].forEach(function (name) { try { decorate(name, function (original) { return function () { window.tcScrollTop(); return original.apply(this, arguments); }; }); } catch (e) { } });
+    ["switchView"].forEach(function (name) { try { decorate(name, function (original) { return function () { window.tcScrollTop(); return original.apply(this, arguments); }; }); } catch (e) { } });
   }
   window.tcScrollTop();
 })();

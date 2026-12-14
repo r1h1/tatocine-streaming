@@ -8,6 +8,8 @@
     let currentView = "home";
     let myList = readLocalJSON(profileStorageKey("tatoList"), []);
     let continueWatching = readLocalJSON(profileStorageKey("tatoContinue"), []);
+    if (!Array.isArray(myList)) myList = [];                         // QA-25: datos con forma inválida ({} o un número) dejaban la portada vacía
+    if (!Array.isArray(continueWatching)) continueWatching = [];
     let localAnalytics = readLocalJSON(profileStorageKey(LOCAL_ANALYTICS_KEY), { items: [] });
     if (!localAnalytics || !Array.isArray(localAnalytics.items)) localAnalytics = { items: [] };
     let autoNextEpisode = readLocalJSON(profileStorageKey("tatoAutoNextEpisode"), true) !== false;

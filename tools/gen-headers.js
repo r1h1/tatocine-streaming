@@ -40,7 +40,6 @@ const RULES = [
   { p: "/robots.txt", v: "/robots.txt", h: [["Cache-Control", SHORT]] },
   { p: "/sitemap.xml", v: "/sitemap.xml", h: [["Cache-Control", SHORT]] },
   { p: "/llms.txt", v: "/llms.txt", h: [["Cache-Control", SHORT]] },
-  { p: "/llm.txt", v: "/llm.txt", h: [["Cache-Control", SHORT]] },
   { p: "/404.html", v: "/404.html", h: [["X-Robots-Tag", "noindex"], ["Cache-Control", NOCACHE]] },
   { p: "/500.html", v: "/500.html", h: [["X-Robots-Tag", "noindex"], ["Cache-Control", NOCACHE]] }
 ];

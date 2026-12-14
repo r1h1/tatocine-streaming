@@ -145,9 +145,10 @@
       if (!watch.exact) watch.epSecs += 5;
       if (total) setContinuePct(Math.max(1, Math.min(99, Math.round(watch.epSecs / total * 100))));
       if (!watch.counted && total && watch.epSecs >= total * 0.8) markCompleted();
-      // Solo si se conoce la duración real y ya se cumplió completa (nunca con una duración supuesta).
+      // Solo si se conoce la duración real y ya se cumplió completa (nunca con una duración supuesta). QA-20: y solo con el tiempo
+      // REAL del reproductor (watch.exact): el reloj sigue contando con el vídeo en pausa y saltaba de episodio a mitad.
       var known = watchKnownRuntimeSec();
-      if (watch.type === "tv" && autoNextEpisode && known && watch.epSecs >= known - (watch.exact ? 4 : 0) && !watch.nextPrompted) {
+      if (watch.type === "tv" && autoNextEpisode && known && watch.exact && watch.epSecs >= known - 4 && !watch.nextPrompted) {
         watch.nextPrompted = true;
         showNextEpisodePrompt();
       }

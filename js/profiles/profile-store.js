@@ -172,7 +172,7 @@
       var err = document.getElementById("tc-pin-error");
       if (!pinProfile || !input) return;
       var wait = pinLockedUntil - Date.now();
-      if (wait > 0) { if (err) err.textContent = "Demasiados intentos. Espera " + Math.ceil(wait / 1000) + " s."; return; }
+      if (wait > 0) { if (err) err.textContent = L("Demasiados intentos. Espera " + Math.ceil(wait / 1000) + " s.", "Too many attempts. Wait " + Math.ceil(wait / 1000) + " s."); return; }
       var value = String(input.value || "").trim();
       if (hashPin(value, pinProfile.pin.s) === pinProfile.pin.h) {
         var cb = pinCallback;

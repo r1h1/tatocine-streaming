@@ -90,7 +90,7 @@
 }
 
 /* ---------- Tamaño estándar de botones en ventanas ---------- */
-:is(.modal, .tc-profile-create-overlay) :is(.tc-profile-create-btn, .tc-profile-cancel-btn, .danger-btn, .hero-btn, .wiz-btn, .wiz-chip, .ua-btn, .cp-btn, .server-btn, .tv-select, .pf-kind, .tc-profile-kind button) {
+:is(.modal, .tc-profile-create-overlay) :is(.tc-profile-create-btn, .tc-profile-cancel-btn, .danger-btn, .hero-btn, .wiz-btn, .wiz-chip, .ua-btn, .cp-btn, .server-btn, .tv-select, .tc-profile-kind button) {
   min-height: var(--btn-h) !important;
   font-size: calc(16px * var(--ts, 1) - var(--fd, 0px));
 }
@@ -144,9 +144,6 @@
 .legal-group strong { display: block; color: #fff; margin-bottom: 4px; }
 .legal-group ul { margin: 0; padding-left: 20px; }
 .legal-third p { margin: 12px 0 0; }
-.tc-footer { padding: 28px max(20px, var(--sar)) calc(36px + var(--sab)) max(20px, var(--sal)); text-align: center; }
-.tc-legal-link { background: none; border: 0; color: rgba(255, 255, 255, .6); font: inherit; font-size: calc(13px * var(--ts, 1) - var(--fd, 0px)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 12px 8px; min-height: var(--btn-h); }
-.tc-legal-link:hover, .tc-legal-link:focus-visible { color: #fff; }
 .tc-modal-legal { grid-column: 1 / -1; justify-self: stretch; width: 100%; box-sizing: border-box; text-align: center; padding: 8px 20px calc(28px + var(--sab)); }
 
 /* Descanso de adultos: por encima del contenido, pero el selector de perfiles (100000) queda sobre él para poder cambiar de perfil */
@@ -161,7 +158,6 @@
 .pf-av:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .pf-av.active { border-color: #fff; background: #3a3a3a; box-shadow: 0 0 0 2px rgba(255, 255, 255, .25); }
 .pf-av .tc-av { width: 70%; height: 70%; }
-.tc-profile-local { margin-top: 2px; opacity: .7; }
 @media (max-width: 380px) { .pf-av-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } }
 
 /* ---------- «Mi cine» (sin portada): el contenido empieza DEBAJO de la barra superior en todos los dispositivos, PWA y zona segura incluidas ---------- */
@@ -362,8 +358,7 @@ body:not(.hero-ready) #hero-content > .hero-desc, body:not(.hero-ready) #hero-co
 
 /* Portada: el renglón de etiquetas (nota, duración, edad, tipo) conserva su alto aunque aún esté vacío (no empuja el texto al llegar los datos) */
 #hero-section:not(.empty-search) .hero-meta:empty { display: flex; min-height: 30px; visibility: hidden; }
-/* El pie legal no se ve hasta que la portada tiene contenido (antes quedaba arriba y las filas lo empujaban: salto de diseño) */
-body:not(.hero-ready) .tc-footer { visibility: hidden; }
+/* Filas personalizadas y portada: sin contenido hasta tener datos reales (evita saltos de diseño) */
 .personalized-row.is-slot .row-scroll { overflow: hidden; }
 body:not(.hero-ready) #hero-content { visibility: hidden; }
 

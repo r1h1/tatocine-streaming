@@ -202,7 +202,6 @@
       isLoadingMore = true;
       currentPage++;
       var requestedView = currentView;
-      var requestedPage = currentPage;
       var requestedCatalogId = catalogRequestId;
       var btn = $loadMoreContainer.querySelector(".load-more-btn");
       if (btn) {

@@ -1206,7 +1206,6 @@ var TCIA = (function () {
   // ---- Estado de la conversación ----
   var step = "mood", log = null, busy = false;
   function q(k) { return L(SAY[k].es, SAY[k].en); }
-  function stepIndex(s) { return STEPS.indexOf(s); }
   function nextStep() {
     var kids = kidsContext();
     for (var i = 0; i < STEPS.length; i++) {
@@ -2094,7 +2093,7 @@ var TCIA = (function () {
       if (ask === "cast") lines.push(cast ? L("Actúan: ", "Starring: ") + cast + "." : L("No tengo el reparto de esta.", "I don't have the cast for this one."));
       else if (ask === "year") lines.push(year ? L("Se estrenó en ", "It came out in ") + year + "." : L("No tengo la fecha de estreno.", "I don't have the release date."));
       else if (ask === "runtime") lines.push(rt ? L("Dura ", "It runs ") + fmtRuntime(rt) + (m.type === "tv" ? L(" por capítulo", " per episode") : "") + "." : L("No tengo la duración.", "I don't have the runtime."));
-      else if (ask === "seasons") lines.push(d.number_of_seasons ? d.number_of_seasons + L(" temporadas · ", " seasons · ") + (d.number_of_episodes || "?") + L(" capítulos.", " episodes.") : L("Es una película, no tiene temporadas.", "It's a movie, it has no seasons."));
+      else if (ask === "seasons") lines.push(d.number_of_seasons ? d.number_of_seasons + (d.number_of_seasons === 1 ? L(" temporada · ", " season · ") : L(" temporadas · ", " seasons · ")) + (d.number_of_episodes || "?") + L(" capítulos.", " episodes.") : L("Es una película, no tiene temporadas.", "It's a movie, it has no seasons."));
       else if (ask === "director") lines.push(dirs.length ? (m.type === "tv" ? L("Creada por ", "Created by ") : L("Dirigida por ", "Directed by ")) + dirs.slice(0, 2).join(", ") + "." : L("No tengo ese dato.", "I don't have that info."));
       else if (ask === "rating") lines.push(d.vote_average ? L("Tiene ", "It has ") + Number(d.vote_average).toFixed(1) + L(" de 10 con ", "/10 from ") + (d.vote_count || 0) + L(" votos.", " votes.") : L("Todavía no tiene calificación.", "It has no rating yet."));
       else if (ask === "genre") lines.push(genres ? L("Género: ", "Genre: ") + genres + "." : L("No tengo el género.", "I don't have the genre."));

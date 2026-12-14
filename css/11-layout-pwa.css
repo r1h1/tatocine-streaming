@@ -335,10 +335,6 @@
       overflow-y: auto;
     }
 
-    .tc-profile-create-label-gap {
-      margin-top: 18px;
-    }
-
     .tc-profile-kind {
       display: flex;
       gap: 8px;
@@ -367,17 +363,6 @@
       background: #fff;
       color: #000;
       border-color: #fff;
-    }
-
-    .tc-profile-hint {
-      margin: 0 0 14px;
-      color: rgba(255, 255, 255, .52);
-      font-size: calc(11px * var(--ts, 1) - var(--fd, 0px));
-      line-height: 1.55;
-    }
-
-    .tc-profile-create-dialog .tc-profile-hint {
-      margin-top: 8px;
     }
 
     .tc-link-btn {

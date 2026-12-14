@@ -14,32 +14,80 @@ final class LocalServer {
     private var listener: NWListener?
     private let root: URL
     private let queue = DispatchQueue(label: "tatocine.localserver")
+    /// 14 dic 2026 (QA-8): true mientras el listener actual está en .ready (se actualiza en el hilo principal).
+    /// iOS cierra los sockets que escuchan cuando suspende la app; al volver se comprueba con `ensureAlive` y se rearranca.
+    private(set) var isListening = false
 
     init?(root: URL) {
         guard FileManager.default.fileExists(atPath: root.appendingPathComponent("index.html").path) else { return nil }
         self.root = root.standardizedFileURL
     }
 
+    /// Arranca (o rearranca) el listener en el puerto fijo. `ready` se llama una sola vez, en el hilo principal.
     func start(ready: @escaping (Bool) -> Void) {
+        listener?.stateUpdateHandler = nil
+        listener?.cancel()
+        listener = nil
+        isListening = false
         do {
             let params = NWParameters.tcp
             params.allowLocalEndpointReuse = true
             params.requiredLocalEndpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: Self.port)!)
             let l = try NWListener(using: params)
-            var reported = false
-            l.stateUpdateHandler = { state in
+            var reported = false                                            // solo se toca en el hilo principal
+            l.stateUpdateHandler = { [weak self, weak l] state in
                 switch state {
-                case .ready: if !reported { reported = true; DispatchQueue.main.async { ready(true) } }
-                case .failed: if !reported { reported = true; DispatchQueue.main.async { ready(false) } }
+                case .ready:
+                    DispatchQueue.main.async {
+                        if let self = self, let l = l, self.listener === l { self.isListening = true }
+                        if !reported { reported = true; ready(true) }
+                    }
+                case .failed, .cancelled:
+                    if case .failed = state { l?.cancel() }                 // un listener en .failed no se recupera: se descarta
+                    DispatchQueue.main.async {
+                        if let self = self, let l = l, self.listener === l { self.isListening = false }
+                        if !reported { reported = true; ready(false) }
+                    }
                 default: break
                 }
             }
             l.newConnectionHandler = { [weak self] c in self?.handle(c) }
-            l.start(queue: queue)
             listener = l
+            l.start(queue: queue)
         } catch {
-            ready(false)
+            DispatchQueue.main.async { ready(false) }
         }
+    }
+
+    /// 14 dic 2026 (QA-14): reintenta varias veces antes de rendirse (el puerto puede tardar en liberarse).
+    func start(attempts: Int, delay: TimeInterval = 0.7, ready: @escaping (Bool) -> Void) {
+        start { [weak self] ok in
+            if ok || attempts <= 1 { ready(ok); return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                guard let self = self else { ready(false); return }
+                self.start(attempts: attempts - 1, delay: delay, ready: ready)
+            }
+        }
+    }
+
+    /// 14 dic 2026 (QA-8): comprueba que el servidor responde de verdad (petición HEAD a 127.0.0.1) y, si no, lo rearranca.
+    /// `done(ok, restarted)` en el hilo principal.
+    func ensureAlive(_ done: @escaping (_ ok: Bool, _ restarted: Bool) -> Void) {
+        let restart = { [weak self] in
+            guard let self = self else { done(false, false); return }
+            self.start(attempts: 4) { ok in done(ok, true) }
+        }
+        guard isListening, let url = URL(string: Self.origin + "/build.json") else { restart(); return }
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 2)
+        req.httpMethod = "HEAD"
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 2; cfg.timeoutIntervalForResource = 3
+        let session = URLSession(configuration: cfg)
+        session.dataTask(with: req) { _, resp, err in
+            let alive = err == nil && (resp as? HTTPURLResponse) != nil
+            session.finishTasksAndInvalidate()
+            DispatchQueue.main.async { if alive { done(true, false) } else { restart() } }
+        }.resume()
     }
 
     private func handle(_ c: NWConnection) {

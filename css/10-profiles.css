@@ -89,15 +89,6 @@
       font-size: calc(22px * var(--ts, 1) - var(--fd, 0px))
     }
 
-    .tc-profile-section-title {
-      margin: 18px 0 12px;
-      color: #aaa;
-      font-size: calc(12px * var(--ts, 1) - var(--fd, 0px));
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase
-    }
-
     .tc-profile-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
@@ -155,29 +146,7 @@
       font-size: calc(11px * var(--ts, 1) - var(--fd, 0px))
     }
 
-    .tc-profile-avatar-options {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px
-    }
 
-    .tc-avatar-option {
-      display: grid;
-      place-items: center;
-      width: 43px;
-      height: 43px;
-      border: 1px solid rgba(255, 255, 255, .14);
-      border-radius: 50%;
-      background: #222;
-      color: #fff;
-      cursor: pointer;
-      font-size: calc(23px * var(--ts, 1) - var(--fd, 0px))
-    }
-
-    .tc-avatar-option.selected {
-      border: 2px solid #fff;
-      background: #454545
-    }
 
     .tc-profile-create {
       margin-top: 22px;

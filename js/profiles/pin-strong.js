@@ -66,7 +66,7 @@ decorate("submitPinModal", function () {
     var input = document.getElementById("tc-pin-input"), err = document.getElementById("tc-pin-error");
     if (!pinProfile || !input) return;
     var profile = pinProfile, wait = pinGuardWait(profile.id);
-    if (wait > 0) { if (err) err.textContent = "Demasiados intentos. Espera " + pinWaitText(wait) + "."; return; }
+    if (wait > 0) { if (err) err.textContent = L("Demasiados intentos. Espera " + pinWaitText(wait) + ".", "Too many attempts. Wait " + pinWaitText(wait) + "."); return; }
     var value = String(input.value || "").trim(), res = await verifyProfilePin(profile, value);
     if (pinProfile !== profile) return;                        // se cerró el cuadro mientras se calculaba
     if (res.ok) {
@@ -81,7 +81,7 @@ decorate("submitPinModal", function () {
     }
     input.value = "";
     var e = pinGuardFail(profile.id), left = pinGuardWait(profile.id);
-    if (err) err.textContent = left > 0 ? "Demasiados intentos. Espera " + pinWaitText(left) + "." : "PIN incorrecto. Intentos restantes: " + (5 - e.f) + ".";
+    if (err) err.textContent = left > 0 ? L("Demasiados intentos. Espera " + pinWaitText(left) + ".", "Too many attempts. Wait " + pinWaitText(left) + ".") : L("PIN incorrecto. Intentos restantes: " + (5 - e.f) + ".", "Wrong PIN. Attempts left: " + (5 - e.f) + ".");   // QA-28
     input.focus();
   };
 });

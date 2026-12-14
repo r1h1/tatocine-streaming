@@ -22,6 +22,10 @@
     });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
+        // QA-2: primero el diálogo de encima del reproductor (aviso de anuncios, «¿Cambiar de servidor?»), no el reproductor de debajo
+        var srvAsk = document.getElementById("tc-srv-confirm");
+        if (srvAsk && srvAsk.classList.contains("open")) { var stay = srvAsk.querySelector(".tc-srv-stay"); if (stay) stay.click(); else srvAsk.classList.remove("open"); return; }
+        if (typeof tcCloseAdsOverlay === "function" && tcCloseAdsOverlay()) return;
         if (document.getElementById("tc-pin-overlay").classList.contains("open")) {
           closePinModal();
           return;

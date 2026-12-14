@@ -16,7 +16,8 @@ function calTargets() {
 function calToday() { return usageDayKey(new Date()); }
 async function calendarCollect(force) {
   var cache = readLocalJSON(profileStorageKey(CAL_KEY), null);
-  if (!force && cache && Array.isArray(cache.items) && Date.now() - cache.ts < CAL_TTL) return cache.items;
+  // QA-27: la caché (hasta 6 h) puede cruzar la medianoche: lo de ayer no se muestra («En -1 días»)
+  if (!force && cache && Array.isArray(cache.items) && Date.now() - cache.ts < CAL_TTL) { var td = calToday(); return cache.items.filter(function (it) { return it && it.date >= td; }); }
   var targets = calTargets(), items = [], next = 0, today = calToday();
   async function worker() {
     while (next < targets.length) {
@@ -43,7 +44,7 @@ function calDayLabel(date) {
   var a = new Date(date + "T00:00:00"), b = new Date(calToday() + "T00:00:00"), n = Math.round((a - b) / 86400000);
   if (n === 0) return L("Hoy", "Today");
   if (n === 1) return L("Mañana", "Tomorrow");
-  if (n < 7) return L("En " + n + " días", "In " + n + " days");
+  if (n > 1 && n < 7) return L("En " + n + " días", "In " + n + " days");
   return a.toLocaleDateString(typeof TC_BCP47 !== "undefined" ? TC_BCP47[UI_LOCALE] || "es" : (UI_LANG === "en" ? "en" : "es"), { weekday: "short", day: "numeric", month: "short" });
 }
 function calSkeleton() {

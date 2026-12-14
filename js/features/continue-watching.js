@@ -187,10 +187,11 @@
           // Terminó ese episodio: se abre el siguiente (o el primero de la siguiente temporada).
           var s0 = Number(m.season), e0 = Number(m.episode);
           fetchTMDB("/tv/" + m.id + "/season/" + s0).then(function (d) {
-            var nxt = ((d && d.episodes) || []).filter(function (x) { return Number(x.episode_number) > e0; }).sort(function (a, b) { return a.episode_number - b.episode_number; })[0];
+            // QA-21/QA-18: misma numeración que el reproductor (episodios dobles partidos) y sin episodios aún no emitidos
+            var nxt = tcAiredEpisodes(tcSplitEpisodes((d && d.episodes) || [])).filter(function (x) { return Number(x.episode_number) > e0; }).sort(function (a, b) { return a.episode_number - b.episode_number; })[0];
             if (nxt) return openPlayer(m.id, m.type, m.title, s0, nxt.episode_number, m.bg);
             return fetchTMDB("/tv/" + m.id + "/season/" + (s0 + 1)).then(function (d2) {
-              var first = ((d2 && d2.episodes) || [])[0];
+              var first = tcAiredEpisodes(tcSplitEpisodes((d2 && d2.episodes) || []))[0];
               if (first) openPlayer(m.id, m.type, m.title, s0 + 1, first.episode_number, m.bg);
               else openPlayer(m.id, m.type, m.title, m.season, m.episode, m.bg);
             });

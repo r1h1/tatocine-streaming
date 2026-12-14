@@ -104,26 +104,6 @@
       background: rgba(255, 255, 255, 0.2);
     }
 
-    .nav-settings {
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      cursor: pointer;
-      padding: 8px;
-      border-radius: 50%;
-      transition: all 0.2s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-left: 4px;
-    }
-
-    .nav-settings:hover {
-      color: #fff;
-      background: rgba(255, 255, 255, 0.1);
-      transform: rotate(45deg);
-    }
-
     .mobile-menu {
       position: fixed;
       top: 0;

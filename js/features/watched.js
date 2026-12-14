@@ -97,15 +97,6 @@ function tasteExtras() {
   } catch (e) { }
   return extras;
 }
-/** Títulos con me gusta más recientes, usados como referencia de recomendaciones. */
-function likedSeeds() {
-  return Object.keys(watchedMap).map(function (k) { return watchedMap[k]; })
-    .filter(function (r) { return r.ur > 0; })
-    .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); })
-    .slice(0, 2)
-    .map(function (r) { return { type: r.type, id: r.id, title: r.title }; });
-}
-
 /** Sección «Vistas» dentro de Favoritos. */
 function watchedSection() {
   var items = watchedList();

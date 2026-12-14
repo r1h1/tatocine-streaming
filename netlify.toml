@@ -83,11 +83,6 @@
     Cache-Control = "public, max-age=3600"
 
 [[headers]]
-  for = "/llm.txt"
-  [headers.values]
-    Cache-Control = "public, max-age=3600"
-
-[[headers]]
   for = "/404.html"
   [headers.values]
     X-Robots-Tag = "noindex"

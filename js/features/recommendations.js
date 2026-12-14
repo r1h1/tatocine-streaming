@@ -27,11 +27,6 @@
       var age = Math.max(0, (Date.now() - (ts || Date.now())) / REC_DAY);
       return 0.35 + 0.65 * Math.pow(0.5, age / (half || 45));
     }
-    /** Se conserva por compatibilidad (otras capas pueden usarla). */
-    function recencyOf(it, half) {
-      var age = Math.max(0, (Date.now() - (it.lastPlayedAt || Date.now())) / REC_DAY);
-      return 0.4 + 0.6 * Math.pow(0.5, age / (half || 45));
-    }
     function recCanon(ids) {
       var out = [], s = {};
       (ids || []).forEach(function (id) {

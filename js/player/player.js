@@ -21,7 +21,8 @@
     function loadEpisodes(s, n) {
       return fetchTMDB("/tv/" + s + "/season/" + n)
         .then(function (d) {
-          var eps = tcSplitEpisodes(d.episodes || []);      // episodios dobles → Parte 1 / Parte 2 con la numeración de los servidores
+          var eps = tcAiredEpisodes(tcSplitEpisodes(d.episodes || []));      // episodios dobles → Parte 1 / Parte 2 con la numeración de los servidores; sin los aún no emitidos (QA-18)
+          if (!currentMedia || currentMedia.type !== "tv" || String(currentMedia.id) !== String(s)) return eps;   // respuesta tardía de otra serie: no pisa la actual
           currentTvEpisodes = eps.slice();
           $episodeSelect.innerHTML = eps
             .map(function (e) {
@@ -31,7 +32,7 @@
                 '">Episodio ' +
                 e.episode_number +
                 ": " +
-                e.name +
+                escapeHTML(e.name || "") +
                 "</option>"
               );
             })
@@ -63,6 +64,7 @@
           : "";
       similarQueuePromise = fetchTMDB(endpoint, append)
         .then(function (d) {
+          if (media !== currentMedia) return similarQueue;                   // respuesta tardía de otro título: no pisa la cola actual
           var ids = (d.genres || []).map(function (g) {
             return g.id;
           });
@@ -146,7 +148,7 @@
       var nextSeason = currentTvSeasons.slice().sort(function (a, b) {
         return Number(a.season_number) - Number(b.season_number);
       }).find(function (season) {
-        return Number(season.season_number) > seasonNumber && Number(season.episode_count || 0) > 0;
+        return Number(season.season_number) > seasonNumber && Number(season.episode_count || 0) > 0 && !(season.air_date && season.air_date > tcTodayKey());
       });
       if (!nextSeason) {
         showToast("Has llegado al último episodio disponible");
@@ -180,7 +182,7 @@
         try {
           data = JSON.parse(data);
         } catch (e) {
-          return /(^|[^a-z])(ended|video_ended|player_ended)([^a-z]|$)/i.test(
+          return /(^|[^a-z_])(ended|video_ended|player_ended)([^a-z_]|$)/i.test(
             data,
           );
         }
@@ -233,10 +235,11 @@
       )
         return;
       if (isEndedPlayerMessage(event.data)) {
+        // Falsos «ended» (fin de un anuncio, etc.): si según la duración conocida faltaba mucho, se ignora (nunca salta a mitad
+        // del episodio ni de la película; QA-19: antes la guarda solo valía para series).
+        var known = typeof watchKnownRuntimeSec === "function" ? watchKnownRuntimeSec() : 0;
+        if (known && watch && watch.epSecs < known * 0.6) return;
         if (currentMedia && currentMedia.type === "tv") {
-          // Falsos «ended»: si según la duración conocida faltaba mucho, se ignora (nunca salta a mitad del episodio).
-          var known = typeof watchKnownRuntimeSec === "function" ? watchKnownRuntimeSec() : 0;
-          if (known && watch && watch.epSecs < known * 0.6) return;
           if (autoNextEpisode) showNextEpisodePrompt();
         } else playNextSimilar();
       }
@@ -292,6 +295,14 @@
      *  «Ver con anuncios» lo desbloquea solo a él (en la app de TV se apaga el bloqueador únicamente para ese reproductor: TatoNative.adsConsent);
      *  «Cambiar de servidor» pasa al siguiente y el bloqueador sigue. La respuesta vale hasta salir de TatoCine. */
     var tcAdsOk = false;
+    /** Cierra el aviso de anuncios (Esc, Atrás o al cerrar el reproductor: QA-2). Devuelve true si estaba abierto. */
+    function tcCloseAdsOverlay() {
+      var o = document.getElementById("tc-ads-overlay");
+      if (!o || !o.classList.contains("open")) return false;
+      o.classList.remove("open"); o.setAttribute("aria-hidden", "true");
+      return true;
+    }
+    window.tcCloseAdsOverlay = tcCloseAdsOverlay;
     function askAdsConsent(i, b) {
       var o = document.getElementById("tc-ads-overlay");
       if (!o) {
@@ -312,6 +323,7 @@
         if (!btn && e.target !== o) return;
         var yes = btn && btn.getAttribute("data-ads") === "yes";
         o.classList.remove("open"); o.setAttribute("aria-hidden", "true");
+        if (!$modal.classList.contains("open")) return;                        // el reproductor ya se cerró: nada que reproducir
         if (yes) {
           tcAdsOk = true;
           try { if (window.TatoNative && TatoNative.adsConsent) TatoNative.adsConsent(window.__tcNT || "", true); } catch (eN) { }
@@ -322,13 +334,14 @@
         try { if (typeof fb !== "undefined" && fb.tried) fb.tried[i] = true; } catch (eF) { }
         var next = typeof nextServerIndex === "function" ? nextServerIndex() : -1;
         if (next < 0 || next === i) { showToast(L("No hay otro servidor disponible para este título.", "No other server is available for this title.")); return; }
-        try { if (typeof fb !== "undefined") fb.manual = true; } catch (eM2) { }
+        try { if (typeof fb !== "undefined") fb.auto = true; } catch (eM2) { }     // QA-26: como cambio automático, sin borrar la lista de probados (antes el aviso volvía en bucle)
         playEmbed(next, document.getElementById("server-btn-" + next));
       };
       o.classList.add("open"); o.setAttribute("aria-hidden", "false");
       setTimeout(function () { var f = o.querySelector('[data-ads="no"]'); if (f) f.focus(); }, 60);
     }
     function playEmbed(i, b) {
+      if (!$modal.classList.contains("open") || !currentMedia || !b) return;     // QA-1: con el reproductor cerrado nunca se monta un iframe (respuestas tardías)
       if (SERVERS[i] && SERVERS[i].needsAds && !tcAdsOk) { askAdsConsent(i, b); return; }
       if (SERVERS[i] && SERVERS[i].adultAds && typeof isKidProfile === "function" && isKidProfile()) { i = 0; b = document.getElementById("server-btn-0") || b; }   // perfiles infantiles: jamás OP5
       var s = SERVERS[i];
@@ -361,7 +374,7 @@
         saveContinueWatching(currentMedia);
       }
       if (s.resolve) {                                                                           // VIM: primero hay que encontrar el reproductor
-        var lv = document.createElement("div"); lv.className = "player-loading"; lv.textContent = "Buscando en " + serverLabel(s.name) + "...";
+        var lv = document.createElement("div"); lv.className = "player-loading"; lv.textContent = L("Buscando en " + serverLabel(s.name) + "...", "Searching " + serverLabel(s.name) + "...");
         $playerView.appendChild(lv);
         var tok = playEmbed._tok = {}, med = currentMedia;
         s.resolve(med).then(function (url) {
@@ -370,9 +383,9 @@
           if (typeof armPlayerWatchdog === "function") armPlayerWatchdog(i);
         }).catch(function () {
           if (playEmbed._tok !== tok || currentMedia !== med || !$modal.classList.contains("open")) return;
-          lv.textContent = serverLabel(s.name) + " no tiene este título.";
+          lv.textContent = L(serverLabel(s.name) + " no tiene este título.", serverLabel(s.name) + " doesn't have this title.");
           var next = typeof nextServerIndex === "function" ? nextServerIndex() : -1;
-          if (next >= 0) { showToast(serverLabel(s.name) + " no tiene este título; probando " + serverLabel(SERVERS[next].name) + "…"); if (typeof fb !== "undefined") fb.auto = true; playEmbed(next, document.getElementById("server-btn-" + next)); }
+          if (next >= 0) { showToast(L(serverLabel(s.name) + " no tiene este título; probando " + serverLabel(SERVERS[next].name) + "…", serverLabel(s.name) + " doesn't have this title; trying " + serverLabel(SERVERS[next].name) + "…")); if (typeof fb !== "undefined") fb.auto = true; playEmbed(next, document.getElementById("server-btn-" + next)); }
         });
         return;
       }
@@ -409,7 +422,15 @@
       activePlayerFrame = f;
       updateFullscreenButton();
     }
+    var tcOpenSeq = 0;                                                            // QA-1: cada apertura/cierre invalida las respuestas de TMDB pendientes
+    /** Servidor activo ahora mismo (el elegido a mano aunque aún no esté confirmado; QA-17). */
+    function tcActiveServerIdx(fallback) {
+      var a = $serverSwitcher.querySelector(".server-btn.active"), n = a ? Number(a.getAttribute("data-i")) : NaN;
+      return isFinite(n) && SERVERS[n] ? n : fallback;
+    }
     window.openPlayer = function (i, t, ti, season, episode, bg) {
+      var seq = ++tcOpenSeq;
+      function stale() { return seq !== tcOpenSeq || !$modal.classList.contains("open"); }
       // 11 dic 2026: al abrir desde la portada, una fila o «Seguir viendo» (sin pasar por la ficha) también se avisa si es una gala,
       // premiación, noticiero o programa de entrevistas (casi nunca están en los servidores). Solo un aviso: se reproduce igual.
       try { var tcWhy = window.tcLikelyUnavailable ? window.tcLikelyUnavailable({ title: ti }, t, ti) : ""; if (tcWhy && typeof showToast === "function") showToast(tcWhy); } catch (e) { }
@@ -459,6 +480,7 @@
         $tvControls.classList.add("active");
         fetchTMDB("/tv/" + i)
           .then(function (d) {
+            if (stale()) throw "stale";
             var se = (d.seasons || []).filter(function (s) {
               return s.season_number > 0;
             });
@@ -478,23 +500,22 @@
             var targetSeason = season || se[0].season_number;
             $seasonSelect.value = targetSeason;
             return loadEpisodes(i, targetSeason).then(function () {
+              if (stale()) throw "stale";
               if (episode) $episodeSelect.value = episode;
             });
           })
           .then(function () {
+            if (stale()) return;
             $seasonSelect.onchange = function () {
               loadEpisodes(i, $seasonSelect.value).then(function () {
-                playEmbed(
-                  startIdx,
-                  document.getElementById("server-btn-" + startIdx),
-                );
+                if (stale()) return;
+                var x = tcActiveServerIdx(startIdx);
+                playEmbed(x, document.getElementById("server-btn-" + x));
               });
             };
             $episodeSelect.onchange = function () {
-              playEmbed(
-                startIdx,
-                document.getElementById("server-btn-" + startIdx),
-              );
+              var x = tcActiveServerIdx(startIdx);
+              playEmbed(x, document.getElementById("server-btn-" + x));
             };
             playEmbed(
               startIdx,
@@ -502,6 +523,7 @@
             );
           })
           .catch(function () {
+            if (stale()) return;
             $tvControls.classList.remove("active");
             playEmbed(
               startIdx,
@@ -518,6 +540,8 @@
       updateFullscreenButton();
     };
     function closePlayer() {
+      tcOpenSeq++;
+      tcCloseAdsOverlay();
       if (document.fullscreenElement && document.fullscreenElement !== document.documentElement && document.exitFullscreen)
         document.exitFullscreen().catch(function () { });
       $modal.classList.remove("open");

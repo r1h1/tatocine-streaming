@@ -157,7 +157,7 @@
       [/^(Películas|Series) · (.+)$/, function (m, a, b) { return trText(a) + " · " + b; }],
       [/^Siguiente temporada: T(\d+) · (.*)$/, "Next season: S$1 · $2"],
       [/^Siguiente episodio: (.*)$/, "Next episode: $1"],
-      [/^Modo ligero: (.+)$/, function (m, a) { return "Lite mode: " + trText(a); }],
+      [/^Modo ligero: (.+)$/, function (m, a) { return tcLoc("Lite mode") + ": " + trText(a); }],
       [/^Temporada (\d+)$/, "Season $1"],
       [/^Episodio (\d+)(.*)$/, "Episode $1$2"],
       [/^Perfil actual: (.+)\. Cambiar perfil$/, "Current profile: $1. Switch profile"],
@@ -168,8 +168,8 @@
       [/^Puesto (\d+)$/, "Rank $1"],
       [/^(\d+) de 6 perfiles locales$/, "$1 of 6 local profiles"],
       [/^Quien más ha visto: (.+)$/, "Most watched: $1"],
-      [/^Actual( · .*)$/, function (m, a) { return "Current" + a; }],
-      [/^Seleccionar( · .*)$/, function (m, a) { return "Select" + a; }],
+      [/^Actual( · .*)$/, function (m, a) { return tcLoc("Current") + a; }],
+      [/^Seleccionar( · .*)$/, function (m, a) { return tcLoc("Select") + a; }],
       // fragmentos dentro de oraciones más largas
       [/(\d+) títulos reproducidos · (\d+) finalizados\./g, "$1 titles played · $2 finished."],
       [/Termina 2 títulos para activar «Hecho para ti»\./g, "Finish 2 titles to unlock “Made for you”."],
@@ -201,12 +201,15 @@
     // (UI_EN) y cada texto en inglés se cambia por el del diccionario js/i18n/lang/<código>.json (generado con tools/i18n-extract.js).
     // Lo que no está en el diccionario se queda en inglés. Se carga de forma síncrona (una sola vez, ~60 KB, queda en la caché del service worker)
     // para que el primer pintado ya salga en el idioma del perfil.
+    // QA-3 (14 dic 2026): /js/* va con caché inmutable de 1 año; sin versión en la URL el navegador seguía con el diccionario viejo tras cada
+    // despliegue. TC_LANG_SUM = resumen del contenido de js/i18n/lang/*.json (tests/i18n-version.test.js exige que esté al día).
+    var TC_LANG_SUM = "eabe7f9a";
     var TC_LOC = (function () {
       var code = typeof UI_LOCALE !== "undefined" ? UI_LOCALE : "es";
       if (code === "es" || code === "en") return null;
       try {
         var x = new XMLHttpRequest();
-        x.open("GET", "js/i18n/lang/" + code + ".json", false);
+        x.open("GET", "js/i18n/lang/" + code + ".json?v=" + TC_LANG_SUM, false);
         x.send(null);
         if (x.status === 200 || (x.status === 0 && x.responseText)) { var d = JSON.parse(x.responseText); return d && typeof d === "object" ? d : null; }
       } catch (e) { }
