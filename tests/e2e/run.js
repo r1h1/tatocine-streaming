@@ -183,9 +183,9 @@ async function main() {
     const rows = await page.evaluate(() => [...document.querySelectorAll("#settings-modal .settings-option")].filter((e) => getComputedStyle(e).display !== "none").map((e) => e.querySelector(".label").textContent.trim()));
     ok(rows.join("|").includes("Copiar tus datos") && rows.join("|").includes("QR") && rows.length <= 4, "filas visibles para el niño: " + rows.join(", "));
     eq(await page.evaluate(() => { switchView("movies"); return currentView; }), "kids", "un perfil infantil solo ve Niños:");
-    // OP5 (facilitoplay) muestra anuncios para adultos: nunca se ofrece ni se prueba en automático en un perfil infantil
-    const kidSrv = await page.evaluate(() => { const idx = SERVERS.findIndex((s) => s.adultAds); fb.tried = {}; const seen = []; let n; while ((n = nextServerIndex()) >= 0) { seen.push(SERVERS[n].name); fb.tried[n] = true; } fb.tried = {}; return { adult: SERVERS[idx].name, seen }; });
-    ok(kidSrv.adult === "OP5" && !kidSrv.seen.includes("OP5") && kidSrv.seen.length >= 4, "el cambio automático del perfil infantil no debe pasar por OP5: " + JSON.stringify(kidSrv));
+    // OP5 (facilitoplay) muestra anuncios para adultos: nunca se ofrece en un perfil infantil
+    const kidSrv = await page.evaluate(() => { const idx = SERVERS.findIndex((s) => s.adultAds); const seen = tcOtherServers(-1).map((x) => SERVERS[x].name); return { adult: SERVERS[idx].name, seen }; });
+    ok(kidSrv.adult === "OP5" && !kidSrv.seen.includes("OP5") && kidSrv.seen.length >= 4, "el aviso del perfil infantil no debe ofrecer OP5: " + JSON.stringify(kidSrv));
     await page.evaluate(() => openPlayer(8587, "movie", "El rey león"));
     const opened = await page.waitForSelector("#server-switcher .server-btn", { timeout: 8000 }).then(() => true).catch(() => false);
     if (opened) { const names = await page.evaluate(() => [...document.querySelectorAll("#server-switcher .server-btn")].map((b) => b.textContent.trim())); ok(!names.includes("OP5") && names.includes("OP1"), "botones del perfil infantil: " + names.join(",")); }

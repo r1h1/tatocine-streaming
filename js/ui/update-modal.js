@@ -10,14 +10,14 @@
 var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "El reproductor ya no cambia de servidor solo si la película se está viendo.",
-    "Tras un cierre inesperado en la TV, retoma en el mismo servidor.",
-    "Más liviana y segura: limpieza de código y arreglos de seguridad."
+    "Si un servidor falla, te avisamos y tú eliges otro: ya no cambia solo.",
+    "En la TV, la película ya no salta de una opción a otra.",
+    "Tras un cierre inesperado en la TV, retoma en el mismo servidor."
   ],
   en: [
-    "The player no longer switches servers on its own while a movie is playing.",
-    "After an unexpected close on TV, it resumes on the same server.",
-    "Lighter and safer: code cleanup and security fixes."
+    "If a server fails, we tell you and you pick another: no more automatic switching.",
+    "On TV, the movie no longer jumps from one option to another.",
+    "After an unexpected close on TV, it resumes on the same server."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

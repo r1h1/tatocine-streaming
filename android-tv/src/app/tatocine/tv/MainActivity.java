@@ -111,6 +111,16 @@ public class MainActivity extends Activity {
             // En una TV no hay orientación que bloquear: screen.orientation.lock() rechaza y algunos reproductores abortan la pantalla completa. Se ignora el error.
             + "<script>try{var so=screen.orientation;if(so&&so.lock){var l=so.lock.bind(so);so.lock=function(){return l.apply(null,arguments).catch(function(){})}}}catch(e){}</script>";
 
+    /** 15 dic 2026 · MovieMaster salta solo entre sus opciones internas cuando el vídeo se corta. Este observador mira el TEXTO en pantalla («Conectando con
+     *  Opción N») y, si el vídeo ya había arrancado y la persona no acaba de elegir opción o idioma, avisa a TatoCine («tc:opcion»), que lo detiene y pregunta. */
+    static final String MM_WATCH = "<script>(function(){var played=false,pick=0,sent=false;"
+            + "document.addEventListener('timeupdate',function(e){if(e.target&&e.target.currentTime>1)played=true},true);"
+            + "document.addEventListener('click',function(e){var n=e.target;for(var k=0;n&&k<5;k++,n=n.parentElement){var t=n.textContent||'';"
+            + "if(t.length<80&&/Opci.n\\s*\\d|Latino|Castellano|Subtitulado/i.test(t)){pick=Date.now();return}}},true);"
+            + "new MutationObserver(function(l){if(sent||!played)return;for(var k=0;k<l.length;k++){var n=l[k].target,t=n&&n.textContent||'';"
+            + "if(t.length<160&&/Conectando con/i.test(t)){if(Date.now()-pick<10000)return;sent=true;"
+            + "parent.postMessage({type:'tc:opcion'},'https://" + HOST + "');return}}}).observe(document,{childList:true,subtree:true,characterData:true});})();</script>";
+
     /** 7 dic 2026 · Pantallas de 90/120/144 Hz: se pide el modo de mayor frecuencia con la misma resolución (la web y el desplazamiento van más fluidos). */
     private void preferHighRefreshRate() {
         if (Build.VERSION.SDK_INT < 23) return;
@@ -387,14 +397,16 @@ public class MainActivity extends Activity {
             while ((n = in.read(buf)) > 0) { bo.write(buf, 0, n); if (bo.size() > 4 * 1024 * 1024) { c.disconnect(); return null; } }
             in.close();
             String html = new String(bo.toByteArray(), cs);
-            // Página de «no disponible» (p. ej. videoapi sin ese título): se avisa a TatoCine para que pase al siguiente servidor sin esperar.
+            // Página de «no disponible» (p. ej. videoapi sin ese título): se avisa a TatoCine para que avise sin esperar.
             if (html.length() < 20000 && (html.contains("Contenido no disponible") || html.contains("no está disponible") || html.contains("Content not available"))) {
                 final String bad = target;
                 runOnUiThread(new Runnable() { @Override public void run() { try { web.evaluateJavascript("window.dispatchEvent(new CustomEvent('tc-player-unavailable',{detail:" + org.json.JSONObject.quote(bad) + "}))", null); } catch (Throwable ignored) { } } });
             }
             int hd = html.toLowerCase(java.util.Locale.ROOT).indexOf("<head");
             int end = hd >= 0 ? html.indexOf('>', hd) : -1;
-            html = end >= 0 ? html.substring(0, end + 1) + PLAYER_STYLE + html.substring(end + 1) : PLAYER_STYLE + html;
+            String host = u.getHost() == null ? "" : u.getHost();
+            String extra = host.equals("moviemaster.lat") || host.endsWith(".moviemaster.lat") ? PLAYER_STYLE + MM_WATCH : PLAYER_STYLE;
+            html = end >= 0 ? html.substring(0, end + 1) + extra + html.substring(end + 1) : extra + html;
             Map<String, String> out = new HashMap<>();
             for (Map.Entry<String, java.util.List<String>> e : rh.entrySet()) {
                 String k = e.getKey();

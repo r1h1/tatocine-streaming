@@ -334,6 +334,8 @@
  *  La actualización obligatoria y el aviso legal sin aceptar «se tragan» el Atrás (no se pueden saltar). */
 window.tcHandleBack = function () {
   try {
+    var sf = document.getElementById("tc-srv-fail");                                     // «OPn no respondió»: Atrás = cerrar el aviso (los servidores siguen a la izquierda)
+    if (sf && sf.classList.contains("open")) { sf.classList.remove("open"); return true; }
     var sc = document.getElementById("tc-srv-confirm");                                  // «¿Cambiar de servidor?»: Atrás = seguir en el que funciona
     if (sc && sc.classList.contains("open")) { var st = sc.querySelector(".tc-srv-stay"); if (st) st.click(); else sc.classList.remove("open"); return true; }
     var layer = topLayer(), menu = document.getElementById("mobile-menu");

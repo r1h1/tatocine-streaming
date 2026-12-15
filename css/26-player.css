@@ -53,3 +53,9 @@
 .tc-srv-confirm-a{display:flex;gap:12px;justify-content:flex-end}
 .tc-srv-confirm-a button{min-height:48px;padding:0 22px;border-radius:12px;font-size:17px;font-weight:700;border:1px solid rgba(255,255,255,.18);background:#26262c;color:#fff;cursor:pointer}
 .tc-srv-confirm-a .tc-srv-stay{background:#fff;color:#000;border-color:#fff}
+/* 15 dic 2026: «OPn no respondió» con los servidores para elegir */
+#tc-srv-fail .tc-srv-confirm-t{margin:0 0 6px}
+.tc-srv-fail-d{margin:0 0 20px;font-size:16px;line-height:1.4;color:rgba(255,255,255,.72)}
+.tc-srv-confirm-a.tc-srv-fail-a{flex-wrap:wrap;gap:0;justify-content:flex-start;margin:0 -6px -12px}
+.tc-srv-fail-a button{margin:0 6px 12px}
+.tc-srv-confirm-a button:focus{outline:3px solid #fff;outline-offset:3px}

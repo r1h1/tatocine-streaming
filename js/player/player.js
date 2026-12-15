@@ -331,11 +331,7 @@
           playEmbed(i, b);
           return;
         }
-        try { if (typeof fb !== "undefined" && fb.tried) fb.tried[i] = true; } catch (eF) { }
-        var next = typeof nextServerIndex === "function" ? nextServerIndex() : -1;
-        if (next < 0 || next === i) { showToast(L("No hay otro servidor disponible para este título.", "No other server is available for this title.")); return; }
-        try { if (typeof fb !== "undefined") fb.auto = true; } catch (eM2) { }     // QA-26: como cambio automático, sin borrar la lista de probados (antes el aviso volvía en bucle)
-        playEmbed(next, document.getElementById("server-btn-" + next));
+        if (!activePlayerFrame) tcServerFailed(i, "ads");                      // si ya se veía otro servidor, sigue ese; si no, la persona elige
       };
       o.classList.add("open"); o.setAttribute("aria-hidden", "false");
       setTimeout(function () { var f = o.querySelector('[data-ads="no"]'); if (f) f.focus(); }, 60);
@@ -383,9 +379,7 @@
           if (typeof armPlayerWatchdog === "function") armPlayerWatchdog(i);
         }).catch(function () {
           if (playEmbed._tok !== tok || currentMedia !== med || !$modal.classList.contains("open")) return;
-          lv.textContent = L(serverLabel(s.name) + " no tiene este título.", serverLabel(s.name) + " doesn't have this title.");
-          var next = typeof nextServerIndex === "function" ? nextServerIndex() : -1;
-          if (next >= 0) { showToast(L(serverLabel(s.name) + " no tiene este título; probando " + serverLabel(SERVERS[next].name) + "…", serverLabel(s.name) + " doesn't have this title; trying " + serverLabel(SERVERS[next].name) + "…")); if (typeof fb !== "undefined") fb.auto = true; playEmbed(next, document.getElementById("server-btn-" + next)); }
+          lv.remove(); tcServerFailed(i, "missing");
         });
         return;
       }
