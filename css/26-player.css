@@ -59,3 +59,23 @@
 .tc-srv-confirm-a.tc-srv-fail-a{flex-wrap:wrap;gap:0;justify-content:flex-start;margin:0 -6px -12px}
 .tc-srv-fail-a button{margin:0 6px 12px}
 .tc-srv-confirm-a button:focus{outline:3px solid #fff;outline-offset:3px}
+/* 16 dic 2026 · TV (js/player/tv-remote.js): mientras se ve algo, el video ocupa toda la pantalla; ↑ o Atrás muestran el panel. */
+html.tc-tv #player-modal.tv-cine .modal-header, html.tc-tv #player-modal.tv-cine .player-side, html.tc-tv #player-modal.tv-cine .player-notice { display: none !important; }
+html.tc-tv #player-modal.tv-cine .modal-content, html.tc-tv #player-modal.tv-cine .modal-body { display: block !important; width: 100vw !important; max-width: none !important; height: 100vh !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; overflow: hidden !important; }
+html.tc-tv #player-modal.tv-cine .player-container { position: fixed !important; top: 0; left: 0; width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important; margin: 0 !important; border-radius: 0 !important; outline: 0 !important; z-index: 3; }
+html.tc-tv #player-modal.tv-cine .player-container iframe { width: 100% !important; height: 100% !important; }
+.tc-tv-resume { order: 0; display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 18px; border: 0; border-radius: 10px; background: #fff; color: #000; font: inherit; font-size: calc(16px * var(--ts, 1) - var(--fd, 0px)); font-weight: 700; cursor: pointer; }
+.tc-tv-resume[hidden] { display: none; }
+html.tc-panel #player-modal button:focus, html.tc-panel #player-modal select:focus { outline: 4px solid #0a84ff !important; outline-offset: 3px !important; }
+.tv-osd { position: absolute; left: 0; right: 0; bottom: 0; z-index: 8; padding: 90px 5vw 4.5vh; color: #fff; pointer-events: none; opacity: 0; background: linear-gradient(180deg, transparent, rgba(0, 0, 0, .86) 45%, rgba(0, 0, 0, .94)); -webkit-transition: opacity .2s ease; transition: opacity .2s ease; }
+.tv-osd.on { opacity: 1; }
+.tv-osd-row { display: flex; align-items: center; }
+.tv-osd-ic svg { display: block; width: 40px; height: 40px; }
+.tv-osd-t { margin-left: 16px; font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tv-osd-t.dim { color: rgba(255, 255, 255, .7); }
+.tv-osd-bar { flex: 1; height: 6px; margin-left: 18px; border-radius: 3px; background: rgba(255, 255, 255, .28); overflow: hidden; }
+.tv-osd-bar i { display: block; height: 100%; border-radius: 3px; background: #fff; }
+.tv-osd-help { display: flex; flex-wrap: wrap; margin-top: 16px; font-size: 16px; color: rgba(255, 255, 255, .86); }
+.tv-osd-help span { display: inline-flex; align-items: center; margin-right: 26px; }
+.tv-osd-help b { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 28px; box-sizing: border-box; margin-right: 9px; padding: 0 7px; border-radius: 7px; background: rgba(255, 255, 255, .2); font-size: 14px; }
+.tv-osd-help b svg { width: 18px; height: 18px; }

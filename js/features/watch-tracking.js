@@ -122,6 +122,7 @@
     }
     function watchTick() {
       if (!watch || !$modal.classList.contains("open") || document.hidden || !activePlayerFrame) return;
+      if (typeof tcVideoPaused !== "undefined" && tcVideoPaused) return;                 // app de TV: en pausa no cuenta como tiempo visto
       var it = analyticsItem(watch.type, watch.id);
       if (!it) return;
       if (watch.type === "tv") {

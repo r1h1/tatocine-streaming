@@ -87,7 +87,7 @@
       d.innerHTML =
         '<div class="row-header"><h2 class="row-title">' +
         escapeHTML(t) +
-        '</h2>' + (m.length > 6 ? '<button type="button" class="row-see-all" data-act="row-see-all" aria-expanded="false">' + L("Ver todo", "See all") + "</button>" : "") + '</div><button class="row-nav prev" data-act="row-scroll" data-dir="-1" aria-label="Anterior">‹</button><button class="row-nav next" data-act="row-scroll" data-dir="1" aria-label="Siguiente">›</button><div class="row-scroll">' +
+        '</h2>' + (m.length > 6 ? '<button type="button" class="row-see-all" data-act="row-see-all" aria-expanded="false">' + L("Ver todo", "See all") + "</button>" : "") + '</div><button tabindex="-1" class="row-nav prev" data-act="row-scroll" data-dir="-1" aria-label="Anterior">‹</button><button tabindex="-1" class="row-nav next" data-act="row-scroll" data-dir="1" aria-label="Siguiente">›</button><div class="row-scroll">' +
         h +
         "</div>";
       $rowsContainer.appendChild(d);

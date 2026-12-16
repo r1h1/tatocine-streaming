@@ -88,8 +88,8 @@
         '<h2 class="row-title">Continuar Viendo</h2>' +
         '<button class="row-clear-btn" data-act="clear-continue">Limpiar</button>' +
         "</div>" +
-        '<button class="row-nav prev" data-act="row-scroll" data-dir="-1">‹</button>' +
-        '<button class="row-nav next" data-act="row-scroll" data-dir="1">›</button>' +
+        '<button tabindex="-1" class="row-nav prev" data-act="row-scroll" data-dir="-1">‹</button>' +
+        '<button tabindex="-1" class="row-nav next" data-act="row-scroll" data-dir="1">›</button>' +
         '<div class="row-scroll"></div>';
 
       var scroll = d.querySelector(".row-scroll");

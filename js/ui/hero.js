@@ -396,14 +396,14 @@
       }
       ar.hidden = heroMoviesList.length < 2;
       box.innerHTML = heroMoviesList.map(function (x, i) {
-        return '<button type="button" class="hero-dot' + (i === currentHeroIndex ? " active" : "") + '" data-i="' + i + '" aria-label="' + (i + 1) + '"></button>';
+        return '<button type="button" class="hero-dot' + (i === currentHeroIndex ? " active" : "") + (i === currentHeroIndex ? "" : '" tabindex="-1') + '" data-i="' + i + '" aria-label="' + (i + 1) + '"></button>';
       }).join("");
     }
     function updateHeroDots(m) {
       var i = heroMoviesList.indexOf(m);
       if (i < 0) return;
       currentHeroIndex = i;
-      document.querySelectorAll("#hero-dots .hero-dot").forEach(function (b, n) { b.classList.toggle("active", n === i); });
+      document.querySelectorAll("#hero-dots .hero-dot").forEach(function (b, n) { b.classList.toggle("active", n === i); if (n === i) b.removeAttribute("tabindex"); else b.setAttribute("tabindex", "-1"); });   // Tab: una sola parada en los puntos
     }
     // Fundido cruzado de la portada: dos capas de fondo; la nueva (siempre encima) aparece sobre la actual ya cargada.
     var heroBgLayers = null, heroBgFront = 0;

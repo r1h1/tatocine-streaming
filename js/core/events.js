@@ -11,6 +11,8 @@
       window.requestAnimationFrame(function () {
         scrollTicking = false;
         $topBar.classList.toggle("scrolled", window.scrollY > 20);
+        var hs = document.getElementById("hero-section");                                 // celular: la franja tras el buscador fijo solo cuando la portada ya pasó (css/30-studio.css)
+        document.documentElement.classList.toggle("tc-past-hero", !!hs && hs.getBoundingClientRect().bottom < 270);
       });
     }, { passive: true });
     window.addEventListener("popstate", function () {

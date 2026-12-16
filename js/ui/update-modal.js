@@ -10,14 +10,14 @@
 var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "El servidor 2 ya no dice «no respondió» mientras todavía carga.",
-    "El audio que elijas (Latino o Subtitulado) se queda en todos los capítulos.",
-    "El selector de perfiles quedó alineado y «Mi perfil» sale siempre en tu idioma."
+    "En la TV, OK pausa la película y las flechas adelantan o regresan 10 segundos.",
+    "El control baja en orden: cada fila empieza por el primero.",
+    "En el celular, la portada se ve completa detrás del buscador."
   ],
   en: [
-    "Server 2 no longer says it didn't respond while it's still loading.",
-    "The audio you choose (Latin Spanish or subtitled) stays for every episode.",
-    "The profile picker is aligned and “My profile” always shows in your language."
+    "On TV, OK pauses the movie and the arrows skip 10 seconds back or forward.",
+    "The remote moves in order: every row starts at the first title.",
+    "On phones, the cover is fully visible behind the search bar."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

@@ -72,7 +72,7 @@ else
   cp android-tv/src/app/tatocine/tv/MainActivity.java "$OUT/src/MainActivity.java"
 fi
 javac -nowarn -Xlint:-options -source 8 -target 8 -bootclasspath "$PLATFORM" -d "$OUT/classes" \
-  "$OUT/src/MainActivity.java" "$OUT/gen/app/tatocine/tv/R.java"
+  "$OUT/src/MainActivity.java" android-tv/src/org/chromium/support_lib_boundary/*.java "$OUT/gen/app/tatocine/tv/R.java"
 "$BT/d8" --release --min-api 21 --lib "$PLATFORM" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
 (cd "$OUT/dex" && zip -q -j "$OUT/base.apk" classes.dex)
 

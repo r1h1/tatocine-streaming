@@ -29,12 +29,36 @@
     var HAS_CHECK_VISIBILITY = typeof Element !== "undefined" && typeof Element.prototype.checkVisibility === "function";
     /** Candidatos para las flechas. Se descartan primero por posición (barato): también los que quedan muy a la derecha en las filas de tarjetas; el estilo
      *  solo se consulta en los cercanos, con checkVisibility() donde existe (medido en la TV: 19 → 16 ms por pulsación y ~⅓ menos candidatos). */
+    /** 16 dic 2026 («cuando bajo a Continuar viendo me lo pone hasta lo último»): orden fijo, como un tabindex bien hecho. Bajando o subiendo se entra a
+     *  cada fila por su PRIMER elemento (o por el último que tocaste en esa fila); antes se bajaba en línea recta y, desde «Ver», lo más cercano era
+     *  «Limpiar», en el extremo derecho: un OK ahí borraba el historial. Los botones del título de una fila se alcanzan con → al final de la fila. */
+    var ROW_GROUP = ".row-scroll, .details-cast, .similar-scroll, .hero-actions";
+    document.addEventListener("focusin", function (e) { var g = e.target && e.target.closest ? e.target.closest(ROW_GROUP) : null; if (g) g.__tcLast = e.target; }, true);
+    function rowHead(el) { var h = el && el.closest ? el.closest(".row-header") : null; return h && h.parentNode.querySelector(".row-scroll") ? h : null; }   // solo filas que se deslizan; en cuadrículas el título se navega normal
+    /** Al cambiar de grupo en vertical: el elemento por el que se entra. */
+    function enterGroup(best, ae, list) {
+      var g = best.closest(ROW_GROUP);
+      if (g) {
+        if (g.contains(ae)) return best;
+        var last = g.__tcLast;
+        if (last && g.contains(last) && last.offsetParent && !last.disabled) return last;
+        var it = g.querySelectorAll(FOCUSABLE);
+        for (var i = 0; i < it.length; i++) if (!skipFocus(it[i]) && it[i].offsetParent) { if (g.scrollLeft) g.scrollLeft = 0; return it[i]; }
+        return best;
+      }
+      if (best.parentNode === ae.parentNode || best.classList.contains("nav-item")) return best;
+      var br = best.getBoundingClientRect(), mid = br.top + br.height / 2, out = best, left = br.left;      // otra línea de botones o una cuadrícula: el de más a la izquierda
+      list.forEach(function (c) { if (c.el.parentNode === best.parentNode && c.r.top < mid && c.r.bottom > mid && c.r.left < left) { left = c.r.left; out = c.el; } });
+      return out;
+    }
+    function skipFocus(el) {
+      var c = el.classList;
+      return c.contains("row-nav") || c.contains("cast-nav") || c.contains("card-play-btn") || c.contains("row-see-all") || c.contains("hero-arrow") || c.contains("share-card-btn") || c.contains("save-btn") || c.contains("continue-remove-btn") || el.getAttribute("tabindex") === "-1" || (IS_TV && c.contains("hero-dot"));
+    }
     function visibleFocusables(scope) {
       var out = [], H = window.innerHeight, W = window.innerWidth;
       scope.querySelectorAll(FOCUSABLE).forEach(function (el) {
-        var c = el.classList;
-        if (c.contains("row-nav") || c.contains("cast-nav") || c.contains("card-play-btn") || c.contains("row-see-all") || c.contains("hero-arrow") || c.contains("share-card-btn") || c.contains("save-btn") || c.contains("continue-remove-btn") || el.getAttribute("tabindex") === "-1") return;
-        if (IS_TV && c.contains("hero-dot")) return;                                    // 5.42: con el mando, los puntos de la portada no son paradas (↓ desde «Ver» va directo a las filas)
+        if (skipFocus(el)) return;                                                     // 5.42: los puntos de la portada tampoco son paradas con el mando
         var r = el.getBoundingClientRect();
         if (r.width < 2 || r.height < 2 || r.bottom < -1500 || r.top > H + 1500 || r.right < -W || r.left > 2 * W) return;
         if (HAS_CHECK_VISIBILITY ? !el.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true }) : (el.closest("[hidden]") || getComputedStyle(el).visibility === "hidden")) return;
@@ -166,7 +190,10 @@
     }
     function spatialMove(key) {
       var layer = topLayer();
-      if (layer && layer.id === "player-modal") return false;
+      if (layer && layer.id === "player-modal") {
+        if (!document.documentElement.classList.contains("tc-panel") || !window.tcPanelScope) return false;      // con el puntero o el video, las flechas son de js/player/tv-remote.js
+        layer = window.tcPanelScope();
+      }
       var scope = layer || document;
       var ae = document.activeElement;
       if (!ae || ae === document.body || !scope.contains(ae)) {
@@ -192,17 +219,25 @@
       }
       // 5.42 · Primero la FILA más cercana en la dirección de la flecha y, dentro de ella, la más alineada (como las TV): antes, desde el
       // corazón de la portada, ↑ saltaba al menú (alineado pero lejos) en vez del buscador que está justo encima.
-      var band = Infinity;
+      var band = Infinity, head = rowHead(ae), list = best ? [] : visibleFocusables(scope);
+      // Desde un botón del título de la fila («Limpiar»): ↓ y ← vuelven a las tarjetas de esa misma fila
+      if (!best && head && (key === "ArrowDown" || key === "ArrowLeft")) {
+        var own = head.parentNode.querySelector(".row-scroll"), sibB = key === "ArrowLeft" ? ae.previousElementSibling : null;
+        if (sibB && sibB.tagName === "BUTTON" && sibB.offsetParent) best = sibB;
+        else if (own) { var lastIn = own.__tcLast; best = lastIn && own.contains(lastIn) && lastIn.offsetParent ? lastIn : own.querySelector('.card, [tabindex="0"], button'); }
+      }
       if (!best) {
-      if (!horiz) visibleFocusables(scope).forEach(function (c) {
+      if (!horiz) list.forEach(function (c) {
+        if (c.el !== ae && rowHead(c.el)) return;
         if (c.el === ae || c.el.contains(ae) || ae.contains(c.el)) return;
         var r = c.r, y = r.top + r.height / 2, d;
         if (key === "ArrowDown") { if (y <= cy + 4) return; d = r.top - cur.bottom; } else { if (y >= cy - 4) return; d = cur.top - r.bottom; }
         if (Math.max(d, 0) < band) band = Math.max(d, 0);
       });
       var bandMax = band + Math.max(28, cur.height * 0.6);
-      visibleFocusables(scope).forEach(function (c) {
+      list.forEach(function (c) {
         if (c.el === ae || c.el.contains(ae) || ae.contains(c.el)) return;
+        if (rowHead(c.el) && !(horiz && head)) return;
         var r = c.r, x = r.left + r.width / 2, y = r.top + r.height / 2, prim;
         if (key === "ArrowRight") { if (x <= cx + 4) return; prim = r.left - cur.right; }
         else if (key === "ArrowLeft") { if (x >= cx - 4) return; prim = cur.left - r.right; }
@@ -212,18 +247,25 @@
         if (!horiz && Math.max(prim, 0) > bandMax) return;                               // fuera de la fila más cercana
         var gap = horiz ? Math.max(0, Math.max(r.top, cur.top) - Math.min(r.bottom, cur.bottom))      // separación en el eje perpendicular (0 = se superponen)
                         : Math.max(0, Math.max(r.left, cur.left) - Math.min(r.right, cur.right));
+        if (horiz && gap > 0) return;                                                    // ← → nunca cambian de línea (antes → desde el corazón bajaba a otra fila)
         var off = horiz ? Math.abs(y - cy) : Math.abs(x - cx);                                         // desempate: el más alineado
         if (!horiz && cur.width > r.width * 1.6) off = Math.abs(r.left - cur.left);                    // 5.42: desde algo ancho (buscador) se alinea por la izquierda: ↓ va a «Ver», no a «Info»
         var score = Math.max(prim, 0) + 3 * gap + 0.08 * off;
         if (score < bestScore) { bestScore = score; best = c.el; }
       });
+      if (best && !horiz) best = enterGroup(best, ae, list);
+      if (!best && key === "ArrowRight") {                                               // final de la fila: los botones de su título («Limpiar»)
+        var rowOf = !head && ae.closest(".row"), hb = rowOf && rowOf.querySelector(".row-header button:not([disabled])");
+        if (hb && hb.offsetParent) best = hb;
+        else if (document.documentElement.classList.contains("tc-panel") && window.tcPanelToVideo && window.tcPanelToVideo()) return true;
+      }
       }
       // Al subir al menú superior, el foco va a la sección en la que estás (p. ej. «Inicio»), no a la que quede más cerca
       if (key === "ArrowUp" && best && best.classList.contains("nav-item") && !ae.classList.contains("nav-item")) {
         var act = best.parentNode && best.parentNode.querySelector(".nav-item.active");
         if (act && act.offsetParent) best = act;
       }
-      if (!best) return false;
+      if (!best) return IS_TV && horiz;                                                  // borde: se queda donde está
       best.focus({ preventScroll: true });
       var row = best.closest && best.closest(".row-scroll, .details-cast, .similar-scroll");
       if (row && horiz) {                                                               // 5.43: dentro de una fila se avanza de una en una, sin recentrar toda la fila
@@ -338,6 +380,7 @@ window.tcHandleBack = function () {
     if (sf && sf.classList.contains("open")) { sf.classList.remove("open"); return true; }
     var sc = document.getElementById("tc-srv-confirm");                                  // «¿Cambiar de servidor?»: Atrás = seguir en el que funciona
     if (sc && sc.classList.contains("open")) { var st = sc.querySelector(".tc-srv-stay"); if (st) st.click(); else sc.classList.remove("open"); return true; }
+    if (window.tcRemoteBack && window.tcRemoteBack()) return true;                          // viendo algo: puntero → video → panel → cerrar
     var layer = topLayer(), menu = document.getElementById("mobile-menu");
     if (document.getElementById("tcw")) { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return true; }   // 5.39: cierra «Tu mes»
     if (layer && layer.id === "tc-update-overlay") return true;

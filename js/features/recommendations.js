@@ -260,7 +260,7 @@
       // La explicación va en una línea pequeña bajo el título (mismo estilo que el detalle de «Tus sagas»); el título no cambia.
       var head = why ? '<div class="row-header tc-saga-head"><div class="tc-saga-titles"><h2 class="row-title">' + escapeHTML(title) + '</h2><p class="tc-saga-sub" data-i18n="skip">' + escapeHTML(why) + "</p></div></div>"
         : '<div class="row-header"><h2 class="row-title">' + escapeHTML(title) + "</h2></div>";
-      row.innerHTML = head + '<button class="row-nav prev" data-act="row-scroll" data-dir="-1" aria-label="Anterior">‹</button><button class="row-nav next" data-act="row-scroll" data-dir="1" aria-label="Siguiente">›</button><div class="row-scroll">' +
+      row.innerHTML = head + '<button tabindex="-1" class="row-nav prev" data-act="row-scroll" data-dir="-1" aria-label="Anterior">‹</button><button tabindex="-1" class="row-nav next" data-act="row-scroll" data-dir="1" aria-label="Siguiente">›</button><div class="row-scroll">' +
         picks.map(getCardHTML).join("") + "</div>";
       if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(row, anchor.nextSibling);
       else $rowsContainer.insertBefore(row, $rowsContainer.querySelector(".catalog-row") || null);

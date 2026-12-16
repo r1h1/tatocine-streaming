@@ -1317,3 +1317,21 @@ html.tc-tv #details-share-btn, body.tv-mode #details-share-btn { display: none !
 @media (max-width: 600px) {
   #tc-profile-grid .tc-profile-add-card { min-height: 64px !important; height: auto !important; padding: 10px 12px !important; grid-template-columns: 44px minmax(0, 1fr) !important; -webkit-column-gap: 12px !important; column-gap: 12px !important; }
 }
+
+/* 16 dic 2026 (pedido del dueño) · TV: encabezado un poco más pequeño y con aire debajo, para que la portada principal no quede pegada al menú. */
+html.tc-tv .top-nav, body.tv-mode .top-nav { padding-top: 24px !important; height: 84px !important; }
+html.tc-tv .top-nav .nav-brand, body.tv-mode .top-nav .nav-brand { font-size: 19px !important; }
+html.tc-tv .top-nav .nav-brand-icon, body.tv-mode .top-nav .nav-brand-icon { width: 26px !important; height: 26px !important; }
+html.tc-tv .top-nav .nav-links .nav-item, body.tv-mode .top-nav .nav-links .nav-item { padding: 5px 13px !important; min-height: 28px !important; font-size: calc(14.5px * var(--ts, 1) - var(--fd, 0px)) !important; }
+html.tc-tv .top-nav .nav-right .tc-fs-btn, html.tc-tv .top-nav .tc-profile-trigger, body.tv-mode .top-nav .nav-right .tc-fs-btn, body.tv-mode .top-nav .tc-profile-trigger { width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important; }
+html.tc-tv .hero:not(.empty-search), body.tv-mode .hero:not(.empty-search) { padding-top: 124px !important; min-height: calc(100vh - 84px) !important; }
+html.tc-tv .hero-poster, body.tv-mode .hero-poster { top: 116px !important; height: min(50vh, 560px); }
+
+/* 16 dic 2026 (captura del dueño): en el celular la franja negra detrás del buscador fijo tapaba la portada. Ahora solo aparece cuando ya se bajó y
+   las filas pasan por debajo (html.tc-past-hero, js/core/events.js). Y el buscador empieza en la misma línea que el menú y los textos (16 px). */
+@media (max-width: 814px) {
+  .hero-content .search-wrap { left: 16px !important; right: 16px !important; }
+  .hero-content .search-wrap::before { left: -16px; right: -16px; opacity: 0; -webkit-transition: opacity .18s ease; transition: opacity .18s ease; }
+  html.tc-past-hero .hero-content .search-wrap::before, body.tc-searching .hero-content .search-wrap::before { opacity: 1; }
+  .top-nav .hamburger-btn + .nav-brand { margin-left: 10px !important; }
+}

@@ -103,6 +103,37 @@ public class MainActivity extends Activity {
     /** 14 dic 2026 (QA-11): enlaces externos propios que se abren en el navegador del sistema (los mismos que en Windows y iPhone/Mac). */
     static final String[] TRUSTED = { "github.com", "www.themoviedb.org", "themoviedb.org", "brave.com" };
     private volatile String playerUrl;
+    /** Control remoto del reproductor (js/player/tv-remote.js): 0 cerrado · 1 puntero · 2 video (las flechas y OK van a window.tcRemote) · 3 panel (foco normal). */
+    private volatile boolean playerOpen;
+    private int playerMode;
+    private boolean pointerReturns;                 // puntero abierto desde el video: tras 6 s sin tocar nada vuelve a él
+    private final Runnable pointerIdle = new Runnable() { @Override public void run() { if (playerMode == 1 && pointerReturns && !downPending) remote("idle", 0); } };
+
+    private void remote(String k, int rep) {
+        if (web != null) web.evaluateJavascript("window.tcRemote&&window.tcRemote(" + org.json.JSONObject.quote(k) + "," + rep + ")", null);
+    }
+
+    private void schedulePointerIdle() {
+        root.removeCallbacks(pointerIdle);
+        if (playerMode == 1 && pointerReturns) root.postDelayed(pointerIdle, 6000);
+    }
+
+    /** true si la tecla es del reproductor: las de Play/Pausa/adelantar siempre; flechas y OK solo en el modo video. */
+    private boolean remoteKey(KeyEvent e) {
+        if (playerMode == 0) return false;
+        int k = e.getKeyCode();
+        String n = k == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || k == KeyEvent.KEYCODE_HEADSETHOOK || k == KeyEvent.KEYCODE_SPACE ? "playpause" : k == KeyEvent.KEYCODE_MEDIA_PLAY ? "play"
+                : k == KeyEvent.KEYCODE_MEDIA_PAUSE || k == KeyEvent.KEYCODE_MEDIA_STOP ? "pause"
+                : k == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD ? "ff" : k == KeyEvent.KEYCODE_MEDIA_REWIND ? "rw" : null;
+        if (n == null && playerMode == 2) {
+            n = k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_NUMPAD_ENTER || k == KeyEvent.KEYCODE_BUTTON_A ? "ok"
+                    : k == KeyEvent.KEYCODE_DPAD_LEFT ? "left" : k == KeyEvent.KEYCODE_DPAD_RIGHT ? "right"
+                    : k == KeyEvent.KEYCODE_DPAD_UP ? "up" : k == KeyEvent.KEYCODE_DPAD_DOWN ? "down" : null;
+        }
+        if (n == null) return false;
+        if (e.getAction() == KeyEvent.ACTION_DOWN) remote(n, e.getRepeatCount());
+        return true;
+    }
     private String userAgent;
     /** Reproductores de terceros: animaciones infinitas (zoom lento del fondo, onda del botón «play») y desenfoques (backdrop-filter) que la TV recalcula en
      *  cada cuadro. Medido en una Xiaomi MZTU0: con el reproductor abierto, la app pasaba de 3 % a 112 % de CPU solo por eso, y el vídeo perdía cuadros. */
@@ -122,6 +153,40 @@ public class MainActivity extends Activity {
             + "new MutationObserver(function(l){if(sent||!played)return;for(var k=0;k<l.length;k++){var n=l[k].target,t=n&&n.textContent||'';"
             + "if(t.length<160&&/Conectando con/i.test(t)){if(Date.now()-pick<15000)return;sent=true;"
             + "parent.postMessage({type:'tc:opcion'},'https://" + HOST + "');return}}}).observe(document,{childList:true,subtree:true,characterData:true});})();</script>";
+
+    /** 16 dic 2026 · Control remoto sobre el video («el servidor 2 no me deja pausar»): va en los documentos del reproductor, también en los marcos anidados
+     *  (OP2 = videoapi → vimeos). Solo usa el &lt;video&gt; estándar: obedece {tc:"cmd"} de la página de TatoCine y avisa {type:"tc:st"} (pausa, tiempo, duración). */
+    static final String PLAYER_REMOTE_JS = "(function(){if(window.__tcR||window.top===window)return;window.__tcR=1;var H='https://" + HOST + "',cur=null,last=0;"
+            + "function vid(){var b=null,m=0;document.querySelectorAll('video').forEach(function(v){var a=v.clientWidth*v.clientHeight+(v.readyState>0?1:0);if(a>m){m=a;b=v}});return b||cur}"
+            + "function say(v){if(!v)return;last=Date.now();try{window.top.postMessage({type:'tc:st',p:v.paused,t:v.currentTime||0,d:isFinite(v.duration)?v.duration:0},H)}catch(e){}}"
+            + "['play','playing','pause','seeked','loadedmetadata'].forEach(function(n){document.addEventListener(n,function(e){if(e.target&&e.target.tagName==='VIDEO'){cur=e.target;say(vid())}},true)});"
+            + "document.addEventListener('timeupdate',function(e){if(e.target&&e.target.tagName==='VIDEO'&&Date.now()-last>900){cur=e.target;say(vid())}},true);"
+            + "window.addEventListener('message',function(e){var d=e.data;if(e.origin!==H||!d||d.tc!=='cmd')return;var v=vid();if(!v)return;try{"
+            + "if(d.c==='pause')v.pause();else if(d.c==='play'){var p=v.play();if(p&&p.catch)p.catch(function(){say(v)})}"
+            + "else if(d.c==='seek'){var t=v.currentTime+Number(d.by||0);if(isFinite(v.duration))t=Math.min(t,v.duration-2);v.currentTime=Math.max(0,t)}}catch(x){}setTimeout(function(){say(v)},150)});"
+            + "})();";
+    static final String PLAYER_REMOTE = "<script>" + PLAYER_REMOTE_JS + "</script>";
+
+    /** true = el script del control corre solo al empezar cada documento (todos los marcos). OP2 vuelve a pedir su página con un POST y ahí playerDocument no llega. */
+    private volatile boolean docStart;
+
+    private void installRemote() {
+        docStart = false;
+        if (!isTv()) return;
+        try {
+            ClassLoader cl = Build.VERSION.SDK_INT >= 28 ? WebView.getWebViewClassLoader() : null;
+            if (cl == null) return;
+            java.lang.reflect.InvocationHandler fh = (java.lang.reflect.InvocationHandler) Class.forName("org.chromium.support_lib_glue.SupportLibReflectionUtil", false, cl)
+                    .getDeclaredMethod("createWebViewProviderFactory").invoke(null);
+            org.chromium.support_lib_boundary.WebViewProviderFactoryBoundaryInterface f = (org.chromium.support_lib_boundary.WebViewProviderFactoryBoundaryInterface) java.lang.reflect.Proxy.newProxyInstance(MainActivity.class.getClassLoader(), new Class<?>[] { org.chromium.support_lib_boundary.WebViewProviderFactoryBoundaryInterface.class }, fh);
+            boolean has = false;
+            for (String x : f.getSupportedFeatures()) if (x != null && x.startsWith("DOCUMENT_START_SCRIPT")) has = true;
+            if (!has) return;
+            org.chromium.support_lib_boundary.WebViewProviderBoundaryInterface p = (org.chromium.support_lib_boundary.WebViewProviderBoundaryInterface) java.lang.reflect.Proxy.newProxyInstance(MainActivity.class.getClassLoader(), new Class<?>[] { org.chromium.support_lib_boundary.WebViewProviderBoundaryInterface.class }, f.createWebView(web));
+            p.addDocumentStartJavaScript(PLAYER_REMOTE_JS, new String[] { "*" });
+            docStart = true;
+        } catch (Throwable t) { ErrLog.add("app", "control del reproductor sin script de inicio: " + t, ""); }      // WebView viejo: queda playerDocument y el puntero
+    }
 
     /** 7 dic 2026 · Pantallas de 90/120/144 Hz: se pide el modo de mayor frecuencia con la misma resolución (la web y el desplazamiento van más fluidos). */
     private void preferHighRefreshRate() {
@@ -193,6 +258,7 @@ public class MainActivity extends Activity {
         cm.setAcceptCookie(true);
         if (Build.VERSION.SDK_INT >= 21) cm.setAcceptThirdPartyCookies(web, true);    // algunos reproductores las necesitan
 
+        installRemote();
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -362,11 +428,14 @@ public class MainActivity extends Activity {
      * cuadra (redirección, error, otro tipo, página enorme…) devuelve null y el WebView lo carga como siempre: nunca se rompe la reproducción.
      */
     private WebResourceResponse playerDocument(WebResourceRequest r) {
-        String target = playerUrl;
-        if (target == null || r == null || r.isForMainFrame() || !"GET".equalsIgnoreCase(r.getMethod())) return null;
+        if (r == null || r.isForMainFrame() || !"GET".equalsIgnoreCase(r.getMethod())) return null;
         Uri u = r.getUrl();
-        if (u == null || !target.equals(u.toString())) return null;
-        playerUrl = null;                                                       // una sola vez por carga (las recargas internas del reproductor van normales)
+        if (u == null || HOST.equals(u.getHost())) return null;
+        // 16 dic 2026: además del documento principal del reproductor, sus marcos internos (el <video> de OP2 está en uno) mientras el reproductor esté abierto
+        final boolean top = playerUrl != null && playerUrl.equals(u.toString());
+        if (!top && !(playerOpen && !docStart && "https".equals(u.getScheme()) && isDocument(r))) return null;
+        final String target = u.toString();
+        if (top) playerUrl = null;                                                       // una sola vez por carga (las recargas internas del reproductor van normales)
         java.net.HttpURLConnection c = null;
         try {
             c = (java.net.HttpURLConnection) new java.net.URL(target).openConnection();
@@ -400,14 +469,14 @@ public class MainActivity extends Activity {
             in.close();
             String html = new String(bo.toByteArray(), cs);
             // Página de «no disponible» (p. ej. videoapi sin ese título): se avisa a TatoCine para que avise sin esperar.
-            if (html.length() < 20000 && (html.contains("Contenido no disponible") || html.contains("no está disponible") || html.contains("Content not available"))) {
+            if (top && html.length() < 20000 && (html.contains("Contenido no disponible") || html.contains("no está disponible") || html.contains("Content not available"))) {
                 final String bad = target;
                 runOnUiThread(new Runnable() { @Override public void run() { try { web.evaluateJavascript("window.dispatchEvent(new CustomEvent('tc-player-unavailable',{detail:" + org.json.JSONObject.quote(bad) + "}))", null); } catch (Throwable ignored) { } } });
             }
             int hd = html.toLowerCase(java.util.Locale.ROOT).indexOf("<head");
             int end = hd >= 0 ? html.indexOf('>', hd) : -1;
             String host = u.getHost() == null ? "" : u.getHost();
-            String extra = host.equals("moviemaster.lat") || host.endsWith(".moviemaster.lat") ? PLAYER_STYLE + MM_WATCH : PLAYER_STYLE;
+            String extra = host.equals("moviemaster.lat") || host.endsWith(".moviemaster.lat") ? PLAYER_STYLE + PLAYER_REMOTE + MM_WATCH : PLAYER_STYLE + PLAYER_REMOTE;
             html = end >= 0 ? html.substring(0, end + 1) + extra + html.substring(end + 1) : extra + html;
             Map<String, String> out = new HashMap<>();
             for (Map.Entry<String, java.util.List<String>> e : rh.entrySet()) {
@@ -602,7 +671,8 @@ public class MainActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         int k = e.getKeyCode();
-        if (pointerOn && pointerKey(e)) return true;
+        if (remoteKey(e)) return true;
+        if (pointerOn && pointerKey(e)) { schedulePointerIdle(); return true; }
         if (k == KeyEvent.KEYCODE_SEARCH) {                            // botón de búsqueda/voz de algunos mandos: búsqueda por voz de la app
             if (e.getAction() == KeyEvent.ACTION_UP) startVoice(null);
             return true;
@@ -824,6 +894,32 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() { @Override public void run() { MainActivity.this.setPointer(on, (float) fx, (float) fy); } });
         }
 
+        /** Modo del control en el reproductor (1 puntero · 2 video · 3 panel). back = el puntero vuelve solo al video. */
+        @android.webkit.JavascriptInterface
+        public void playerMode(String t, final int m, final double fx, final double fy, final boolean back) {
+            if (!ok(t) || m < 1 || m > 3) return;
+            runOnUiThread(new Runnable() { @Override public void run() {
+                pointerOn = false;                                // así toma la posición nueva aunque el puntero ya estuviera encendido
+                MainActivity.this.setPointer(m == 1, (float) fx, (float) fy);
+                playerMode = m; pointerReturns = back; playerOpen = true;
+                schedulePointerIdle();
+                if (m == 3 && web != null && fullView == null) web.requestFocus();
+            } });
+        }
+
+        /** Un clic en ese punto (fracción de la pantalla): el primer «play» que algunos reproductores exigen. */
+        @android.webkit.JavascriptInterface
+        public void clickAt(String t, final double fx, final double fy) {
+            if (!ok(t)) return;
+            runOnUiThread(new Runnable() { @Override public void run() {
+                if (downPending || root == null) return;
+                px = clamp((float) fx, 0.02f, 0.98f) * root.getWidth(); py = clamp((float) fy, 0.02f, 0.98f) * root.getHeight();
+                px += 1f; hover(); px -= 1f; hover();
+                root.postDelayed(new Runnable() { @Override public void run() { touch(MotionEvent.ACTION_DOWN); } }, 80);
+                root.postDelayed(new Runnable() { @Override public void run() { touch(MotionEvent.ACTION_UP); } }, 150);
+            } });
+        }
+
         /** ¿Hay reconocimiento de voz del sistema (Google TV: el micrófono del mando)? No cambia nada: no pide token. */
         @android.webkit.JavascriptInterface
         public boolean hasVoice() { return voiceAvailable(); }
@@ -833,6 +929,7 @@ public class MainActivity extends Activity {
         public void playerUrl(String t, String url) {
             if (!ok(t) || url == null || !url.startsWith("https://")) return;
             playerUrl = url;
+            playerOpen = isTv();
             allowAds = adsConsent && adsHost(url);
         }
 
@@ -898,6 +995,10 @@ public class MainActivity extends Activity {
             px = clamp(fx, 0.02f, 0.98f) * (w > 0 ? w : 1920);
             py = clamp(fy, 0.02f, 0.98f) * (h > 0 ? h : 1080);
         }
+        playerMode = on ? 1 : 0;                                  // playerMode() lo ajusta después a 2 (video) o 3 (panel)
+        pointerReturns = false;
+        if (!on) playerOpen = false;
+        root.removeCallbacks(pointerIdle);
         pointerOn = on;
         pointerHidden = false;
         revealKey = -1;
