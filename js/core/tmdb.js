@@ -21,7 +21,7 @@ function tmdbSanitize(o, depth) {
  * · Hasta 6 a la vez por pestaña (3 con «ahorro de datos»); las de baja prioridad (precargas, tráileres, similares) solo cuando hay menos de 3 en curso.
  * · Prioridad: búsqueda del usuario > ficha > filas del catálogo > precargas. Dentro de la misma prioridad, por orden de llegada.
  * · Con la pestaña oculta no salen las de baja prioridad.
- * · 429 / 5xx / red: hasta 2 reintentos con espera creciente y aleatoria (jitter); un 429 además pausa TODA la cola unos segundos.
+ * · 5xx / red: hasta 2 reintentos con espera creciente y aleatoria (jitter). 429: hasta 4 (TMDB_429_RETRIES) y además pausa TODA la cola unos segundos.
  *   400/401/403/404 no se reintentan. Nunca hay bucles infinitos.
  */
 var TQ = { running: 0, q: [], pausedUntil: 0, timer: null };
@@ -57,14 +57,18 @@ function tmdbSchedule(priority, run) {
   return new Promise(function (ok, fail) { TQ.q.push({ p: priority, run: run, ok: ok, fail: fail }); tqPump(); });
 }
 function tmdbSleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+// 16 dic 2026 («Demasiadas peticiones sale muy rápido»): con mucha gente detrás de la misma IP (datos móviles) TMDB responde 429 antes. Antes, tras
+// 2 reintentos (o si pedía esperar > 10 s) la fila mostraba «Demasiadas solicitudes»; ahora un 429 se reintenta hasta 4 veces y se aceptan esperas de
+// hasta 15 s antes de rendirse. La cola entera sigue en pausa mientras TMDB pide calma: no se le insiste más, solo se tiene más paciencia.
+var TMDB_429_RETRIES = 4, TMDB_429_MAX_WAIT = 15000;
 function tmdbBackoff(attempt) { return Math.round((700 * Math.pow(2, attempt)) * (0.7 + Math.random() * 0.6)); }       // ~0,7 s, ~1,4 s (± 30 %)
 /** Un GET con tiempo límite por intento y reintentos acotados. */
 function tmdbGet(url, attempt) {
   var controller = typeof window.AbortController === "function" ? new AbortController() : null, options = { method: "GET", headers: { Accept: "application/json" } };
   if (controller) options.signal = controller.signal;
   var timer = setTimeout(function () { if (controller) controller.abort(); }, 18000);
-  function retryOrThrow(err, wait) {
-    if (attempt >= 2) throw err;
+  function retryOrThrow(err, wait, max) {
+    if (attempt >= (max || 2)) throw err;
     TMDB_STATS.retries++;
     return tmdbSleep(wait).then(function () { return tmdbGet(url, attempt + 1); });
   }
@@ -76,8 +80,8 @@ function tmdbGet(url, attempt) {
       TMDB_STATS.e429++;
       var ra = Number(r.headers && r.headers.get && r.headers.get("retry-after")), wait = isFinite(ra) && ra > 0 ? Math.min(ra * 1000, 60000) : tmdbBackoff(attempt) + 1500;
       TQ.pausedUntil = Math.max(TQ.pausedUntil, Date.now() + wait);                      // toda la cola espera: no se insiste mientras TMDB pide calma
-      if (wait > 10000) throw he;                                                         // piden esperar mucho: se informa, no se bloquea la pantalla
-      return retryOrThrow(he, wait);
+      if (wait > TMDB_429_MAX_WAIT) throw he;                                             // piden esperar mucho: se informa, no se bloquea la pantalla
+      return retryOrThrow(he, wait, TMDB_429_RETRIES);
     }
     if (r.status >= 500) { TMDB_STATS.e5xx++; return retryOrThrow(he, tmdbBackoff(attempt)); }
     throw he;                                                                              // 400/401/403/404...: no se reintenta

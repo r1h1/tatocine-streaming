@@ -96,7 +96,7 @@
       try { return sessionStorage.getItem(PROFILE_SESSION_STORAGE_KEY) !== activeProfileId; }
       catch (e) { return true; }
     })();
-    function reloadApp(delay) { if (delay) setTimeout(function () { location.reload(); }, delay); else location.reload(); }
+    function reloadApp(delay) { if (delay) setTimeout(function () { (typeof tcSelfReload === "function" && tcSelfReload(), location.reload()); }, delay); else (typeof tcSelfReload === "function" && tcSelfReload(), location.reload()); }
     function profileStorageKey(key) { return "tatoProfile_" + activeProfileId + "_" + key; }
     function saveLocalProfiles() { return safeStorageSet(PROFILE_STORAGE_KEY, JSON.stringify(localProfiles)); }
     function getActiveProfile() { return localProfiles.find(function (p) { return p.id === activeProfileId; }) || localProfiles[0]; }

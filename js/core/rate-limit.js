@@ -1,20 +1,41 @@
 /**
  * TatoCine · js/core/rate-limit.js
- * Limitador de recargas: si la app se recarga 5 veces seguidas con ≤ 1,5 s entre cada una se bloquea 3 minutos (pantalla tipo «hora de dormir»,
+ * Limitador de recargas: si la persona recarga la app 10 veces seguidas con ≤ 1,5 s entre cada una se bloquea 2 minutos (pantalla tipo «hora de dormir»,
  * fondo: The Social Network, TMDB 37799). Mientras dura el bloqueo no se hace ninguna petición a TMDB.
  * El estado vive en localStorage, así que recargar o abrir otra pestaña no lo salta. No afecta a nadie más: todo es local.
+ * 16 dic 2026 (usuarios: «Demasiadas peticiones sale muy rápido»): antes eran 5 cargas en 1,5 s y 3 min de bloqueo, y contaba CUALQUIER carga:
+ *  también las que hace la propia app (cambiar de perfil o de idioma, actualizar la versión, el atrás/adelante del navegador, la TV al volver).
+ *  Ahora solo cuentan las recargas de la persona (tipo de navegación «reload» y no marcadas con tcSelfReload()), hacen falta el doble (10) y
+ *  el bloqueo dura 2 min. Pulsar F5 sin parar sigue bloqueándose (10 recargas a ≤ 1,5 s ≈ 10-15 s martilleando).
  */
-(function () {
-  var KEY = "tatoLoadsV3", LOCK_KEY = "tatoRateLockUntil", BG_KEY = "tatoSocialBg", MAX = 5, GAP_MS = 1500, LOCK_MS = 180000, MOVIE = "/movie/37799";
+var TC_RATE = { MAX: 10, GAP_MS: 1500, LOCK_MS: 120000, SELF_MS: 15000 };
+/** Pura (tests/rate-limit.test.js): siguiente estado de la racha. st = { n, t }; nav = "reload" | "navigate" | "back_forward" | ""; self = la recargó la app. */
+function tcRateStep(st, now, nav, self) {
+  st = st || { n: 0, t: 0 };
+  if (self || (nav && nav !== "reload")) return { st: st, lock: false };          // no es una recarga de la persona: ni suma ni rompe la racha
+  var n = now - (st.t || 0) <= TC_RATE.GAP_MS ? (st.n || 0) + 1 : 1;
+  if (n >= TC_RATE.MAX) return { st: { n: 0, t: 0 }, lock: true };
+  return { st: { n: n, t: now }, lock: false };
+}
+/** La app va a recargarse sola (perfil, idioma, actualización): esa recarga no cuenta para el limitador. */
+function tcSelfReload() { try { sessionStorage.setItem("tcSelfReload", String(Date.now())); } catch (e) { } }
+if (typeof module !== "undefined" && module.exports) module.exports = { TC_RATE: TC_RATE, tcRateStep: tcRateStep };
+else (function () {
+  var KEY = "tatoLoadsV3", LOCK_KEY = "tatoRateLockUntil", BG_KEY = "tatoSocialBg", MOVIE = "/movie/37799";
   function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
-  var now = Date.now(), until = Number(read(LOCK_KEY, 0)) || 0;
+  function navType() {
+    try { var e = performance.getEntriesByType && performance.getEntriesByType("navigation")[0]; if (e && e.type) return e.type; } catch (e1) { }
+    try { var t = performance.navigation.type; return t === 1 ? "reload" : t === 2 ? "back_forward" : "navigate"; } catch (e2) { }
+    return "";                                                                    // sin dato: cuenta como antes
+  }
+  var now = Date.now(), until = Number(read(LOCK_KEY, 0)) || 0, self = false;
+  try { var sr = Number(sessionStorage.getItem("tcSelfReload")) || 0; sessionStorage.removeItem("tcSelfReload"); self = now - sr < TC_RATE.SELF_MS; } catch (e) { }
+  if (until > now + TC_RATE.LOCK_MS) until = now + TC_RATE.LOCK_MS;               // bloqueos viejos de 3 min (versión anterior): como mucho 2 min desde ya
   if (until <= now) {
-    // Racha de recargas seguidas: cada una a ≤ 1 s de la anterior. Si pasa más de 1 s, la racha vuelve a empezar.
-    var st = read(KEY, null) || { n: 0, t: 0 };
-    st = { n: now - (st.t || 0) <= GAP_MS ? (st.n || 0) + 1 : 1, t: now };
-    write(KEY, st);
-    if (st.n >= MAX) { until = now + LOCK_MS; write(LOCK_KEY, until); write(KEY, { n: 0, t: 0 }); }
+    var r = tcRateStep(read(KEY, null), now, navType(), self);
+    write(KEY, r.st);
+    if (r.lock) { until = now + TC_RATE.LOCK_MS; write(LOCK_KEY, until); }
   }
   if (until <= now) return;
   window.tcRateLocked = true;
@@ -29,7 +50,7 @@
   var time = document.getElementById("tc-rate-lock-time");
   function tick() {
     var left = until - Date.now();
-    if (left <= 0) { try { localStorage.removeItem(LOCK_KEY); } catch (e) { } location.reload(); return; }
+    if (left <= 0) { try { localStorage.removeItem(LOCK_KEY); } catch (e) { } tcSelfReload(); location.reload(); return; }
     var m = Math.floor(left / 60000), s = Math.floor(left % 60000 / 1000);
     time.textContent = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
     setTimeout(tick, 500);

@@ -11,6 +11,8 @@
  * Un servidor «sano»: OP1 cuando envía sus mensajes «mm:…» y OP2 (videoapi) con «bridge_ready» (source «vidapi-player»; su página de
  * «Contenido no disponible» no envía nada); los demás cuando su iframe termina de cargar.
  * Límite: un servidor sin mensajes que responde con una página de error también «carga».
+ * 16 dic 2026: una página que sigue cargando ya no se da por caída a los 8 s (OP2 salía «no respondió» cargando su anuncio previo): ver tcWatchVerdict
+ * (player-rules.js). Con el reproductor quitado por un salto o al reintentar el mismo servidor se dice por dónde ibas («Ibas en 42:10»).
  */
 var PLAYER_LOAD_TIMEOUT = 8000, PLAYER_SLOW_TIMEOUT = 20000, FALLBACK_ORDER, TITLE_SERVER_KEY = "tatoTitleServer", TITLE_SERVER_MAX = 200;
 // Orden en que se OFRECEN los servidores. VideoAPI (OP2) y VideoApp (OP3) van al final: cargan un script de anuncios emergentes (aarems.org) que los
@@ -75,7 +77,8 @@ function tcServerFailed(i, why) {
   }
   var type = currentMedia.type, name = serverLabel(SERVERS[i].name, type), box = o.querySelector(".tc-srv-fail-a");
   o.querySelector(".tc-srv-confirm-t").textContent = name + " " + (why === "missing" ? L("no tiene este título", "doesn't have this title") : why === "ads" ? L("solo funciona con anuncios", "only works with ads") : L("no respondió", "did not respond"));
-  o.querySelector(".tc-srv-fail-d").textContent = L("Elige otro servidor para seguir viendo.", "Pick another server to keep watching.");
+  var pos = tcLastPosition(), at = pos ? " " + L("Ibas en " + (pos.exact ? "" : "aprox. ") + tcFmtClock(pos.s) + ": al volver a abrirlo, adelanta hasta ahí.", "You were at " + (pos.exact ? "" : "about ") + tcFmtClock(pos.s) + ": once it reopens, skip ahead to there.") : "";
+  o.querySelector(".tc-srv-fail-d").textContent = L("Elige otro servidor para seguir viendo.", "Pick another server to keep watching.") + (why === "jump" ? at : "");
   box.innerHTML = "";
   function add(x, text, main) {
     var b = document.createElement("button"); b.type = "button"; b.textContent = text; b.setAttribute("data-i", x);
@@ -89,6 +92,14 @@ function tcServerFailed(i, why) {
   o.classList.add("open");
   setTimeout(function () { var f = box.querySelector("button"); if (f && o.classList.contains("open")) f.focus(); }, 60);
 }
+/** Por dónde iba la persona en el episodio/película actual (watch-tracking.js): { s: segundos, exact: dato del reproductor o estimado por reloj } o null. */
+function tcLastPosition() {
+  try {
+    if (typeof watch === "undefined" || !watch || !currentMedia || !(watch.epSecs > 60)) return null;
+    if (currentMedia.type === "tv" && watch.epKey !== $seasonSelect.value + ":" + $episodeSelect.value) return null;   // ya es otro episodio
+    return { s: watch.epSecs, exact: !!watch.exact };
+  } catch (e) { return null; }
+}
 function serverIsHealthy(i) { fb.current = i; tcHideServerFailed(); }        // si el servidor lento termina respondiendo, el aviso se quita solo
 function armPlayerWatchdog(i) {
   clearTimeout(fb.timer);
@@ -98,10 +109,12 @@ function armPlayerWatchdog(i) {
   try { host = new URL(frame.src).hostname; } catch (e) { }
   var mm = /(^|\.)moviemaster\.lat$/.test(host), va = /(^|\.)videoapi\.la$/.test(host);
   var speaks = mm || va;                                   // OP1 («mm:…») y OP2 («vidapi-player») avisan: ahí sí se puede comprobar que funciona
-  var loaded = false, slowWait = false;
+  var loaded = false, t0 = Date.now(), loadedAt = 0, kind = mm ? "mm" : va ? "va" : "plain";
+  var T = { first: PLAYER_LOAD_TIMEOUT, slow: PLAYER_SLOW_TIMEOUT, vaMax: TC_WATCH_TIMES[tcIsTv() ? "tv" : "web"].vaMax, vaAfterLoad: TC_WATCH_TIMES[tcIsTv() ? "tv" : "web"].vaAfterLoad };
   function ok() { if (!healthy) { healthy = true; clearTimeout(fb.timer); serverIsHealthy(i); } }
   // Un iframe que carga una página de error también dispara `load`: por eso, donde hay mensajes, solo ellos cuentan.
-  frame.addEventListener("load", function () { loaded = true; if (!speaks) ok(); });
+  // VideoAPI avisa ~0,4 s después de `load`: desde ahí se mira con su propio plazo (antes se juzgaba a los 8 s aunque siguiera cargando).
+  frame.addEventListener("load", function () { loaded = true; loadedAt = Date.now(); if (!speaks) ok(); else if (va && !healthy) { clearTimeout(fb.timer); fb.timer = setTimeout(step, T.vaAfterLoad); } });
   // La persona tocó el reproductor (clic/OK dentro del iframe): ya lo está usando → nunca se cambia solo
   window.addEventListener("blur", function onBlur() {
     if (activePlayerFrame !== frame) { window.removeEventListener("blur", onBlur); return; }
@@ -114,16 +127,17 @@ function armPlayerWatchdog(i) {
     var d = e.data, type = typeof d === "string" ? d : (d && typeof d.type === "string" ? d.type : "");
     if (!speaks || (mm && /^mm:/.test(type)) || (va && d && d.source === "vidapi-player")) { ok(); if (!mm) window.removeEventListener("message", onMsg); }
   });
-  function check() {
-    fb.timer = setTimeout(function () {
-      if (healthy || activePlayerFrame !== frame || !$modal.classList.contains("open")) return;
-      if (document.hidden) { check(); return; }                                        // pestaña en segundo plano: no se juzga
-      // La página ya cargó pero el aviso no llegó: puede ser la caché fría de la TV (descarga de su reproductor). Se espera hasta PLAYER_SLOW_TIMEOUT.
-      if (speaks && loaded && !slowWait) { slowWait = true; fb.timer = setTimeout(notLoaded, PLAYER_SLOW_TIMEOUT - PLAYER_LOAD_TIMEOUT); return; }
-      notLoaded();
-    }, PLAYER_LOAD_TIMEOUT);
+  // 16 dic 2026: una página que SIGUE CARGANDO no se da por caída antes de tiempo (ver tcWatchVerdict en player-rules.js).
+  function step() {
+    clearTimeout(fb.timer);
+    if (healthy || activePlayerFrame !== frame || !$modal.classList.contains("open")) return;
+    if (document.hidden) { t0 += 1000; if (loadedAt) loadedAt += 1000; fb.timer = setTimeout(step, 1000); return; }   // pestaña en segundo plano: el reloj se detiene
+    var now = Date.now(), v = tcWatchVerdict({ kind: kind, loaded: loaded, sinceStart: now - t0, sinceLoad: loaded ? now - loadedAt : 0 }, T);
+    if (v.ok) { ok(); return; }
+    if (v.wait) { fb.timer = setTimeout(step, v.wait); return; }
+    notLoaded();
   }
-  check();
+  fb.timer = setTimeout(step, T.first);
   // No quita el reproductor: si el servidor lento termina respondiendo, el aviso se cierra solo.
   function notLoaded() {
     if (healthy || activePlayerFrame !== frame || !$modal.classList.contains("open")) return;
@@ -137,6 +151,35 @@ function armPlayerWatchdog(i) {
     window.removeEventListener("tc-player-unavailable", onBad);
     if (!healthy) tcServerFailed(i, "missing");
   });
+}
+
+/** 16 dic 2026 · Selector «Audio» junto a temporada y episodio (series): Latino (OP1) u Original subtitulado (OP1S) de MovieMaster.
+ *  Está en TODOS los episodios (el menú de idioma de dentro del reproductor depende del proveedor y no siempre aparece) y la elección vale
+ *  para los siguientes y al volver a abrir la serie (memoria por título). Elegir aquí es una elección de la persona, nunca un cambio automático. */
+function tcAudioSelect() {
+  var sel = document.getElementById("tc-audio-select");
+  if (sel) return sel;
+  var ep = document.getElementById("episode-select");
+  if (!ep || !ep.parentNode) return null;
+  sel = document.createElement("select"); sel.id = "tc-audio-select"; sel.className = "tv-select";
+  ep.parentNode.insertBefore(sel, ep.nextSibling);
+  sel.addEventListener("change", function () {
+    var name = tcServerForAudio(sel.value), x = -1;
+    for (var k = 0; k < SERVERS.length; k++) if (SERVERS[k].name === name) x = k;
+    var btn = x >= 0 ? document.getElementById("server-btn-" + x) : null;
+    if (!btn) return;
+    fb.manual = true; playEmbed(x, btn);
+  });
+  return sel;
+}
+function tcSyncAudioSelect(i) {
+  var sel = tcAudioSelect();
+  if (!sel || !SERVERS[i]) return;
+  var a = tcAudioOf(SERVERS[i].name);
+  sel.setAttribute("aria-label", L("Idioma del audio", "Audio language"));
+  sel.innerHTML = (a ? "" : '<option value="" disabled>' + escapeHTML(L("Audio: el del servidor", "Audio: the server's")) + "</option>") +
+    '<option value="lat">' + escapeHTML(L("Audio: Latino", "Audio: Latin Spanish")) + '</option><option value="sub">' + escapeHTML(L("Audio: Original subtitulado", "Audio: Original with subtitles")) + "</option>";
+  sel.value = a;
 }
 
 decorate("setPreferredServer", function (original) {
@@ -155,6 +198,9 @@ decorate("openPlayer", function (original) {
     PLAYER_LOAD_TIMEOUT = tcIsTv() ? 15000 : 8000;            // TV con poca memoria: la página del reproductor tarda más en cargar
     PLAYER_SLOW_TIMEOUT = tcIsTv() ? 30000 : 20000;
     preferredServer = FALLBACK_ORDER[0];
+    // 16 dic 2026 («en el capítulo dos no se podía escoger el audio»): el audio elegido a mano para ESTE título (Latino u Original de MovieMaster)
+    // se respeta al volver a abrirlo, en cualquier episodio. Sigue siendo MovieMaster: la regla «OP1 primero» no cambia.
+    preferredServer = tcStartServerFor(preferredServer, titleServers[t + ":" + i]);
     if (fb.resumeSrv && SERVERS.some(function (s) { return s.name === fb.resumeSrv; })) { preferredServer = fb.resumeSrv; tcSrvLog("retomado tras caída en " + fb.resumeSrv); }
     fb.resumeSrv = null;
     return original.apply(this, arguments);
@@ -166,11 +212,16 @@ decorate("playEmbed", function (original) {
     fb.manual = false; tcHideServerFailed();
     if (manual) fb.keepGlobal = false;                                                        // elección explícita
     if (!manual && fb.current != null && fb.current !== i) { i = fb.current; b = document.getElementById("server-btn-" + i) || b; }
+    // Volver a abrir el MISMO servidor en el mismo episodio (botón del servidor o «Reintentar» tras un salto): el reproductor vuelve a empezar,
+    // así que se dice por dónde ibas para adelantar hasta ahí (TatoCine no puede mover el video de un reproductor de otro sitio).
+    var pos = manual && tcActiveServerIdx(-1) === i ? tcLastPosition() : null;
     var before = activePlayerFrame, r = original(i, b);
+    if (pos && activePlayerFrame && activePlayerFrame !== before) showToast(L("Ibas en " + (pos.exact ? "" : "aprox. ") + tcFmtClock(pos.s) + ": adelanta el video hasta ahí.", "You were at " + (pos.exact ? "" : "about ") + tcFmtClock(pos.s) + ": skip the video ahead to there."));
     if (activePlayerFrame && currentMedia) activePlayerFrame.title = L("Reproductor de ", "Player for ") + currentMedia.title + " · " + serverLabel(SERVERS[i].name);   // nombre accesible del iframe
     if (manual) { rememberTitleServer(SERVERS[i].name); tcSrvLog("elegido a mano: " + SERVERS[i].name); }
     try { var rs = JSON.parse(localStorage.getItem(TC_RESUME_KEY) || "null"); if (rs) { rs.srv = SERVERS[i].name; localStorage.setItem(TC_RESUME_KEY, JSON.stringify(rs)); } } catch (eR) { }
     if (activePlayerFrame !== before) armPlayerWatchdog(i);                                    // sin cambio de iframe (aviso de anuncios abierto): no se vigila otro servidor
+    tcSyncAudioSelect(tcActiveServerIdx(i));
     return r;
   };
 });

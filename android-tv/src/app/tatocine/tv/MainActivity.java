@@ -112,13 +112,15 @@ public class MainActivity extends Activity {
             + "<script>try{var so=screen.orientation;if(so&&so.lock){var l=so.lock.bind(so);so.lock=function(){return l.apply(null,arguments).catch(function(){})}}}catch(e){}</script>";
 
     /** 15 dic 2026 · MovieMaster salta solo entre sus opciones internas cuando el vídeo se corta. Este observador mira el TEXTO en pantalla («Conectando con
-     *  Opción N») y, si el vídeo ya había arrancado y la persona no acaba de elegir opción o idioma, avisa a TatoCine («tc:opcion»), que lo detiene y pregunta. */
+     *  Opción N») y, si el vídeo ya había arrancado y la persona no acaba de elegir opción o idioma, avisa a TatoCine («tc:opcion»), que lo detiene y pregunta.
+     *  16 dic 2026 («en el capítulo dos no se podía escoger el audio»): cualquier clic o tecla de la persona dentro del reproductor en los últimos 15 s cuenta
+     *  como elección suya (antes solo un clic sobre un texto «Opción N / Latino / Castellano / Subtitulado» en 10 s: elegir el idioma ya empezado el
+     *  episodio podía tomarse como salto y quitar el reproductor). Los saltos solos ocurren sin tocar nada, así que se siguen detectando. */
     static final String MM_WATCH = "<script>(function(){var played=false,pick=0,sent=false;"
             + "document.addEventListener('timeupdate',function(e){if(e.target&&e.target.currentTime>1)played=true},true);"
-            + "document.addEventListener('click',function(e){var n=e.target;for(var k=0;n&&k<5;k++,n=n.parentElement){var t=n.textContent||'';"
-            + "if(t.length<80&&/Opci.n\\s*\\d|Latino|Castellano|Subtitulado/i.test(t)){pick=Date.now();return}}},true);"
+            + "var touch=function(){pick=Date.now()};['click','pointerdown','touchstart','keydown'].forEach(function(n){document.addEventListener(n,touch,true)});"
             + "new MutationObserver(function(l){if(sent||!played)return;for(var k=0;k<l.length;k++){var n=l[k].target,t=n&&n.textContent||'';"
-            + "if(t.length<160&&/Conectando con/i.test(t)){if(Date.now()-pick<10000)return;sent=true;"
+            + "if(t.length<160&&/Conectando con/i.test(t)){if(Date.now()-pick<15000)return;sent=true;"
             + "parent.postMessage({type:'tc:opcion'},'https://" + HOST + "');return}}}).observe(document,{childList:true,subtree:true,characterData:true});})();</script>";
 
     /** 7 dic 2026 · Pantallas de 90/120/144 Hz: se pide el modo de mayor frecuencia con la misma resolución (la web y el desplazamiento van más fluidos). */

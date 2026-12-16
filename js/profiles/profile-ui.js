@@ -178,7 +178,7 @@
         var next = localProfiles.find(function (p) { return p.kind !== "kid"; }) || localProfiles[0];
         safeStorageSet(ACTIVE_PROFILE_STORAGE_KEY, next.id);
         try { sessionStorage.removeItem(PROFILE_SESSION_STORAGE_KEY); } catch (e) { }
-        location.reload();
+        (typeof tcSelfReload === "function" && tcSelfReload(), location.reload());
         return;
       }
       renderProfilesPanel();

@@ -10,20 +10,20 @@
 var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "Si un servidor falla, te avisamos y tú eliges otro: ya no cambia solo.",
-    "En la TV, la película ya no salta de una opción a otra.",
-    "Tras un cierre inesperado en la TV, retoma en el mismo servidor."
+    "El servidor 2 ya no dice «no respondió» mientras todavía carga.",
+    "El audio que elijas (Latino o Subtitulado) se queda en todos los capítulos.",
+    "«Demasiadas peticiones» ya no sale con el uso normal."
   ],
   en: [
-    "If a server fails, we tell you and you pick another: no more automatic switching.",
-    "On TV, the movie no longer jumps from one option to another.",
-    "After an unexpected close on TV, it resumes on the same server."
+    "Server 2 no longer says it didn't respond while it's still loading.",
+    "The audio you choose (Latin Spanish or subtitled) stays for every episode.",
+    "“Too many requests” no longer shows up with normal use."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;
 function tcShowUpdate(apply) {
   var o = document.getElementById("tc-update-overlay"); if (!o) { if (typeof apply === "function") apply(); return; }
-  tcUpdateApply = typeof apply === "function" ? apply : function () { location.reload(); };
+  tcUpdateApply = typeof apply === "function" ? apply : function () { (typeof tcSelfReload === "function" && tcSelfReload(), location.reload()); };
   if (tcUpdateOpen) return;
   tcUpdateOpen = true;
   var list = document.getElementById("tc-update-list");
@@ -59,8 +59,8 @@ document.addEventListener("click", function (e) {                               
 registerAction("update-now", function () {
   var go = document.getElementById("tc-update-go"); if (go.disabled) return;
   go.disabled = true; go.textContent = L("Actualizando…", "Updating…");
-  try { tcUpdateApply(); } catch (e) { location.reload(); }
-  setTimeout(function () { location.reload(); }, 8000);                            // seguro: si la versión nueva no tomó el control, se recarga igual
+  try { tcUpdateApply(); } catch (e) { (typeof tcSelfReload === "function" && tcSelfReload(), location.reload()); }
+  setTimeout(function () { (typeof tcSelfReload === "function" && tcSelfReload(), location.reload()); }, 8000);                            // seguro: si la versión nueva no tomó el control, se recarga igual
 });
 
 /** Huella de la versión que se está ejecutando (mismo algoritmo que tools/fp.js: FNV-1a de «archivo:hash» de los <link>/<script> con ?v=, en orden). */
@@ -91,10 +91,10 @@ function tcForceUpdate() {
     var regs = navigator.serviceWorker && navigator.serviceWorker.getRegistrations ? navigator.serviceWorker.getRegistrations() : Promise.resolve([]);
     regs.then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }).catch(function () { })
       .then(function () { return window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return /^tatocine-(shell|api)/.test(k); }).map(function (k) { return caches.delete(k); })); }) : null; }).catch(function () { })
-      .then(function () { location.reload(); });
+      .then(function () { (typeof tcSelfReload === "function" && tcSelfReload(), location.reload()); });
   }
   if (!("serviceWorker" in navigator)) return hard();
-  navigator.serviceWorker.addEventListener("controllerchange", function () { if (!done) { done = true; location.reload(); } });
+  navigator.serviceWorker.addEventListener("controllerchange", function () { if (!done) { done = true; (typeof tcSelfReload === "function" && tcSelfReload(), location.reload()); } });
   navigator.serviceWorker.getRegistration().then(function (reg) {
     if (!reg) return hard();
     function activate(w) { w.postMessage({ type: "SKIP_WAITING" }); }

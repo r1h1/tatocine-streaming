@@ -237,8 +237,9 @@
       if (isEndedPlayerMessage(event.data)) {
         // Falsos «ended» (fin de un anuncio, etc.): si según la duración conocida faltaba mucho, se ignora (nunca salta a mitad
         // del episodio ni de la película; QA-19: antes la guarda solo valía para series).
+        // 16 dic 2026: sin duración conocida antes no había guarda y un «ended» falso abría otra película o el siguiente episodio en plena escena.
         var known = typeof watchKnownRuntimeSec === "function" ? watchKnownRuntimeSec() : 0;
-        if (known && watch && watch.epSecs < known * 0.6) return;
+        if (watch && !tcEndedLooksReal(known, watch.epSecs)) return;
         if (currentMedia && currentMedia.type === "tv") {
           if (autoNextEpisode) showNextEpisodePrompt();
         } else playNextSimilar();

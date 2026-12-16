@@ -24,7 +24,7 @@
       prof.lang = v;
       try { saveLocalProfiles(); } catch (e) { }
       try { safeStorageSet(profileStorageKey("tatoServer"), defaultServerFor(v)); } catch (e) { }
-      if (typeof reloadApp === "function") reloadApp(150); else location.reload();
+      if (typeof reloadApp === "function") reloadApp(150); else (typeof tcSelfReload === "function" && tcSelfReload(), location.reload());
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();

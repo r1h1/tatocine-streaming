@@ -58,12 +58,12 @@
         });
         // El SW detectó que index.html cambió sin subir la versión y ya refrescó sus archivos: se ofrece recargar.
         navigator.serviceWorker.addEventListener("message", function (e) {
-          if (e.data && e.data.type === "SHELL_REFRESHED") tcShowUpdate(function () { location.reload(); });
+          if (e.data && e.data.type === "SHELL_REFRESHED") tcShowUpdate(function () { (typeof tcSelfReload === "function" && tcSelfReload(), location.reload()); });
         });
         navigator.serviceWorker.addEventListener("controllerchange", function () {
           if (refreshing || !wantReload) return;                                                                      // la primera instalación toma el control sin recargar
           refreshing = true;
-          location.reload();                                                                                           // tras «Actualizar»: se recarga con la versión nueva
+          (typeof tcSelfReload === "function" && tcSelfReload(), location.reload());                                                                                           // tras «Actualizar»: se recarga con la versión nueva
         });
       }
     })();
