@@ -3,7 +3,7 @@
  * «Nos mudamos de casa»: en la dirección vieja (tatocine.vercel.app) se muestra una pantalla completa encima de todo
  * (también del selector de perfiles) con la dirección nueva, la fecha límite y cómo pasar los datos por QR o por JSON.
  *  - Solo en las direcciones de TC_MOVE_FROM: el mismo ZIP va a Cloudflare, a la TV y a las apps (127.0.0.1) y ahí no sale.
- *  - Una vez por sesión (pestaña): «Continuar aquí» (o la X) la cierra para entrar al perfil e ir a Ajustes.
+ *  - Cada vez que se abre el selector de perfiles o la bienvenida. «Continuar aquí» (o la X) la cierra.
  *  - Para probarla en local: localStorage.setItem("tcMoveTest", "1").
  * Los QR hechos aquí llevan a la dirección nueva (ver qr-transfer.js → tcQrLinkBase) y qr-payload.js la acepta.
  */
@@ -18,8 +18,6 @@ function tcIsOldHome() {
 
 (function movingNotice() {
   if (!tcIsOldHome()) return;
-  var KEY = "tcMoveSeenV1";
-  try { if (sessionStorage.getItem(KEY) === "1") return; } catch (e) { }
   var host = TC_MOVE_TO.replace(/^https?:\/\//, "");
 
   function daysLeft() { return Math.max(0, Math.floor((TC_MOVE_DEADLINE.getTime() - Date.now()) / 86400000)); }
@@ -66,10 +64,9 @@ function tcIsOldHome() {
     "</div></div>";
 
   function close() {
-    try { sessionStorage.setItem(KEY, "1"); } catch (e) { }
     el.classList.remove("open");
     document.documentElement.classList.remove("mv-lock");
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 250);
+    if (el.parentNode) el.parentNode.removeChild(el);
     var pick = document.querySelector("#tc-profile-overlay.open .tc-profile-select-btn");
     if (pick) try { pick.focus(); } catch (e) { }
   }
@@ -89,8 +86,22 @@ function tcIsOldHome() {
     if (document.getElementById("tc-moving")) return;
     document.body.appendChild(el);
     document.documentElement.classList.add("mv-lock");
+    var mb = el.querySelector(".settings-content"); if (mb) mb.scrollTop = 0;
     requestAnimationFrame(function () { el.classList.add("open"); });
     setTimeout(function () { var g = el.querySelector('[data-mv="go"]'); if (g) try { g.focus({ preventScroll: true }); } catch (e) { } }, 60);
   }
-  if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
+  // 16 dic 2026 (pedido del dueño): sale CADA vez que se entra al selector de perfiles o a la bienvenida. La bienvenida termina en el selector:
+  // ese paso seguido cuenta como una sola entrada (no sale dos veces).
+  function watchEntry() {
+    var ids = ["tc-profile-overlay", "tc-welcome"], inside = false, t = 0;
+    function isIn() { return ids.some(function (i) { var x = document.getElementById(i); return !!x && x.classList.contains("open"); }); }
+    function check() {
+      clearTimeout(t);
+      if (isIn()) { if (!inside) { inside = true; mount(); } }
+      else if (inside) t = setTimeout(function () { if (!isIn()) inside = false; }, 350);
+    }
+    ids.forEach(function (i) { var x = document.getElementById(i); if (x) new MutationObserver(check).observe(x, { attributes: true, attributeFilter: ["class"] }); });
+    check();
+  }
+  if (document.body) watchEntry(); else document.addEventListener("DOMContentLoaded", watchEntry);
 })();
