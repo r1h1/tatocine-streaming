@@ -21,7 +21,14 @@ var TC_RELEASE_NOTES = {
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;
+/** 16 dic 2026 («aparece el mismo actualizar ahora una y otra vez»): al publicar, Cloudflare entrega un rato la versión vieja y la nueva mezcladas. La ventana
+ *  no se puede cerrar, así que quien actualizaba y recibía otra vez la vieja quedaba atrapado. Tras pulsar «Actualizar» no vuelve a salir en 10 minutos;
+ *  si ya se intentó dos veces seguidas, en 3 horas. Mientras tanto la app se usa normal. */
+var TC_UPD_KEY = "tcUpdateTryV1";
+function tcUpdateTry() { try { return JSON.parse(localStorage.getItem(TC_UPD_KEY) || "null") || { n: 0, t: 0 }; } catch (e) { return { n: 0, t: 0 }; } }
+function tcUpdateCooling(now, l) { var d = now - l.t; return l.n > 0 && d >= 0 && d < (l.n >= 2 ? 3 * 3600e3 : 600e3); }
 function tcShowUpdate(apply) {
+  if (tcUpdateCooling(Date.now(), tcUpdateTry())) return;
   var o = document.getElementById("tc-update-overlay"); if (!o) { if (typeof apply === "function") apply(); return; }
   tcUpdateApply = typeof apply === "function" ? apply : function () { (typeof tcSelfReload === "function" && tcSelfReload(), location.reload()); };
   if (tcUpdateOpen) return;
@@ -59,20 +66,30 @@ document.addEventListener("click", function (e) {                               
 registerAction("update-now", function () {
   var go = document.getElementById("tc-update-go"); if (go.disabled) return;
   go.disabled = true; go.textContent = L("Actualizando…", "Updating…");
+  try { var l = tcUpdateTry(), now = Date.now(); localStorage.setItem(TC_UPD_KEY, JSON.stringify({ n: now - l.t < 6 * 3600e3 ? l.n + 1 : 1, t: now })); } catch (e) { }
   try { tcUpdateApply(); } catch (e) { (typeof tcSelfReload === "function" && tcSelfReload(), location.reload()); }
   setTimeout(function () { (typeof tcSelfReload === "function" && tcSelfReload(), location.reload()); }, 8000);                            // seguro: si la versión nueva no tomó el control, se recarga igual
 });
 
 /** Huella de la versión que se está ejecutando (mismo algoritmo que tools/fp.js: FNV-1a de «archivo:hash» de los <link>/<script> con ?v=, en orden). */
+function tcFpOf(parts) {
+  var str = parts.join(","), h = 0x811c9dc5;
+  for (var k = 0; k < str.length; k++) { h ^= str.charCodeAt(k); h = Math.imul(h, 0x01000193) >>> 0; }
+  return ("00000000" + h.toString(16)).slice(-8);
+}
+/** Huella de un index.html en texto (el que está entregando el servidor ahora mismo). */
+function tcHtmlFp(html) {
+  var parts = [], re = /(?:href|src)="((?:css|js)\/[^"?]+)\?v=([0-9a-f]+)"/g, m;
+  while ((m = re.exec(html))) if (m[1].indexOf("js/vendor/") !== 0) parts.push(m[1] + ":" + m[2]);
+  return tcFpOf(parts);
+}
 function tcRunningFp() {
   var parts = [], els = document.querySelectorAll('link[href*="?v="], script[src*="?v="]');
   for (var i = 0; i < els.length; i++) {
     var m = /^((?:css|js)\/[^?"]+)\?v=([0-9a-f]+)$/.exec(els[i].getAttribute("href") || els[i].getAttribute("src") || "");
     if (m && m[1].indexOf("js/vendor/") !== 0) parts.push(m[1] + ":" + m[2]);
   }
-  var str = parts.join(","), h = 0x811c9dc5;
-  for (var k = 0; k < str.length; k++) { h ^= str.charCodeAt(k); h = Math.imul(h, 0x01000193) >>> 0; }
-  return ("00000000" + h.toString(16)).slice(-8);
+  return tcFpOf(parts);
 }
 var tcRunFp = tcRunningFp(), tcLastVersionCheck = 0;
 /** Pregunta (sin caché) cuál es la última versión publicada; si no es la que se está ejecutando, muestra la ventana obligatoria. Sin red no hace nada. */
@@ -80,7 +97,10 @@ function tcCheckForUpdate(force) {
   if (tcUpdateOpen || !window.fetch || (!force && Date.now() - tcLastVersionCheck < 30 * 60 * 1000)) return;   // como mucho cada 30 min (menos peticiones a Vercel)
   tcLastVersionCheck = Date.now();
   fetch("build.json?_=" + Date.now(), { cache: "no-store", credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-    if (d && typeof d.fp === "string" && /^[0-9a-f]{8}$/.test(d.fp) && d.fp !== tcRunFp) tcShowUpdate(tcForceUpdate);
+    if (d && typeof d.fp === "string" && /^[0-9a-f]{8}$/.test(d.fp) && d.fp !== tcRunFp) {
+      // Solo se pide actualizar si el servidor YA entrega esa versión (build.json y la página pueden venir de versiones distintas recién publicado).
+      return fetch("./?tcv=" + Date.now(), { cache: "no-store", credentials: "omit" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (h) { if (h && tcHtmlFp(h) === d.fp) tcShowUpdate(tcForceUpdate); });
+    }
   }).catch(function () { });
 }
 /** Aplica la versión nueva: activa la que espera; si no hay, la busca; si tampoco, borra el Service Worker y las cachés de la app y recarga desde la red. */
