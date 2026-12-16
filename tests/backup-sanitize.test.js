@@ -71,8 +71,9 @@ ok("analítica, vistos y series se reconstruyen con rangos válidos", () => {
 });
 
 ok("acota la cantidad de elementos", () => {
-  const big = Array.from({ length: 5000 }, (_, i) => ({ id: i + 1, type: "movie", title: "x" }));
-  assert(clean({ tatoList: j(big) }).clean.tatoList.length <= 500);
+  const big = Array.from({ length: 8000 }, (_, i) => ({ id: i + 1, type: "movie", title: "x" }));
+  assert(clean({ tatoList: j(big) }).clean.tatoList.length <= 5000);
+  assert.strictEqual(clean({ tatoList: j(big.slice(0, 1200)) }).clean.tatoList.length, 1200);   // al mudarse no se recorta la lista
 });
 
 ok("filtrado infantil: se quitan las claves no aptas de todas las secciones", () => {

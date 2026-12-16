@@ -6,7 +6,7 @@
  *   nombres de lista con lista blanca, tamaños acotados). Cualquier otra clave o campo se descarta.
  * Así un archivo manipulado no puede inyectar HTML/scripts, claves ni objetos raros en el almacenamiento.
  */
-var BK_BG = /^\/[A-Za-z0-9_.-]{4,80}$/, BK_MAX_ITEMS = 500;
+var BK_BG = /^\/[A-Za-z0-9_.-]{4,80}$/, BK_MAX_ITEMS = 5000;   // 16 dic 2026: con 500 se recortaban sin avisar los favoritos y vistos al mudarse
 var BK_cleanListName = (typeof module !== "undefined" && module.exports) ? require("./qr-payload.js").qrCleanListName : qrCleanListName;
 
 function bkText(v, max) { return typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max || 120) : ""; }

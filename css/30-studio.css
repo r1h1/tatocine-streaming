@@ -1335,3 +1335,12 @@ html.tc-tv .hero-poster, body.tv-mode .hero-poster { top: 116px !important; heig
   html.tc-past-hero .hero-content .search-wrap::before, body.tc-searching .hero-content .search-wrap::before { opacity: 1; }
   .top-nav .hamburger-btn + .nav-brand { margin-left: 10px !important; }
 }
+
+/* 16 dic 2026 (QA en iPhone real simulado) · al bajar en el celular: Safari dejaba de dibujar el buscador fijo porque vive dentro de la portada, que recorta
+   lo que se sale (overflow hidden). Cuando la portada ya pasó, deja de recortar. Además el fondo negro cubre la rendija bajo el encabezado y los
+   puntos de la portada no pasan por encima del texto. */
+@media (max-width: 814px) {
+  html.tc-past-hero .hero { overflow: visible !important; }
+  html.tc-past-hero .hero .hero-dots, html.tc-past-hero .hero .hero-bg, html.tc-past-hero .hero .hero-video-wrap { visibility: hidden !important; }
+  .hero-content .search-wrap::before { top: -24px; }
+}

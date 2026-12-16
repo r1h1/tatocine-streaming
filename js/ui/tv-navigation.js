@@ -197,7 +197,11 @@
       var scope = layer || document;
       var ae = document.activeElement;
       if (!ae || ae === document.body || !scope.contains(ae)) {
-        var start = (!layer && $heroPlayBtn && !$heroPlayBtn.disabled && $heroPlayBtn.offsetParent) ? $heroPlayBtn : (visibleFocusables(scope)[0] || {}).el;
+        var start = (!layer && $heroPlayBtn && !$heroPlayBtn.disabled && $heroPlayBtn.offsetParent) ? $heroPlayBtn : null;
+        if (!start) {                                                                      // sin foco (la vista se volvió a pintar): el primero del contenido, no el menú
+          var vf = visibleFocusables(scope), main = layer ? null : vf.filter(function (c) { return c.r.top >= 0 && !c.el.closest(".top-nav") && !rowHead(c.el); })[0];
+          start = (main || vf[0] || {}).el;
+        }
         if (start) { start.focus(); return true; }
         return false;
       }

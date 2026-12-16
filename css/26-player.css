@@ -79,3 +79,8 @@ html.tc-panel #player-modal button:focus, html.tc-panel #player-modal select:foc
 .tv-osd-help span { display: inline-flex; align-items: center; margin-right: 26px; }
 .tv-osd-help b { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 28px; box-sizing: border-box; margin-right: 9px; padding: 0 7px; border-radius: 7px; background: rgba(255, 255, 255, .2); font-size: 14px; }
 .tv-osd-help b svg { width: 18px; height: 18px; }
+/* 16 dic 2026 · Celular: temporada, episodio y audio en dos filas. Al sumarse «Audio» quedaban en 64 px y solo se leía «Tem», «Epis», «Aud». */
+@media (max-width: 759px) {
+  #player-modal .tv-controls.active { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 8px; }
+  #player-modal .tv-controls .tv-select, #player-modal .tv-controls .auto-next-toggle { width: 100% !important; min-width: 0 !important; max-width: none !important; min-height: 44px; box-sizing: border-box; font-size: calc(14px * var(--ts, 1) - var(--fd, 0px)) !important; }
+}

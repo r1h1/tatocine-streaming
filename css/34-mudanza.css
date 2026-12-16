@@ -38,3 +38,4 @@ html.mv-lock, html.mv-lock body { overflow: hidden !important; }
   #tc-moving .sub-label, #tc-moving .mv-note { font-size: calc(17px * var(--ts, 1) - var(--fd, 0px)) !important; }
   #tc-moving .mv-steps, #tc-moving .danger-btn { font-size: calc(18.5px * var(--ts, 1) - var(--fd, 0px)) !important; }
 }
+#tc-moving .modal-title { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: break-word; }

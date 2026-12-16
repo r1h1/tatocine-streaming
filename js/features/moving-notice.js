@@ -63,7 +63,32 @@ function tcIsOldHome() {
         "Nothing is deleted. If you have several profiles, repeat it for each one. When you finish, install TatoCine again from the new address.") + "</p>" +
     "</div></div>";
 
+  // Mientras está abierto, lo de atrás (selector o bienvenida) no recibe foco, teclas ni lector de pantalla: antes el selector le quitaba el foco y
+  // Escape, Enter o el OK del control actuaban sobre lo que no se veía (QA, 16 dic 2026).
+  var muted = [];
+  function muteBack(on) {
+    if (on) {
+      muted = [].filter.call(document.body.children, function (x) { return x !== el && !/^(SCRIPT|STYLE|LINK)$/.test(x.tagName) && !x.hasAttribute("inert"); });
+      muted.forEach(function (x) { x.setAttribute("inert", ""); });
+    } else { muted.forEach(function (x) { x.removeAttribute("inert"); }); muted = []; }
+  }
+  function isUp() { return !!el.parentNode; }
+  function focusGo() { var g = el.querySelector('[data-mv="go"]'); if (g && isUp() && !el.contains(document.activeElement)) try { g.focus({ preventScroll: true }); } catch (e) { } }
+  window.addEventListener("keydown", function (e) {                                     // en window y en captura: antes que los atajos de la app y de la TV
+    if (!isUp()) return;
+    if (e.key === "Escape" || e.key === "BrowserBack" || e.key === "GoBack" || e.keyCode === 461 || e.keyCode === 10009) { e.preventDefault(); e.stopImmediatePropagation(); close(); return; }
+    if (e.key === "Tab") {
+      var f = [].slice.call(el.querySelectorAll("a[href], button")), i = f.indexOf(document.activeElement);
+      e.preventDefault(); e.stopImmediatePropagation();
+      f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+      return;
+    }
+    if (!el.contains(document.activeElement)) { e.preventDefault(); e.stopImmediatePropagation(); focusGo(); }
+  }, true);
+  document.addEventListener("focusin", function (e) { if (isUp() && !el.contains(e.target)) focusGo(); }, true);
+
   function close() {
+    muteBack(false);
     el.classList.remove("open");
     document.documentElement.classList.remove("mv-lock");
     if (el.parentNode) el.parentNode.removeChild(el);
@@ -80,15 +105,15 @@ function tcIsOldHome() {
       try { navigator.clipboard.writeText(TC_MOVE_TO).then(done, function () { }); } catch (err) { }
     }
   });
-  el.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
-
   function mount() {
     if (document.getElementById("tc-moving")) return;
     document.body.appendChild(el);
     document.documentElement.classList.add("mv-lock");
     var mb = el.querySelector(".settings-content"); if (mb) mb.scrollTop = 0;
     requestAnimationFrame(function () { el.classList.add("open"); });
-    setTimeout(function () { var g = el.querySelector('[data-mv="go"]'); if (g) try { g.focus({ preventScroll: true }); } catch (e) { } }, 60);
+    muteBack(true);
+    if (document.activeElement && document.activeElement !== document.body && !el.contains(document.activeElement)) try { document.activeElement.blur(); } catch (e) { }
+    focusGo(); setTimeout(focusGo, 80); setTimeout(focusGo, 400);
   }
   // 16 dic 2026 (pedido del dueño): sale CADA vez que se entra al selector de perfiles o a la bienvenida. La bienvenida termina en el selector:
   // ese paso seguido cuenta como una sola entrada (no sale dos veces).
