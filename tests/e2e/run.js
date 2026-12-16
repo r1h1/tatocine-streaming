@@ -1250,6 +1250,27 @@ async function main() {
     ok(await page.evaluate(() => document.getElementById("actor-bio").textContent.length > 200), "«ver más» no expandió la biografía");
     await page.evaluate(() => closeActor());
   });
+  // Publicación completa: build.json Y la página que entrega el servidor (./?tcv=) son de la versión nueva. Con solo build.json nuevo no debe salir nada
+  // (Cloudflare mezcla versiones recién publicado y la ventana entraba en bucle, 16 dic 2026).
+  const { fingerprint } = require("../../tools/fp.js");
+  async function publishNew(c, onlyBuild) {
+    const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/\?v=[0-9a-f]+/, "?v=deadbeef");
+    await c.route("**/build.json*", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ version: "9.9-nueva", fp: fingerprint(html) }) }));
+    if (!onlyBuild) await c.route("**/?tcv=*", (r) => r.fulfill({ status: 200, contentType: "text/html", body: html }));
+  }
+  await test("Actualización con versiones mezcladas: si el servidor aún entrega la página vieja no sale nada, y tras «Actualizar ahora» no se repite", async (page, ctx) => {
+    for (const mixed of [true, false]) {
+      const c2 = await ctx.browser().newContext({ viewport: { width: 1280, height: 800 }, locale: "es-ES" });
+      if (process.env.TMDB_MOCK) await require("./mock-tmdb").install(c2);
+      await publishNew(c2, mixed);
+      await c2.addInitScript(() => { window.__TC_SPLASH_MS = 0; try { localStorage.setItem("tatoLegalAcceptedV2", "true"); localStorage.setItem("tatoWelcomeSeenV1", "1"); localStorage.setItem("tatoTourDone", "1"); } catch (e) { } });
+      const p = await c2.newPage(); await p.goto(url, { waitUntil: "load" });
+      if (!mixed) { await p.waitForSelector("#tc-update-overlay.open", { timeout: 12000 }); const nav = p.waitForNavigation({ timeout: 12000 }); await p.click("#tc-update-go"); await nav; }
+      await p.waitForTimeout(5000);
+      eq(await p.evaluate(() => document.getElementById("tc-update-overlay").classList.contains("open")), false, mixed ? "salió con la página vieja:" : "se repitió tras actualizar:");
+      await c2.close();
+    }
+  });
   await test("Actualización SIEMPRE obligatoria: con la versión al día no sale; si hay una versión publicada distinta, la ventana sale en CADA apertura (también tras cerrar sin actualizar) y «Actualizar ahora» recarga", async (page, ctx) => {
     // 1) al día: la huella de la página coincide con la de build.json y no sale nada
     const bj = await (await fetch(url + "build.json")).json();
@@ -1261,7 +1282,7 @@ async function main() {
     for (let apertura = 1; apertura <= 3; apertura++) {
       const c2 = await ctx.browser().newContext({ viewport: { width: 1280, height: 800 }, locale: "es-ES" });
       if (process.env.TMDB_MOCK) await require("./mock-tmdb").install(c2);
-      await c2.route("**/build.json*", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ version: "9.9-nueva", fp: "deadbeef" }) }));
+      await publishNew(c2);
       await c2.addInitScript(() => { window.__TC_SPLASH_MS = 0; try { localStorage.setItem("tatoLegalAcceptedV2", "true"); localStorage.setItem("tatoWelcomeSeenV1", "1"); localStorage.setItem("tatoTourDone", "1"); } catch (e) { } });
       const p = await c2.newPage(); await p.goto(url, { waitUntil: "domcontentloaded" });
       await p.waitForSelector("#tc-update-overlay.open", { timeout: 12000 });
@@ -1273,7 +1294,7 @@ async function main() {
   await test("Actualización obligatoria sobre el aviso legal: si el aviso legal está abierto (web sin aceptar), «Actualizar ahora» se puede pulsar (no queda inerte)", async (page, ctx) => {
     const c2 = await ctx.browser().newContext({ viewport: { width: 1280, height: 800 }, locale: "es-ES" });
     if (process.env.TMDB_MOCK) await require("./mock-tmdb").install(c2);
-    await c2.route("**/build.json*", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ version: "9.9-nueva", fp: "deadbeef" }) }));
+    await publishNew(c2);
     await c2.addInitScript(() => { window.__TC_SPLASH_MS = 0; try { localStorage.setItem("tatoWelcomeSeenV1", "1"); localStorage.setItem("tatoTourDone", "1"); localStorage.removeItem("tatoLegalAcceptedV2"); } catch (e) { } });
     const p = await c2.newPage(); await p.goto(url, { waitUntil: "domcontentloaded" }); await p.waitForSelector("#tc-profile-overlay.open", { timeout: 15000 }); await p.click('[data-profile-action="select"]');
     await p.waitForSelector("#disclaimer-modal.open", { timeout: 10000 });
