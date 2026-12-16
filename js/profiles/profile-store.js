@@ -10,6 +10,8 @@
     /** Idioma del dispositivo: español si el primer idioma preferido es español; cualquier otro idioma → inglés. Se usa para los perfiles NUEVOS (y el Invitado). */
     // 12 dic 2026: 9 idiomas (pedido del dueño). Código del perfil → nombre nativo. «pt» = portugués de Brasil, «zh» = chino mandarín (simplificado).
     var TC_LANGS = [["es", "Español"], ["en", "English"], ["de", "Deutsch"], ["pt", "Português (BR)"], ["da", "Dansk"], ["tr", "Türkçe"], ["ro", "Română"], ["pl", "Polski"], ["zh", "中文"]];
+    // «Mi perfil» en los 9 idiomas (ver isDefaultProfileName). Va arriba: initializeLocalProfiles() lo usa al cargar.
+    var TC_DEFAULT_PROFILE_NAMES = ["Mi perfil", "My profile", "Mein Profil", "Meu perfil", "Min profil", "Profilim", "Profilul meu", "Mój profil", "我的资料"];
     function tcLangOk(c) { for (var i = 0; i < TC_LANGS.length; i++) if (TC_LANGS[i][0] === c) return true; return false; }
     /** Idioma del dispositivo entre los 9 de la app (el primero de la lista del navegador que esté); cualquier otro → inglés. */
     function deviceLang() {
@@ -40,6 +42,7 @@
         if (p.kind !== "kid") p.kind = "adult";
         if (!tcLangOk(p.lang)) p.lang = deviceLang();   // 11 dic 2026: sin idioma guardado → el del dispositivo
         if (migrateLang && p.lang === "en" && deviceLang() !== "en" && deviceLang() !== "es") p.lang = deviceLang();   // 12 dic: antes todo lo que no era español quedaba en inglés
+        if (TC_DEFAULT_PROFILE_NAMES.indexOf(String(p.name).trim()) !== -1) p.name = "Mi perfil";   // 16 dic: nombre por defecto guardado traducido → vuelve a seguir el idioma
         if (p.id === "main" && p.name === "Yo") p.name = "Mi perfil";       // el perfil principal de usuarios anteriores se llamaba «Yo»: ahora se llama igual que el de los nuevos
         if (!p.pin || typeof p.pin.h !== "string" || typeof p.pin.s !== "string") delete p.pin;
       });
@@ -116,10 +119,13 @@
     /** Solo un perfil adulto (no Niño ni Invitado) administra perfiles. */
     function canManageProfiles() { var p = getActiveProfile(); return !!p && p.kind !== "kid" && !p.guest; }
     /** Nombre mostrado: «Invitado» y el «Mi perfil» por defecto siguen el idioma de la app; un nombre que el usuario escribió se respeta tal cual. */
+    // 16 dic 2026: «Mi perfil» en los 9 idiomas. Si alguien editaba el perfil con la app en otro idioma, el campo mostraba
+    // la traducción («Profilul meu») y al guardar quedaba como nombre propio para siempre, aunque volviera a español.
+    function isDefaultProfileName(n) { return TC_DEFAULT_PROFILE_NAMES.indexOf(String(n || "").trim()) !== -1; }
     function profileDisplayName(p) {
       if (!p) return "";
       if (p.guest) return typeof L === "function" ? L("Invitado", "Guest") : p.name;
-      if ((p.name === "Mi perfil" || p.name === "My profile") && typeof L === "function") return L("Mi perfil", "My profile");
+      if (isDefaultProfileName(p.name) && typeof L === "function") return L("Mi perfil", "My profile");
       return p.name;
     }
     function isKidProfile() { var p = getActiveProfile(); return !!p && p.kind === "kid"; }

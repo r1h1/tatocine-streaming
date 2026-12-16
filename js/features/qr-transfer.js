@@ -42,6 +42,8 @@ function qrSummary(f, l, w, c, h) {
   if (h) { es.push(pl(h, "en el historial", "en el historial")); en.push(pl(h, "in history", "in history")); }
   return L(es.join(" · "), en.join(" · "));
 }
+/** 16 dic 2026 (mudanza): en la dirección vieja el QR lleva a la nueva, así al escanearlo se importa directo en tatocine.pages.dev. */
+function tcQrLinkBase() { return typeof tcIsOldHome === "function" && tcIsOldHome() && typeof TC_MOVE_TO === "string" ? TC_MOVE_TO + "/" : location.origin + location.pathname; }
 function qrBody() { return $("tc-qr-body"); }
 function qrCanTransfer() {
   if (isGuestProfile()) { showToast(L("El perfil Invitado no guarda datos", "The Guest profile does not save data")); return false; }
@@ -76,7 +78,7 @@ async function openQrShow() {
   qrOpen(L("Pasar a otro dispositivo", "Move to another device"));
   qrBody().innerHTML = '<p class="tc-qr-note">' + L("Generando QR…", "Generating QR…") + "</p>";
   try {
-    var built = await qrBuildLink(location.origin + location.pathname, { kind: isKidProfile() ? "kid" : "adult", favs: myList, lists: favLists, seen: qrSeenList(), cont: qrContList(), hist: qrHistList() });
+    var built = await qrBuildLink(tcQrLinkBase(), { kind: isKidProfile() ? "kid" : "adult", favs: myList, lists: favLists, seen: qrSeenList(), cont: qrContList(), hist: qrHistList() });
     if (!built.counts || (!built.counts.favs && !built.counts.seen && !built.counts.lists && !built.counts.cont && !built.counts.hist)) {
       qrBody().innerHTML = '<p class="tc-qr-note">' + L("Aún no tienes favoritos, listas, historial ni títulos para pasar.", "You have no favorites, lists, history or titles to move yet.") + "</p>";
       return;

@@ -12,12 +12,12 @@ var TC_RELEASE_NOTES = {
   es: [
     "El servidor 2 ya no dice «no respondió» mientras todavía carga.",
     "El audio que elijas (Latino o Subtitulado) se queda en todos los capítulos.",
-    "«Demasiadas peticiones» ya no sale con el uso normal."
+    "El selector de perfiles quedó alineado y «Mi perfil» sale siempre en tu idioma."
   ],
   en: [
     "Server 2 no longer says it didn't respond while it's still loading.",
     "The audio you choose (Latin Spanish or subtitled) stays for every episode.",
-    "“Too many requests” no longer shows up with normal use."
+    "The profile picker is aligned and “My profile” always shows in your language."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

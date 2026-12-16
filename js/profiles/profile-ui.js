@@ -227,7 +227,7 @@
         return;
       }
       var previous = { name: profile.name, kind: profile.kind, lang: profile.lang || "es", pin: profile.pin, avatar: profile.avatar };
-      profile.name = name;
+      profile.name = isDefaultProfileName(name) ? "Mi perfil" : name;   // el nombre por defecto se guarda sin traducir
       if (profileFormAvatar) profile.avatar = profileFormAvatar; else delete profile.avatar;
       profile.kind = profileFormKind;
       profile.lang = profileFormLang;
@@ -253,7 +253,7 @@
     /** «Elige “Mi perfil”» solo mientras exista ese perfil; si se le cambió el nombre, el título es «Elige un perfil». */
     function updateProfilePickerTitle() {
       var t = document.getElementById("tc-profile-title"); if (!t) return;
-      var hasDefault = localProfiles.some(function (p) { return !p.guest && (p.name === "Mi perfil" || p.name === "My profile"); });
+      var hasDefault = localProfiles.some(function (p) { return !p.guest && isDefaultProfileName(p.name); });
       t.textContent = hasDefault ? L("Elige “Mi perfil”", "Choose “My profile”") : L("Elige un perfil", "Choose a profile");
     }
     function renderProfilesPanel() {

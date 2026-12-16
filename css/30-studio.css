@@ -1309,3 +1309,11 @@ html.tc-tv #details-share-btn, body.tv-mode #details-share-btn { display: none !
 @media (prefers-reduced-motion: reduce) {
   html:not(.tc-br-old) body:not(.rm):not(.hc) .hero .hero-bg, html:not(.tc-br-old) body:not(.rm):not(.hc) .details-backdrop { -webkit-animation: none !important; animation: none !important; }
 }
+
+/* 16 dic 2026 (reporte del dueño: «todo está descuadrado el texto»): en el selector de perfiles el nombre y la línea de abajo
+   empiezan en la misma x (el nombre traía 4 px de relleno de 20-modales.css), y en celular «Agregar perfil» usa la misma
+   cuadrícula que los demás (antes 64 px de columna y otro relleno: su texto quedaba 26 px más a la derecha). */
+#tc-profile-grid .tc-profile-card-name { padding-left: 0 !important; padding-right: 0 !important; }
+@media (max-width: 600px) {
+  #tc-profile-grid .tc-profile-add-card { min-height: 64px !important; height: auto !important; padding: 10px 12px !important; grid-template-columns: 44px minmax(0, 1fr) !important; -webkit-column-gap: 12px !important; column-gap: 12px !important; }
+}
