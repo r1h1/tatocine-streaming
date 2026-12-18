@@ -849,7 +849,7 @@ async function main() {
     ok(z[1] > z[0], "en Decidir en pareja el actor queda debajo de la ficha: " + JSON.stringify(z));
   });
   await test("Idioma del dispositivo: un navegador en inglés abre la app (perfil nuevo e Invitado) en inglés; en español, en español; los perfiles guardados no cambian", async (page, ctx) => {
-    for (const [loc, title, guest, langExp] of [["en-US", "Choose “My profile”", "Guest", "en"], ["es-MX", "Elige “Mi perfil”", "Invitado", "es"], ["fr-FR", "Choose “My profile”", "Guest", "en"]]) {
+    for (const [loc, title, guest, langExp] of [["en-US", "Choose “My profile”", "Guest", "en"], ["es-MX", "Elige “Mi perfil”", "Invitado", "es"], ["fr-FR", "Choisissez « Mon profil »", "Invité", "fr"], ["ja-JP", "Choose “My profile”", "Guest", "en"]]) {
       const c2 = await ctx.browser().newContext({ viewport: { width: 1280, height: 800 }, locale: loc });
       if (process.env.TMDB_MOCK) await require("./mock-tmdb").install(c2);
       await c2.addInitScript(() => { window.__TC_SPLASH_MS = 0; try { localStorage.setItem("tatoWelcomeSeenV1", "1"); } catch (e) { } });
@@ -1333,7 +1333,7 @@ async function main() {
       await page.waitForSelector("#player-view iframe", { timeout: 8000 }); await page.waitForTimeout(400);
       const r = await page.evaluate(() => { const g = (q) => { const e = document.querySelector(q); const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width }; }; const pm = document.getElementById("player-modal"), pc = pm.querySelector(".player-container"); return { p: g("#player-view"), s: g("#server-switcher"), n: g(".player-notice"), vh: innerHeight, sw: document.documentElement.scrollWidth, vw: innerWidth, bg: getComputedStyle(pm).backgroundImage + "|" + getComputedStyle(pm).backgroundColor, sh: getComputedStyle(pc).boxShadow, acc: pm.classList.contains("has-accent") }; });
       if (w >= 900) ok(r.s.r <= r.p.l && r.p.r <= r.vw && r.p.b <= r.vh && Math.abs(r.p.t - r.s.t) < 24 && r.n.l <= r.p.l && r.sw <= r.vw, w + ": el panel debía ir a la izquierda y el vídeo a la derecha, dentro de la pantalla: " + JSON.stringify(r));
-      else ok(r.s.b <= r.p.t && r.p.b <= r.n.t && r.sw <= r.vw, w + ": en móvil debía seguir apilado (servidores, vídeo, aviso): " + JSON.stringify(r));
+      else ok(r.p.b <= r.s.t + 1 && r.p.b <= r.n.t && r.sw <= r.vw, w + ": en móvil debía ir apilado con el vídeo primero (18 dic 2026: vídeo, servidores, aviso): " + JSON.stringify(r));
       ok(!r.acc && r.sh === "none" && r.bg === "none|rgb(0, 0, 0)", w + ": el reproductor debía tener fondo negro opaco sin resplandor de color: " + JSON.stringify(r));
       await page.evaluate(() => closePlayer()); await page.waitForTimeout(150);
     }

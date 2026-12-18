@@ -12,3 +12,7 @@
 .tc-lang-select option { color: #000; }
 /* Etiquetas de la portada: en otros idiomas («Em alta», «Im Trend») no se parten en dos renglones */
 .hero-tag { white-space: nowrap; }
+/* 18 dic 2026 · Hindi (devanagari): fuentes del sistema que sí traen esas letras, en el orden de cada plataforma
+   (Google TV/Android: Noto; iPhone/Mac: Kohinoor; Windows: Nirmala UI/Mangal). Sin descargar nada. */
+html:lang(hi-IN) { --font: system-ui, -apple-system, BlinkMacSystemFont, "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Mangal", "Segoe UI", Roboto, Arial, sans-serif; }
+html:lang(hi-IN) body { line-height: 1.5; }

@@ -9,7 +9,8 @@ const files = (re) => [...html.matchAll(re)].map((m) => m[1]).filter((f) => fs.e
 const js = files(/<script\b(?![^>]*text\/tc-lazy)[^>]*\bsrc="((?:js)\/[^"?]+)/g), css = files(/<link rel="stylesheet" href="(css\/[^"?]+)/g);
 const size = (l) => l.reduce((a, f) => a + fs.statSync(path.join(ROOT, f)).size, 0);
 const gz = (l) => zlib.gzipSync(Buffer.concat(l.map((f) => fs.readFileSync(path.join(ROOT, f))))).length;
-const BUDGET = { jsFiles: 128, jsKB: 1150, jsGzKB: 340, cssKB: 560, htmlKB: 110 };
+const BUDGET = { jsFiles: 128, jsKB: 1150, jsGzKB: 342, cssKB: 560, htmlKB: 110 };
+// 18 dic 2026: +2 KB gz a propósito (francés, italiano e hindi: selector, avisos de voz y resumen del QR por partes).
 const got = { jsFiles: js.length, jsKB: Math.round(size(js) / 1024), jsGzKB: Math.round(gz(js) / 1024), cssKB: Math.round(size(css) / 1024), htmlKB: Math.round(Buffer.byteLength(html) / 1024) };
 let bad = 0;
 Object.keys(BUDGET).forEach((k) => { const ok = got[k] <= BUDGET[k]; if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + k + ": " + got[k] + " (límite " + BUDGET[k] + ")"); });

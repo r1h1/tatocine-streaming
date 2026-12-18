@@ -10,14 +10,14 @@
 var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "Los servidores ahora se llaman por idioma: ESP1 y ESP2. Quitamos los que ya no funcionaban.",
-    "En la TV, OK pausa y las flechas adelantan o regresan 10 segundos.",
-    "En el celular, la portada se ve completa detrás del buscador."
+    "Ahora también en francés, italiano e hindi: elígelo en tu perfil.",
+    "En el celular, el video queda arriba mientras eliges servidor.",
+    "Servidores con nombre por idioma; quitamos los que fallaban."
   ],
   en: [
-    "Servers are now named by language: ESP1 and ESP2. We removed the ones that stopped working.",
-    "On TV, OK pauses and the arrows skip 10 seconds back or forward.",
-    "On phones, the cover is fully visible behind the search bar."
+    "Now also in French, Italian and Hindi: pick it in your profile.",
+    "On phones, the video stays on top while you pick a server.",
+    "Servers named by language; we removed the ones that failed."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

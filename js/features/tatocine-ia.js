@@ -1237,7 +1237,8 @@ var TCIA = (function () {
     var tv = typeof IS_TV !== "undefined" && IS_TV;
     return '<div class="ia-wrap">' +
       '<div class="ia-head"><div class="ia-orb" aria-hidden="true"><span></span><i></i></div>' +
-      '<div class="ia-id"><strong>TatoCine IA</strong><small>' + L("Le ayudo a elegir qué ver", "I'll help you pick something") + '</small></div>' +
+      '<div class="ia-id"><strong>TatoCine IA</strong><small>' + L("Le ayudo a elegir qué ver", "I'll help you pick something") + '</small>' +
+      (typeof UI_LOCALE !== "undefined" && UI_LOCALE !== "es" && UI_LOCALE !== "en" && voiceAvailable() ? '<small>' + L("La voz (hablar y escuchar) funciona en español e inglés", "Voice (speaking and listening) works in English and Spanish") + '</small>' : "") + '</div>' +
       '<button type="button" class="ia-mute" data-ia="mute" aria-pressed="' + muted() + '" aria-label="' + (muted() ? L("Activar voz", "Turn voice on") : L("Silenciar voz", "Mute voice")) + '">' + (muted() ? ICON_MUTE : ICON_SOUND) + "</button></div>" +
       '<div class="ia-log" id="ia-log" role="log" aria-live="polite"></div>' +
       '<div class="ia-chips" id="ia-chips"></div>' +

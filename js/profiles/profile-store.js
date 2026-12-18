@@ -8,10 +8,10 @@
     const ACTIVE_PROFILE_STORAGE_KEY = "tatoActiveProfileV1";
     const PROFILE_SESSION_STORAGE_KEY = "tatoProfileSelectedForSessionV1";
     /** Idioma del dispositivo: español si el primer idioma preferido es español; cualquier otro idioma → inglés. Se usa para los perfiles NUEVOS (y el Invitado). */
-    // 12 dic 2026: 9 idiomas (pedido del dueño). Código del perfil → nombre nativo. «pt» = portugués de Brasil, «zh» = chino mandarín (simplificado).
-    var TC_LANGS = [["es", "Español"], ["en", "English"], ["de", "Deutsch"], ["pt", "Português (BR)"], ["da", "Dansk"], ["tr", "Türkçe"], ["ro", "Română"], ["pl", "Polski"], ["zh", "中文"]];
+    // 12 dic 2026: 9 idiomas (pedido del dueño); 18 dic 2026: + francés, italiano e hindi (12). Código del perfil → nombre nativo. «pt» = portugués de Brasil, «zh» = chino mandarín (simplificado).
+    var TC_LANGS = [["es", "Español"], ["en", "English"], ["de", "Deutsch"], ["pt", "Português (BR)"], ["da", "Dansk"], ["tr", "Türkçe"], ["ro", "Română"], ["pl", "Polski"], ["zh", "中文"], ["fr", "Français"], ["it", "Italiano"], ["hi", "हिन्दी"]];
     // «Mi perfil» en los 9 idiomas (ver isDefaultProfileName). Va arriba: initializeLocalProfiles() lo usa al cargar.
-    var TC_DEFAULT_PROFILE_NAMES = ["Mi perfil", "My profile", "Mein Profil", "Meu perfil", "Min profil", "Profilim", "Profilul meu", "Mój profil", "我的资料"];
+    var TC_DEFAULT_PROFILE_NAMES = ["Mi perfil", "My profile", "Mein Profil", "Meu perfil", "Min profil", "Profilim", "Profilul meu", "Mój profil", "我的资料", "Mon profil", "Il mio profilo", "मेरी प्रोफ़ाइल"];
     function tcLangOk(c) { for (var i = 0; i < TC_LANGS.length; i++) if (TC_LANGS[i][0] === c) return true; return false; }
     /** Idioma del dispositivo entre los 9 de la app (el primero de la lista del navegador que esté); cualquier otro → inglés. */
     function deviceLang() {
@@ -124,12 +124,12 @@
     function saveLocalProfiles() { return safeStorageSet(PROFILE_STORAGE_KEY, JSON.stringify(localProfiles)); }
     function getActiveProfile() { return localProfiles.find(function (p) { return p.id === activeProfileId; }) || localProfiles[0]; }
     // ---- Idioma de la interfaz del perfil (independiente del idioma de reproducción) ----
-    // UI_LOCALE = idioma real del perfil (es, en, de, pt, da, tr, ro, pl, zh). UI_LANG/UI_EN siguen siendo «es» o «en»: todo lo que no es español
+    // UI_LOCALE = idioma real del perfil (es, en, de, pt, da, tr, ro, pl, zh, fr, it, hi). UI_LANG/UI_EN siguen siendo «es» o «en»: todo lo que no es español
     // usa el camino del inglés y js/i18n/i18n.js traduce ese inglés al idioma del perfil (diccionarios js/i18n/lang/<código>.json).
     var UI_LOCALE = (function () { var p = getActiveProfile(); return p && tcLangOk(p.lang) ? p.lang : "es"; })();
     var UI_LANG = UI_LOCALE === "es" ? "es" : "en";
     var UI_EN = UI_LANG === "en";
-    var TC_BCP47 = { es: "es-MX", en: "en-US", de: "de-DE", pt: "pt-BR", da: "da-DK", tr: "tr-TR", ro: "ro-RO", pl: "pl-PL", zh: "zh-CN" };
+    var TC_BCP47 = { es: "es-MX", en: "en-US", de: "de-DE", pt: "pt-BR", da: "da-DK", tr: "tr-TR", ro: "ro-RO", pl: "pl-PL", zh: "zh-CN", fr: "fr-FR", it: "it-IT", hi: "hi-IN" };
     var TMDB_LANG = TC_BCP47[UI_LOCALE] || "en-US";
     /** Etiqueta para fechas y números (Intl / toLocale…). */
     function tcLocaleTag() { return TC_BCP47[UI_LOCALE] || "es-MX"; }

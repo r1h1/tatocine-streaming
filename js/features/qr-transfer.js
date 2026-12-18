@@ -40,7 +40,7 @@ function qrSummary(f, l, w, c, h) {
   var es = [pl(f, "favorito", "favoritos"), pl(l, "lista", "listas"), pl(w, "visto", "vistos")], en = [pl(f, "favorite", "favorites"), pl(l, "list", "lists"), pl(w, "watched title", "watched titles")];
   if (c) { es.push(pl(c, "en curso", "en curso")); en.push(pl(c, "in progress", "in progress")); }
   if (h) { es.push(pl(h, "en el historial", "en el historial")); en.push(pl(h, "in history", "in history")); }
-  return L(es.join(" · "), en.join(" · "));
+  return L(es.join(" · "), en.map(function (s) { return typeof tcLoc === "function" ? tcLoc(s) : s; }).join(" · "));
 }
 /** 16 dic 2026 (mudanza): en la dirección vieja el QR lleva a la nueva, así al escanearlo se importa directo en tatocine.pages.dev. */
 function tcQrLinkBase() { return typeof tcIsOldHome === "function" && tcIsOldHome() && typeof TC_MOVE_TO === "string" ? TC_MOVE_TO + "/" : location.origin + location.pathname; }
