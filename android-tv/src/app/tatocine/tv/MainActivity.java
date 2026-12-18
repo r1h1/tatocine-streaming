@@ -106,7 +106,7 @@ public class MainActivity extends Activity {
     /** Control remoto del reproductor (js/player/tv-remote.js): 0 cerrado · 1 puntero · 2 video (las flechas y OK van a window.tcRemote) · 3 panel (foco normal). */
     private volatile boolean playerOpen;
     private int playerMode;
-    private boolean pointerReturns;                 // puntero abierto desde el video: tras 6 s sin tocar nada vuelve a él
+    private boolean pointerReturns;                 // puntero abierto desde el video: tras 3 s sin tocar nada vuelve a él
     private final Runnable pointerIdle = new Runnable() { @Override public void run() { if (playerMode == 1 && pointerReturns && !downPending) remote("idle", 0); } };
 
     private void remote(String k, int rep) {
@@ -115,7 +115,20 @@ public class MainActivity extends Activity {
 
     private void schedulePointerIdle() {
         root.removeCallbacks(pointerIdle);
-        if (playerMode == 1 && pointerReturns) root.postDelayed(pointerIdle, 6000);
+        if (playerMode == 1 && pointerReturns) root.postDelayed(pointerIdle, 3000);   // 18 dic 2026: 3 s sin tocar nada → se oculta el puntero
+    }
+
+    /** El ratón virtual «sale» de la pantalla: los reproductores ocultan sus controles (los muestran solo con :hover / movimiento). */
+    private void mouseOut() {
+        if (root == null) return;
+        float sx = px, sy = py;
+        try {
+            hover();
+            px = -40f; py = -40f;
+            hover();
+            generic(MotionEvent.ACTION_HOVER_EXIT, 0);
+        } catch (Throwable ignored) { }
+        px = sx; py = sy;
     }
 
     /** true si la tecla es del reproductor: las de Play/Pausa/adelantar siempre; flechas y OK solo en el modo video. */
@@ -327,6 +340,17 @@ public class MainActivity extends Activity {
             @Override
             public void onShowCustomView(View view, CustomViewCallback callback) {   // pantalla completa de los reproductores
                 if (fullView != null) { callback.onCustomViewHidden(); return; }
+                // 18 dic 2026 (dueño: «al darle play se pone sola en pantalla completa con un reproductor propio y deja el otro minimizado; le doy otra vez a
+                // pantalla completa dentro del reproductor y ahí se pierde»). En la TV con el reproductor abierto hay UNA sola pantalla completa: la de la
+                // página (js/player/tv-remote.js, tcFull), que estira el iframe correcto. La del reproductor de terceros (vista nativa encima, con la página
+                // oculta) se rechaza y se convierte en esa; Atrás la quita sin recargar el video.
+                if (isTv() && playerMode != 0 && web != null) {
+                    // Se suelta un instante después: rechazarla dentro de esta misma llamada no la cierra y el iframe quedaba «en pantalla completa» para siempre
+                    final CustomViewCallback cb = callback;
+                    root.postDelayed(new Runnable() { @Override public void run() { try { cb.onCustomViewHidden(); } catch (Throwable ignored) { } } }, 80);
+                    web.evaluateJavascript("window.tcFull&&window.tcFull(true)", null);
+                    return;
+                }
                 fullView = view;
                 fullCallback = callback;
                 root.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -904,6 +928,7 @@ public class MainActivity extends Activity {
                 pointerOn = false;                                // así toma la posición nueva aunque el puntero ya estuviera encendido
                 MainActivity.this.setPointer(m == 1, (float) fx, (float) fy);
                 playerMode = m; pointerReturns = back; playerOpen = true;
+                if (m == 2) mouseOut();                           // modo video: el ratón sale del reproductor y este oculta sus controles
                 schedulePointerIdle();
                 if (m == 3 && web != null && fullView == null) web.requestFocus();
             } });

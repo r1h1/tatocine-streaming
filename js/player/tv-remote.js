@@ -7,15 +7,19 @@
  *   pointer → el puntero de siempre, para los botones del propio reproductor (subtítulos, calidad) y para los que no se dejan controlar.
  * La APK añade a los documentos del reproductor un script pequeño (PLAYER_REMOTE en MainActivity.java) que obedece {tc:"cmd"} y avisa {type:"tc:st"}
  * usando solo el <video> estándar. Si un reproductor no avisa, todo queda con el puntero, como antes.
+ * 18 dic 2026 (dueño: «al darle play se pone sola en pantalla completa… no debería; el usuario debería poder elegir»): al reproducir el video se queda
+ * en la ventana del reproductor. La pantalla completa la pide la persona (botón del encabezado, «Pantalla completa» del panel con ↑, o el botón del
+ * propio reproductor: la APK convierte esa petición en esta) y es UNA sola: el iframe estirado a toda la pantalla (tv-cine). Atrás la quita sin
+ * recargar el video. Con o sin pantalla completa, OK pausa y ← → saltan 10 s.
  */
 var tcVideoPaused = false;                                                        // lo lee watch-tracking.js: en pausa no se suma tiempo visto
 (function tvRemote() {
   var N = window.TatoNative, pm = document.getElementById("player-modal"), view = document.getElementById("player-view");
   if (typeof IS_TV === "undefined" || !IS_TV || !N || !N.playerMode || !pm || !view) return;
-  var html = document.documentElement, mode = "", st = null, frame = null, osd = null, osdT = 0, seekBy = 0, seekT = 0, hinted = false;
+  var html = document.documentElement, mode = "", st = null, frame = null, osd = null, osdT = 0, seekBy = 0, seekT = 0, hinted = false, full = false;
   var MODES = { pointer: 1, video: 2, panel: 3, dialog: 3 };
 
-  function fresh() { st = { src: null, played: false, paused: true, t: 0, d: 0 }; tcVideoPaused = false; seekBy = 0; clearTimeout(seekT); }
+  function fresh() { st = { src: null, played: false, paused: true, t: 0, d: 0 }; tcVideoPaused = false; seekBy = 0; clearTimeout(seekT); full = false; }
   fresh();
   function isOpen() { return pm.classList.contains("open"); }
   function dialog() { return pm.querySelector(".tc-srv-confirm.open, .next-ep-prompt") || document.querySelector("#tc-ads-overlay.open"); }
@@ -39,13 +43,12 @@ var tcVideoPaused = false;                                                      
     var c;
     mode = m;
     html.classList.toggle("tc-panel", m === "panel" || m === "dialog");
-    if (m === "video") pm.classList.add("tv-cine");
-    if (m === "panel" || !st.played) pm.classList.remove("tv-cine");
+    pm.classList.toggle("tv-cine", full && (m === "video" || m === "pointer"));     // pantalla completa SOLO si la persona la pidió
     html.classList.toggle("tc-pointer", m === "pointer" || m === "video");
     if (m === "video" || m === "pointer") { var a = document.activeElement; if (a && a !== document.body && pm.contains(a)) a.blur(); }
     c = center();
     native(m, c.x, c.y, m === "pointer" && st.played);
-    if (m === "panel") { hideOsd(); resumeBtn(); focusIn(pm.querySelector("#tc-tv-resume:not([hidden])") || pm.querySelector(".server-btn.active") || pm.querySelector(".server-btn")); }
+    if (m === "panel") { hideOsd(); resumeBtn(); focusIn(pm.querySelector("#tc-tv-full:not([hidden])") || pm.querySelector("#tc-tv-resume:not([hidden])") || pm.querySelector(".server-btn.active") || pm.querySelector(".server-btn")); }
     if (m === "dialog") { hideOsd(); var d = dialog(); focusIn(d && d.querySelector("button")); }
   }
   function focusIn(el) { if (el) setTimeout(function () { try { window.focus(); el.focus({ preventScroll: true }); } catch (e) { } }, 30); }
@@ -58,7 +61,38 @@ var tcVideoPaused = false;                                                      
       side.insertBefore(b, side.firstChild);
     }
     if (b) { b.textContent = L("Seguir viendo", "Keep watching"); b.hidden = !st.played; }
+    var f = document.getElementById("tc-tv-full");
+    if (!f && side) {
+      f = document.createElement("button"); f.type = "button"; f.id = "tc-tv-full"; f.className = "tc-tv-resume";
+      f.addEventListener("click", function () { window.tcFull(true); });
+      side.insertBefore(f, side.firstChild);
+    }
+    if (f) { f.textContent = L("Pantalla completa", "Full screen"); f.hidden = !st.played; }
   }
+  /** Si el reproductor pidió su pantalla completa, Chromium deja el iframe «en pantalla completa» aunque la APK rechace la vista nativa: se suelta aquí. */
+  function exitDocFs() {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () { });
+      else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } catch (e) { }
+  }
+  /** Pantalla completa del reproductor (on: true / false / undefined = alternar). La pide la persona; nunca se activa sola. */
+  window.tcFull = function (on) {
+    if (!isOpen()) return false;
+    full = on === undefined ? !full : !!on;
+    if (!full) exitDocFs();
+    if (mode === "video" || mode === "pointer") setMode(mode);
+    else if (!dialog()) setMode(st.played ? "video" : "pointer");
+    if (st.played) showOsd();
+    return true;
+  };
+  // El botón de pantalla completa del encabezado: en la TV usa la misma pantalla completa (no la nativa, que tapa la página y pierde el control)
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("#player-fullscreen-btn") : null;
+    if (!b || !isOpen()) return;
+    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    window.tcFull();
+  }, true);
 
   // ---- Aviso en pantalla (pausa, tiempo y ayuda de teclas) ----
   var IC = { play: '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>', pause: '<path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor" stroke="none"/>',
@@ -70,7 +104,7 @@ var tcVideoPaused = false;                                                      
     if (!osd || !view.contains(osd)) { osd = document.createElement("div"); osd.className = "tv-osd"; osd.setAttribute("aria-hidden", "true"); view.appendChild(osd); }
     var t = Math.max(0, st.d ? Math.min(st.d, st.t + seekBy) : st.t + seekBy), pct = st.d > 0 ? Math.min(100, t / st.d * 100) : 0;
     osd.innerHTML = '<div class="tv-osd-row"><span class="tv-osd-ic">' + ic(icon || (st.paused ? "pause" : "play")) + '</span><span class="tv-osd-t">' + clock(t) + '</span><span class="tv-osd-bar"><i style="width:' + pct.toFixed(2) + '%"></i></span><span class="tv-osd-t dim">' + (st.d > 0 ? clock(st.d) : "") + "</span></div>" +
-      '<div class="tv-osd-help"><span><b>OK</b>' + (st.paused ? L("Seguir", "Resume") : L("Pausar", "Pause")) + "</span><span><b>" + ic("lr") + "</b>" + L("10 segundos", "10 seconds") + "</span><span><b>" + ic("up") + "</b>" + L("Servidores y capítulos", "Servers and episodes") + "</span><span><b>" + ic("down") + "</b>" + L("Opciones del reproductor", "Player options") + "</span></div>";
+      '<div class="tv-osd-help"><span><b>OK</b>' + (st.paused ? L("Seguir", "Resume") : L("Pausar", "Pause")) + "</span><span><b>" + ic("lr") + "</b>" + L("10 segundos", "10 seconds") + "</span><span><b>" + ic("up") + "</b>" + (full ? L("Servidores y capítulos", "Servers and episodes") : L("Pantalla completa, servidores y capítulos", "Full screen, servers and episodes")) + "</span><span><b>" + ic("down") + "</b>" + L("Opciones del reproductor", "Player options") + "</span></div>";
     osd.classList.add("on");
     clearTimeout(osdT); osdT = setTimeout(hideOsd, help ? 6000 : st.paused ? 5000 : 2600);
   }
@@ -106,9 +140,11 @@ var tcVideoPaused = false;                                                      
     else if (k === "up") { if (!rep) setMode("panel"); }
     else if (k === "down") { if (!rep) { hideOsd(); setMode("pointer"); } }
   };
-  /** Atrás: puntero → video → panel → cerrar. Devuelve true si ya hizo algo. */
+  /** Atrás: pantalla completa → ventana · puntero → video → panel → cerrar. Devuelve true si ya hizo algo. */
   window.tcRemoteBack = function () {
-    if (!isOpen() || !st.played || dialog()) return false;
+    if (!isOpen() || dialog()) return false;
+    if (full && (mode === "video" || mode === "pointer")) { window.tcFull(false); return true; }   // primero sale de la pantalla completa; el video sigue
+    if (!st.played) return false;
     if (mode === "pointer") { setMode("video"); return true; }
     if (mode === "video") { setMode("panel"); return true; }
     return false;
@@ -133,10 +169,10 @@ var tcVideoPaused = false;                                                      
   // Abrir, cerrar, otro servidor y diálogos («OPn no respondió», «¿Cambiar?», siguiente episodio)
   function sync() {
     if (!isOpen()) {
-      if (mode) { mode = ""; frame = null; fresh(); osd = null; html.classList.remove("tc-panel"); pm.classList.remove("tv-cine"); }
+      if (mode) { exitDocFs(); mode = ""; frame = null; fresh(); osd = null; html.classList.remove("tc-panel"); pm.classList.remove("tv-cine"); }
       return;
     }
-    if (activePlayerFrame !== frame) { frame = activePlayerFrame; fresh(); resumeBtn(); mode = ""; }
+    if (activePlayerFrame !== frame) { if (frame) exitDocFs(); frame = activePlayerFrame; fresh(); resumeBtn(); mode = ""; }
     var d = dialog();
     if (d && mode !== "dialog") setMode("dialog");
     else if (!d && (mode === "dialog" || !mode)) { if (st.played) setMode("video"); else setMode("pointer"); }
