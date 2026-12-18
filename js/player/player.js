@@ -370,7 +370,7 @@
         u = s.url(currentMedia.id, currentMedia.type);
         saveContinueWatching(currentMedia);
       }
-      if (s.resolve) {                                                                           // VIM: primero hay que encontrar el reproductor
+      if (s.resolve) {                                                                           // Algunos proveedores requieren resolver la URL antes de montar el iframe
         var lv = document.createElement("div"); lv.className = "player-loading"; lv.textContent = L("Buscando en " + serverLabel(s.name) + "...", "Searching " + serverLabel(s.name) + "...");
         $playerView.appendChild(lv);
         var tok = playEmbed._tok = {}, med = currentMedia;
@@ -419,6 +419,73 @@
       var a = $serverSwitcher.querySelector(".server-btn.active"), n = a ? Number(a.getAttribute("data-i")) : NaN;
       return isFinite(n) && SERVERS[n] ? n : fallback;
     }
+
+
+    /** Renderiza grupos de idioma visibles, sin un control desplegable adicional. */
+    function tcRenderServerGroups(type) {
+      var grouped = Object.create(null);
+      var seenProviders = Object.create(null);
+      SERVERS.forEach(function (server, index) {
+        if (server.adultAds && typeof isKidProfile === "function" && isKidProfile()) return;
+        // Oculta los proveedores que no aplican a este tipo de contenido o dispositivo.
+        var visible = server && typeof server.visible === "function"
+          ? server.visible(type)
+          : serverAvail(server, type);
+        if (!visible) return;
+
+        var group = typeof tcServerGroupOf === "function"
+          ? tcServerGroupOf(server)
+          : (server.lang || "other");
+        var providerKey = String(server.provider || server.name || "").trim().toLowerCase();
+        var uniqueKey = group + "::" + providerKey;
+        // Evita duplicar un mismo proveedor dentro de la misma sección aunque una
+        // futura configuración registre accidentalmente dos códigos equivalentes.
+        if (seenProviders[uniqueKey]) return;
+        seenProviders[uniqueKey] = true;
+        if (!grouped[group]) grouped[group] = [];
+        grouped[group].push({ server: server, index: index });
+      });
+
+      var groups = Object.keys(grouped).sort(function (a, b) {
+        var order = typeof TC_SERVER_GROUP_ORDER !== "undefined" ? TC_SERVER_GROUP_ORDER : [];
+        var ai = order.indexOf(a), bi = order.indexOf(b);
+        if (ai < 0) ai = 999;
+        if (bi < 0) bi = 999;
+        return ai - bi;
+      });
+
+      $serverSwitcher.innerHTML = groups.map(function (group) {
+        var label = typeof tcServerGroupLabel === "function"
+          ? tcServerGroupLabel(group)
+          : group.toUpperCase();
+        var entries = grouped[group].slice().sort(function (a, b) {
+          var aCode = String(serverLabel(a.server.name, type) || a.server.name).toUpperCase();
+          var bCode = String(serverLabel(b.server.name, type) || b.server.name).toUpperCase();
+          var aMatch = aCode.match(/^([A-Z]+)(\d+)?$/);
+          var bMatch = bCode.match(/^([A-Z]+)(\d+)?$/);
+          if (aMatch && bMatch && aMatch[1] === bMatch[1]) {
+            var aNumber = aMatch[2] ? Number(aMatch[2]) : 1;
+            var bNumber = bMatch[2] ? Number(bMatch[2]) : 1;
+            return aNumber - bNumber;
+          }
+          return aCode.localeCompare(bCode);
+        });
+        var buttons = entries.map(function (entry) {
+          var server = entry.server, index = entry.index;
+          var preferred = server.name === preferredServer ? " preferred" : "";
+          var code = escapeHTML(serverLabel(server.name, type));
+          var provider = escapeHTML(server.provider || server.name);
+          return '<button type="button" class="server-btn' + preferred + '" id="server-btn-' + index + '" data-act="play-server" data-i="' + index + '" title="' + provider + '" aria-label="' + code + ' — ' + provider + '">' +
+            server.icon + '<span class="server-btn-copy"><span class="server-btn-code">' + code + '</span><span class="server-btn-provider">' + provider + '</span></span>' +
+            "</button>";
+        }).join("");
+
+        return '<section class="server-group" data-server-group="' + escapeHTML(group) + '" aria-label="' + escapeHTML(label) + '">' +
+          '<h3 class="server-group-title">' + escapeHTML(label) + '</h3>' +
+          '<div class="server-group-buttons">' + buttons + '</div>' +
+          '</section>';
+      }).join("");
+    }
     window.openPlayer = function (i, t, ti, season, episode, bg) {
       var seq = ++tcOpenSeq;
       function stale() { return seq !== tcOpenSeq || !$modal.classList.contains("open"); }
@@ -444,29 +511,15 @@
       $playerView.innerHTML = "";
       activePlayerFrame = null;
       prepareSimilarQueue(currentMedia);
-      $serverSwitcher.innerHTML = SERVERS.map(function (s, x) {
-        if (s.adultAds && typeof isKidProfile === "function" && isKidProfile()) return "";      // perfiles infantiles: sin el servidor con anuncios para adultos
-        if (!serverAvail(s, t)) return "";                                                       // VIM: solo en la app de TV y solo películas
-        var isPref = s.name === preferredServer ? "preferred" : "";
-        return (
-          '<button class="server-btn ' +
-          isPref +
-          '" id="server-btn-' +
-          x +
-          '" data-act="play-server" data-i="' +
-          x +
-          '">' +
-          s.icon +
-          serverLabel(s.name, t) +
-          "</button>"
-        );
-      }).join("");
-      var preferredIdx = SERVERS.findIndex(function (s) {
-        return s.name === preferredServer;
+      tcRenderServerGroups(t);
+      var isAllowedStart = function (server) {
+        return serverAvail(server, t) && !(server.adultAds && typeof isKidProfile === "function" && isKidProfile());
+      };
+      var preferredIdx = SERVERS.findIndex(function (server) {
+        return server.name === preferredServer && isAllowedStart(server);
       });
-      var startIdx = preferredIdx >= 0 ? preferredIdx : 0;
-      if (SERVERS[startIdx] && SERVERS[startIdx].adultAds && typeof isKidProfile === "function" && isKidProfile()) startIdx = 0;
-      if (!serverAvail(SERVERS[startIdx], t)) startIdx = 0;                                       // el preferido no aplica aquí (VIM en la web o en una serie)   // perfil infantil: nunca empieza en OP5 (aunque fuera el preferido o el recordado)
+      var startIdx = preferredIdx >= 0 ? preferredIdx : SERVERS.findIndex(isAllowedStart);
+      if (startIdx < 0) startIdx = 0;
       if (t === "tv") {
         $tvControls.classList.add("active");
         fetchTMDB("/tv/" + i)

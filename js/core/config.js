@@ -65,9 +65,22 @@
       }, extra || {}));
     }
 
-    // IDs internos OP3, OP5 y VIM se conservan para no romper preferencias ya guardadas.
-    // OP3 se muestra como ESP1; OP5 como ESP2; VIM como ESP3.
-    // VideoAPI (videoapi.la) se elimina: ya no existe en SERVERS.
+    // Servidores cuyo código de idioma solo fija el subtítulo inicial.
+    // Se registra una sola instancia por proveedor para no repetir el mismo reproductor
+    // en Español, English, Português, etc. El idioma inicial de subtítulos es español.
+    function tcAddSubtitleServer(name, provider, url) {
+      tcAddSourceServer(name, provider, url, {
+        label: name,
+        lang: null,
+        group: "sub",
+        play: "sub",
+        icon: icons.globe
+      });
+    }
+
+    // OP3 y OP5 conservan sus identificadores internos para las preferencias antiguas.
+    // Numeración visible estable: MM1=ESP1, VideoApp/OP3=ESP2, ESP3 queda libre y FacilitoPlay/OP5=ESP4.
+    // No se renumeran los demás servidores al retirar proveedores.
     const SERVERS = [
       {
         // MovieMaster (moviemaster.lat): opción 1 de nuevo (17 dic 2026, pedido del dueño). Nombre interno MM1 (no OP1: las migraciones
@@ -101,7 +114,7 @@
       {
         // FacilitoPlay. Mantiene la advertencia de anuncios para adultos.
         name: "OP5",
-        label: "ESP3",
+        label: "ESP4",
         provider: "FacilitoPlay",
         lang: "es",
         play: "audio",
@@ -112,132 +125,65 @@
             ? "https://facilitoplay.com/e/serie/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
             : "https://facilitoplay.com/e/pelicula/" + encodeURIComponent(id);
         }
-      },
-      {
-        // Vimeos: solamente la aplicación de TV, películas, resuelto por el puente nativo.
-        name: "VIM",
-        label: "ESP4",
-        provider: "Vimeos",
-        lang: "es",
-        play: "audio",
-        icon: icons.star,
-        host: "vimeos.net",
-        movieOnly: true,
-        avail: function (type) {
-          return type !== "tv" && !!(window.TatoNative && window.TatoNative.hsVimeos);
-        },
-        resolve: function (media) { return tcResolveVimeos(media); },
-        url: function () { return "https://vimeos.net/"; }
       }
     ];
 
-    // Códigos específicos de BingeAPI (son códigos de idioma de tres letras).
-    var TC_BINGE_LANG = {
-      es: "spa",
-      en: "eng",
-      pt: "por",
-      de: "ger",
-      pl: "pol",
-      tr: "tur",
-      fr: "fre"
+    // BingeAPI: los códigos ESP5, ENG3, POR1, DEU1, POL1, TUR1 y FRA3
+    // abrían el mismo reproductor; solo cambiaban el subtítulo predeterminado.
+    // Se conserva una sola entrada SUB. Español queda como pista inicial y BingeAPI
+    // permite cambiar a las demás pistas desde sus controles internos.
+    tcAddSourceServer(
+      "BINGE_SUB", "BingeAPI",
+      function (id, type, season, episode) {
+        var path = type === "tv"
+          ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+          : "/embed/movie/" + encodeURIComponent(id);
+        return tcEmbedUrl("https://bingeapi.st", path, {
+          sub_lang: "spa",
+          sub_os: "1"
+        });
+      },
+      { label: "SUB", group: "sub", lang: null, play: "sub", icon: icons.globe }
+    );
+
+    // 2) VIDRIFT: sub=ISO-639-1 fija el subtítulo inicial. Una sola instancia SUB2.
+    tcAddSubtitleServer("SUB2", "VidRift", function (id, type, season, episode) {
+      var path = type === "tv"
+        ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+        : "/embed/movie/" + encodeURIComponent(id);
+      return tcEmbedUrl("https://embed.vidrift.net", path, { sub: "es" });
+    });
+
+    // 3) AUTOEMBED: ds_lang fija el idioma de búsqueda de subtítulos. Una sola instancia SUB3.
+    tcAddSubtitleServer("SUB3", "AutoEmbed", function (id, type, season, episode) {
+      var path = type === "tv"
+        ? "/tv/tmdb/" + encodeURIComponent(id) + "-" + encodeURIComponent(season) + "-" + encodeURIComponent(episode)
+        : "/movie/tmdb/" + encodeURIComponent(id);
+      return tcEmbedUrl("https://autoembed.me", path, { ds_lang: "es" });
+    });
+
+    // 4) VIDEASY: ds_lang fija el idioma predeterminado de subtítulos. Una sola instancia SUB4.
+    tcAddSubtitleServer("SUB4", "Videasy", function (id, type, season, episode) {
+      var path = type === "tv"
+        ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+        : "/embed/movie/" + encodeURIComponent(id);
+      return tcEmbedUrl("https://player.videasy.ws", path, { ds_lang: "es" });
+    });
+
+    // 5) APIPLAYER: lang=es establece la interfaz y los subtítulos iniciales. Una sola instancia SUB5.
+    tcAddSubtitleServer("SUB5", "APIPlayer", function (id, type, season, episode) {
+      var path = type === "tv"
+        ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+        : "/embed/movie/" + encodeURIComponent(id);
+      return tcEmbedUrl("https://apiplayer.ru", path, { lang: "es" });
+    });
+
+    // 6) CINEFLIX: audio, subtítulos y menús son parámetros diferentes.
+    // lang controla el idioma de la interfaz; audio prioriza la pista de audio; sub activa subtítulos.
+    // Para español latino se prefiere es-419. Si el título no ofrece esa pista, CineFlix aplica su fallback.
+    var TC_CINEFLIX_AUDIO = {
+      es: "es-419", en: "en", pt: "pt", de: "de", pl: "pl", tr: "tr", fr: "fr"
     };
-
-    // 1) BINGEAPI: subtítulos integrados y fallback de OpenSubtitles.
-    // Rutas oficiales:
-    // /embed/movie/{tmdb_id}
-    // /embed/tv/{tmdb_id}/{season}/{episode}
-    Object.keys(TC_BINGE_LANG).forEach(function (lang) {
-      var label = {
-        es: "ESP5", en: "ENG3", pt: "POR1", de: "DEU1",
-        pl: "POL1", tr: "TUR1", fr: "FRA3"
-      }[lang];
-      tcAddLanguageServer(
-        label, "BingeAPI", lang, "sub",
-        function (id, type, season, episode) {
-          var path = type === "tv"
-            ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
-            : "/embed/movie/" + encodeURIComponent(id);
-          return tcEmbedUrl("https://bingeapi.st", path, {
-            sub_lang: TC_BINGE_LANG[lang],
-            sub_os: "1"
-          });
-        }
-      );
-    });
-
-    // 2) VIDRIFT: subtítulos por sub=ISO-639-1. También tiene selector interno de audio.
-    // El audio se cambia dentro del reproductor; no se inventa un parámetro de audio en la URL.
-    PLAYBACK_LANGUAGES.forEach(function (lang) {
-      var labels = {
-        es: "ESP9", en: "ENG6", pt: "POR4", de: "DEU4",
-        pl: "POL3", tr: "TUR4", fr: "FRA6"
-      };
-      tcAddLanguageServer(
-        labels[lang], "VidRift", lang, "sub",
-        function (id, type, season, episode) {
-          var path = type === "tv"
-            ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
-            : "/embed/movie/" + encodeURIComponent(id);
-          return tcEmbedUrl("https://embed.vidrift.net", path, { sub: lang });
-        }
-      );
-    });
-
-    // 3) AUTOEMBED: búsqueda automática de subtítulos con ds_lang.
-    PLAYBACK_LANGUAGES.forEach(function (lang) {
-      var labels = {
-        es: "ESP8", en: "ENG5", pt: "POR3", de: "DEU3",
-        pl: "POL2", tr: "TUR3", fr: "FRA5"
-      };
-      tcAddLanguageServer(
-        labels[lang], "AutoEmbed", lang, "sub",
-        function (id, type, season, episode) {
-          var path = type === "tv"
-            ? "/tv/tmdb/" + encodeURIComponent(id) + "-" + encodeURIComponent(season) + "-" + encodeURIComponent(episode)
-            : "/movie/tmdb/" + encodeURIComponent(id);
-          return tcEmbedUrl("https://autoembed.me", path, { ds_lang: lang });
-        }
-      );
-    });
-
-    // 4) VIDEASY: idioma predeterminado de subtítulos mediante ds_lang.
-    PLAYBACK_LANGUAGES.forEach(function (lang) {
-      var labels = {
-        es: "ESP11", en: "ENG8", pt: "POR6", de: "DEU6",
-        pl: "POL5", tr: "TUR6", fr: "FRA8"
-      };
-      tcAddLanguageServer(
-        labels[lang], "Videasy", lang, "sub",
-        function (id, type, season, episode) {
-          var path = type === "tv"
-            ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
-            : "/embed/movie/" + encodeURIComponent(id);
-          return tcEmbedUrl("https://player.videasy.ws", path, { ds_lang: lang });
-        }
-      );
-    });
-
-    // 5) APIPLAYER: lang selecciona subtítulos y localiza la interfaz.
-    // Polaco no se agrega porque no figura en la lista documentada.
-    var TC_APIPLAYER_LANGS = ["es", "en", "pt", "de", "tr", "fr"];
-    TC_APIPLAYER_LANGS.forEach(function (lang) {
-      var labels = {
-        es: "ESP12", en: "ENG9", pt: "POR7",
-        de: "DEU7", tr: "TUR7", fr: "FRA9"
-      };
-      tcAddLanguageServer(
-        labels[lang], "APIPlayer", lang, "sub",
-        function (id, type, season, episode) {
-          var path = type === "tv"
-            ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
-            : "/embed/movie/" + encodeURIComponent(id);
-          return tcEmbedUrl("https://apiplayer.ru", path, { lang: lang });
-        }
-      );
-    });
-
-    // 6) CINEFLIX: audio y subtítulos. lang es solo el idioma de los menús.
-    // Para alemán/polaco/turco, la petición de audio/subtítulos se envía, pero la pista real depende del título.
     PLAYBACK_LANGUAGES.forEach(function (lang) {
       var labels = {
         es: "ESP7", en: "ENG4", pt: "POR2", de: "DEU2",
@@ -250,105 +196,54 @@
             ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
             : "/embed/movie/" + encodeURIComponent(id);
           return tcEmbedUrl("https://cineflix.click", path, {
-            audio: lang,
-            sub: lang,
-            lang: (typeof UI_LANG !== "undefined" && UI_LANG === "en") ? "en" : "es"
+            color: "000000",
+            autoplay: "1",
+            lang: (typeof UI_LANG !== "undefined" && UI_LANG === "en") ? "en" : "es",
+            audio: TC_CINEFLIX_AUDIO[lang] || lang,
+            sub: lang
           });
         }
       );
     });
 
-    // 7) SCREENSCAPE: el parámetro lan controla la preferencia de audio.
-    // Solo se crean las variantes cuyos valores aparecen en la documentación oficial.
-    tcAddLanguageServer("ENG1", "ScreenScape", "en", "audio", function (id, type, season, episode) {
-      return tcEmbedUrl("https://flix.screenscape.me", "/embed", {
-        tmdb: id,
-        type: type === "tv" ? "tv" : "movie",
-        s: type === "tv" ? season : null,
-        e: type === "tv" ? episode : null,
-        lan: "eng"
-      });
-    });
-    tcAddLanguageServer("FRA1", "ScreenScape", "fr", "audio", function (id, type, season, episode) {
-      return tcEmbedUrl("https://flix.screenscape.me", "/embed", {
-        tmdb: id,
-        type: type === "tv" ? "tv" : "movie",
-        s: type === "tv" ? season : null,
-        e: type === "tv" ? episode : null,
-        lan: "french"
-      });
+    // 9) VIDFAST: sub fija el subtítulo predeterminado. Una sola instancia SUB6.
+    tcAddSubtitleServer("SUB6", "VidFast", function (id, type, season, episode) {
+      var path = type === "tv"
+        ? "/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+        : "/movie/" + encodeURIComponent(id);
+      return tcEmbedUrl("https://player.vidfast.vc", path, { sub: "es" });
     });
 
-    // 8) VIDCORE: lang es la pista de audio predeterminada.
-    // La API documenta en, fr y es como ejemplos.
-    ["es", "en", "fr"].forEach(function (lang) {
-      var labels = { es: "ESP6", en: "ENG2", fr: "FRA2" };
-      tcAddLanguageServer(
-        labels[lang], "VidCore", lang, "audio",
-        function (id, type, season, episode) {
-          var path = type === "tv"
-            ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
-            : "/embed/movie/" + encodeURIComponent(id);
-          return tcEmbedUrl("https://vidcore.org", path, { lang: lang });
-        }
-      );
-    });
-
-    // 9) VIDFAST: sub define los subtítulos predeterminados.
-    // La web oficial expone movie/{id}; la ruta tv/{id}/{season}/{episode} debe validarse en el player antes de publicar.
-    PLAYBACK_LANGUAGES.forEach(function (lang) {
-      var labels = {
-        es: "ESP10", en: "ENG7", pt: "POR5", de: "DEU5",
-        pl: "POL4", tr: "TUR5", fr: "FRA7"
-      };
-      tcAddLanguageServer(
-        labels[lang], "VidFast", lang, "sub",
-        function (id, type, season, episode) {
-          var path = type === "tv"
-            ? "/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
-            : "/movie/" + encodeURIComponent(id);
-          return tcEmbedUrl("https://player.vidfast.vc", path, { sub: lang });
-        }
-      );
-    });
-
-    // 10) VIDSRC: embed de TMDB para películas/series.
-    // La documentación pública actual consultada describe las rutas, pero no documenta ds_lang; se integra como fuente general.
-    tcAddSourceServer("VIDSRC1", "VidSrc", function (id, type, season, episode) {
+    // 10) VIDSRC: se clasifica en English. No se agrega una variante de audio
+    // español porque la integración no expone un parámetro de doblaje documentado.
+    tcAddLanguageServer("VIDSRC1", "VidSrc", "en", "audio", function (id, type, season, episode) {
       return type === "tv"
         ? "https://vidsrc.sh/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
         : "https://vidsrc.sh/embed/movie/" + encodeURIComponent(id);
-    });
+    }, { label: "ENG10", group: "en", icon: icons.server });
 
-    // 11) VIDSRC PK: los endpoints oficiales son /movies/{id} y /tv/{id}/{season}/{episode}.
-    tcAddSourceServer("VIDSRCPK1", "VidSrc PK", function (id, type, season, episode) {
-      return type === "tv"
-        ? "https://embed.vidsrc.pk/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
-        : "https://embed.vidsrc.pk/movies/" + encodeURIComponent(id);
-    });
-
-    // 12) VIDLINK: acepta TMDB ID. Los subtítulos externos requieren una URL de archivo VTT propia.
-    tcAddSourceServer("VIDLINK1", "VidLink", function (id, type, season, episode) {
+    // 11) VIDLINK: se clasifica en English según la reproducción indicada.
+    tcAddLanguageServer("VIDLINK1", "VidLink", "en", "audio", function (id, type, season, episode) {
       return type === "tv"
         ? "https://vidlink.pro/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
         : "https://vidlink.pro/movie/" + encodeURIComponent(id);
-    });
+    }, { label: "ENG11", group: "en", icon: icons.server });
 
-    // 13) EMBEDWAVE: no documenta selector de idioma; fuente general.
+    // 12) EMBEDWAVE: clasificado en Hindi según la reproducción comprobada por el usuario.
     tcAddSourceServer("EMBEDWAVE1", "EmbedWave", function (id, type, season, episode) {
       return type === "tv"
         ? "https://embedwave.cc/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
         : "https://embedwave.cc/embed/movie/" + encodeURIComponent(id);
-    });
+    }, { label: "HIN1", lang: "hi", group: "hi", play: "audio", icon: icons.server });
 
-    // 14) EMBEDMASTER: subtítulos externos requieren sub_url[] y sub_label[] con archivos propios.
+    // 13) EMBEDMASTER: clasificado en Hindi según la reproducción comprobada por el usuario.
     tcAddSourceServer("EMBEDMASTER1", "EmbedMaster", function (id, type, season, episode) {
       return type === "tv"
         ? "https://embedmaster.link/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
         : "https://embedmaster.link/movie/" + encodeURIComponent(id);
-    });
+    }, { label: "HIN2", lang: "hi", group: "hi", play: "audio", icon: icons.server });
 
-    // 15) SUPEREMBED: TMDB se indica con tmdb=1.
+    // 14) SUPEREMBED: TMDB se indica con tmdb=1. Clasificado en Hindi según la reproducción observada.
     tcAddSourceServer("SUPEREMBED1", "SuperEmbed", function (id, type, season, episode) {
       return tcEmbedUrl("https://multiembed.mov", "/", {
         video_id: id,
@@ -356,17 +251,18 @@
         s: type === "tv" ? season : null,
         e: type === "tv" ? episode : null
       });
-    });
+    }, { label: "HIN3", lang: "hi", group: "hi", play: "audio", icon: icons.server });
 
     /** Servidor inicial por idioma (name interno, permanente). */
     var TC_PLAYBACK_DEFAULT = {
       es: "MM1",
-      en: "ENG1",
-      pt: "POR1",
-      de: "DEU1",
-      pl: "POL1",
-      tr: "TUR1",
-      fr: "FRA1"
+      en: "ENG4",
+      pt: "POR2",
+      de: "DEU2",
+      pl: "POL6",
+      tr: "TUR2",
+      fr: "FRA4",
+      hi: "EMBEDWAVE1"
     };
 
     /** ¿Se puede usar este servidor aquí? */
@@ -383,8 +279,34 @@
     }
 
     function tcPlaybackLangOk(value) {
-      return PLAYBACK_LANGUAGES.indexOf(value) >= 0;
+      return PLAYBACK_LANGUAGES.indexOf(value) >= 0 || value === "hi";
     }
+
+    /** Categoría visible del servidor en el reproductor. No crea un desplegable de idioma. */
+    function tcServerGroupOf(server) {
+      return server && (server.group || server.lang) ? (server.group || server.lang) : "other";
+    }
+
+    /** Títulos de los grupos. Las opciones SUB agrupan proveedores que solo fijan subtítulos. */
+    function tcServerGroupLabel(group) {
+      var labels = {
+        es: ["ESPAÑOL", "SPANISH"],
+        en: ["ENGLISH", "ENGLISH"],
+        sub: ["SUBTÍTULOS MÚLTIPLES", "MULTI SUBTITLES"],
+        hi: ["HINDI", "HINDI"],
+        pt: ["PORTUGUÊS", "PORTUGUESE"],
+        de: ["DEUTSCH", "GERMAN"],
+        pl: ["POLSKI", "POLISH"],
+        tr: ["TÜRKÇE", "TURKISH"],
+        fr: ["FRANÇAIS", "FRENCH"],
+        other: ["OTROS", "OTHER"]
+      };
+      var pair = labels[group] || labels.other;
+      return typeof L === "function" ? L(pair[0], pair[1]) : pair[0];
+    }
+
+    /** Orden fijo para no mezclar servidores de idiomas distintos. */
+    var TC_SERVER_GROUP_ORDER = ["es", "en", "sub", "hi", "pt", "de", "pl", "tr", "fr", "other"];
 
     /** Proveedores del idioma solicitado primero; después, fuentes generales y otros idiomas. */
     function tcServersForLang(lang) {
@@ -414,38 +336,7 @@
       return servers[0] || TC_PLAYBACK_DEFAULT.es;
     }
 
-    /** VIM: pide al puente nativo de la APK el reproductor de vimeos de esta película (hackstore). Recuerda el resultado por película
-     *  (encontrado: 7 días; no está: 1 día) para no volver a buscar cada vez. */
-    var TC_VIM_KEY = "tatoVimeos";
-    function tcResolveVimeos(m) {
-      return new Promise(function (ok, no) {
-        if (!m || m.type === "tv" || !window.TatoNative || !window.TatoNative.hsVimeos) { no(new Error("na")); return; }
-        var cache = {};
-        try { cache = JSON.parse(localStorage.getItem(TC_VIM_KEY) || "{}") || {}; } catch (e) { cache = {}; }
-        var c = cache[m.id];
-        if (c && Date.now() - c.t < (c.u ? 7 : 1) * 864e5) { if (c.u) ok(c.u); else no(new Error("missing")); return; }
-        var save = function (u) {
-          cache[m.id] = { u: u || "", t: Date.now() };
-          var ks = Object.keys(cache); if (ks.length > 300) ks.sort(function (a, b) { return cache[a].t - cache[b].t; }).slice(0, ks.length - 300).forEach(function (k) { delete cache[k]; });
-          try { localStorage.setItem(TC_VIM_KEY, JSON.stringify(cache)); } catch (e) { }
-        };
-        fetchTMDB("/movie/" + m.id).then(function (d) {
-          var titles = [], add = function (t) { t = String(t || "").trim(); if (t && titles.indexOf(t) < 0) titles.push(t); };
-          add(d && d.title); add(m.title); add(d && d.original_title);
-          var year = String((d && d.release_date) || "").slice(0, 4);
-          var id = ++tcResolveVimeos.seq, done = false;
-          var tm = setTimeout(function () { if (done) return; done = true; delete tcResolveVimeos.cbs[id]; no(new Error("timeout")); }, 20000);
-          tcResolveVimeos.cbs[id] = function (u) { if (done) return; done = true; clearTimeout(tm); save(u); if (u) ok(u); else no(new Error("missing")); };
-          window.TatoNative.hsVimeos(window.__tcNT || "", id, JSON.stringify({ titles: titles, year: year }));
-        }).catch(function (e) { no(e); });
-      });
-    }
-    tcResolveVimeos.seq = 0; tcResolveVimeos.cbs = {};
-    // La APK responde aquí (solo acepta un reproductor de vimeos.net con el formato esperado)
-    window.__tcHsDone = function (id, u) {
-      var f = tcResolveVimeos.cbs[id]; if (!f) return; delete tcResolveVimeos.cbs[id];
-      f(/^https:\/\/(www\.)?vimeos\.net\/embed-[a-z0-9]+\.html$/i.test(String(u || "")) ? String(u) : "");
-    };
+
     // Nombres guardados con la lista anterior (servidor preferido y el que funcionó por título, en cada perfil): se traducen UNA vez a los nuevos.
     // Antes: ESP2 tukiplay, ESP3 unlimplay, ESP4 videoapi, ESP5 facilitoplay.  Ahora: ESP2 videoapi, ESP3 tukiplay, ESP4 unlimplay, ESP5 facilitoplay.
     (function migrateServerNames() {
@@ -535,8 +426,8 @@
       } catch (e) { }
     })();
     // 17 dic 2026: servidores por idioma. Se quitó VideoAPI (OP2). Quien lo tenía de preferido pasa UNA vez a VideoApp (OP3 = ESP1, el mismo
-    // proveedor en otro dominio); lo recordado por título con VideoAPI se olvida. VideoApp (OP3), FacilitoPlay (OP5) y VIM conservan su nombre
-    // interno, así que esas preferencias (perfil, película, serie) siguen igual; solo cambia lo que se ve: ESP1, ESP2, ESP3.
+    // proveedor en otro dominio); lo recordado por título con VideoAPI se olvida. VideoApp (OP3) y FacilitoPlay (OP5)
+    // conservan sus identificadores internos para mantener las preferencias existentes.
     (function migrateServersV7() {
       try {
         if (localStorage.getItem("tatoServersV7") === "1") return;
@@ -589,5 +480,145 @@
         localStorage.setItem("tatoServersV8", "1");
       } catch (error) {
         if (window.console) console.warn("TatoCine: migración de servidores V8", error);
+      }
+    })();
+
+    // 18 dic 2026 · V9: consolida los códigos antiguos de BingeAPI en SUB y retira VidSrc PK.
+    // Solo cambia preferencias guardadas; no borra datos de perfiles, listas ni progreso.
+    (function migrateServersV9() {
+      try {
+        if (localStorage.getItem("tatoServersV9") === "1") return;
+        var map = {
+          ESP5: "BINGE_SUB",
+          ENG3: "BINGE_SUB",
+          POR1: "BINGE_SUB",
+          DEU1: "BINGE_SUB",
+          POL1: "BINGE_SUB",
+          TUR1: "BINGE_SUB",
+          FRA3: "BINGE_SUB",
+          VIDSRCPK1: "VIDLINK1"
+        };
+
+        function migrateName(value) {
+          return Object.prototype.hasOwnProperty.call(map, value) ? map[value] : value;
+        }
+
+        for (var n = localStorage.length - 1; n >= 0; n--) {
+          var key = localStorage.key(n);
+          if (!key) continue;
+
+          if (/(^|_)tatoServer$/.test(key)) {
+            var saved = String(localStorage.getItem(key) || "").replace(/^"|"$/g, "");
+            var next = migrateName(saved);
+            if (next !== saved) localStorage.setItem(key, key === "tatoServer" ? JSON.stringify(next) : next);
+          } else if (/(^|_)tatoTitleServer$/.test(key)) {
+            var titles = JSON.parse(localStorage.getItem(key) || "{}");
+            if (titles && typeof titles === "object") {
+              Object.keys(titles).forEach(function (title) {
+                if (titles[title] && typeof titles[title].s === "string") {
+                  titles[title].s = migrateName(titles[title].s);
+                }
+              });
+              localStorage.setItem(key, JSON.stringify(titles));
+            }
+          }
+        }
+
+        localStorage.setItem("tatoServersV9", "1");
+      } catch (error) {
+        if (window.console) window.console.warn("TatoCine: migración de servidores V9", error);
+      }
+    })();
+
+
+    // 18 dic 2026 · V10: cada proveedor que solo cambia el subtítulo inicial queda una sola vez en SUB.
+    // CineFlix conserva variantes porque sí representan preferencias de audio y subtítulos diferentes.
+    (function migrateServersV10() {
+      try {
+        if (localStorage.getItem("tatoServersV10") === "1") return;
+        var map = {
+          ESP9: "SUB2", ENG6: "SUB2", POR4: "SUB2", DEU4: "SUB2", POL3: "SUB2", TUR4: "SUB2", FRA6: "SUB2",
+          ESP8: "SUB3", ENG5: "SUB3", POR3: "SUB3", DEU3: "SUB3", POL2: "SUB3", TUR3: "SUB3", FRA5: "SUB3",
+          ESP11: "SUB4", ENG8: "SUB4", POR6: "SUB4", DEU6: "SUB4", POL5: "SUB4", TUR6: "SUB4", FRA8: "SUB4",
+          ESP12: "SUB5", ENG9: "SUB5", POR7: "SUB5", DEU7: "SUB5", TUR7: "SUB5", FRA9: "SUB5",
+          ESP10: "SUB6", ENG7: "SUB6", POR5: "SUB6", DEU5: "SUB6", POL4: "SUB6", TUR5: "SUB6", FRA7: "SUB6",
+          ESP5: "BINGE_SUB", ENG3: "BINGE_SUB", POR1: "BINGE_SUB", DEU1: "BINGE_SUB",
+          POL1: "BINGE_SUB", TUR1: "BINGE_SUB", FRA3: "BINGE_SUB",
+          VIDSRCPK1: "VIDLINK1"
+        };
+        function migrateName(value) {
+          return Object.prototype.hasOwnProperty.call(map, value) ? map[value] : value;
+        }
+        for (var n = localStorage.length - 1; n >= 0; n--) {
+          var key = localStorage.key(n);
+          if (!key) continue;
+          if (/(^|_)tatoServer$/.test(key)) {
+            var saved = String(localStorage.getItem(key) || "").replace(/^"|"$/g, "");
+            var next = migrateName(saved);
+            if (next !== saved) localStorage.setItem(key, key === "tatoServer" ? JSON.stringify(next) : next);
+          } else if (/(^|_)tatoTitleServer$/.test(key)) {
+            var titles = JSON.parse(localStorage.getItem(key) || "{}");
+            if (titles && typeof titles === "object") {
+              Object.keys(titles).forEach(function (title) {
+                if (titles[title] && typeof titles[title].s === "string") {
+                  titles[title].s = migrateName(titles[title].s);
+                }
+              });
+              localStorage.setItem(key, JSON.stringify(titles));
+            }
+          }
+        }
+        localStorage.setItem("tatoServersV10", "1");
+      } catch (error) {
+        if (window.console) window.console.warn("TatoCine: migración de servidores V10", error);
+      }
+    })();
+
+
+    // 18 dic 2026 · V11: retiro definitivo de Vimeos, ScreenScape y VidCore.
+    // No se renumeran los códigos visibles restantes. Las preferencias antiguas pasan a servidores válidos.
+    (function migrateRemovedPlaybackServersV11() {
+      try {
+        if (localStorage.getItem("tatoServersV11") === "1") return;
+
+        var map = {
+          VIM: "MM1",
+          ESP6: "ESP7",
+          ENG1: "ENG4", ENG2: "ENG4",
+          FRA1: "FRA4", FRA2: "FRA4",
+          VIDSRCPK1: "VIDLINK1"
+        };
+
+        function migrateName(value) {
+          return Object.prototype.hasOwnProperty.call(map, value) ? map[value] : value;
+        }
+
+        for (var n = localStorage.length - 1; n >= 0; n--) {
+          var key = localStorage.key(n);
+          if (!key) continue;
+
+          if (/(^|_)tatoServer$/.test(key)) {
+            var saved = String(localStorage.getItem(key) || "").replace(/^"|"$/g, "");
+            var next = migrateName(saved);
+            if (next !== saved) {
+              localStorage.setItem(key, key === "tatoServer" ? JSON.stringify(next) : next);
+            }
+          } else if (/(^|_)tatoTitleServer$/.test(key)) {
+            var titles = JSON.parse(localStorage.getItem(key) || "{}");
+            if (titles && typeof titles === "object" && !Array.isArray(titles)) {
+              Object.keys(titles).forEach(function (title) {
+                if (titles[title] && typeof titles[title].s === "string") {
+                  titles[title].s = migrateName(titles[title].s);
+                }
+              });
+              localStorage.setItem(key, JSON.stringify(titles));
+            }
+          }
+        }
+
+        localStorage.removeItem("tatoVimeos");
+        localStorage.setItem("tatoServersV11", "1");
+      } catch (error) {
+        if (window.console) window.console.warn("TatoCine: migración de servidores V11", error);
       }
     })();

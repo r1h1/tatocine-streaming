@@ -20,6 +20,15 @@
 #player-modal .server-hint { order: 3; }
 #player-modal .player-container { order: 4; }
 #player-modal .player-notice { order: 5; }
+#player-modal .server-group { grid-column: 1 / -1; min-width: 0; width: 100%; }
+#player-modal .server-group-title { margin: 12px 0 7px; padding: 0 1px; color: rgba(255,255,255,.56); font-size: calc(10px * var(--ts, 1) - var(--fd, 0px)); font-weight: 750; line-height: 1.2; letter-spacing: 1.35px; text-transform: uppercase; }
+#player-modal .server-group:first-child .server-group-title { margin-top: 0; }
+#player-modal .server-group-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; min-width: 0; }
+#player-modal .server-group-buttons .server-btn { width: 100%; min-width: 0; min-height: 48px; justify-content: flex-start; text-align: left; gap: 9px; padding: 8px 10px; }
+#player-modal .server-btn-copy { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; line-height: 1.05; }
+#player-modal .server-btn-code { display: block; font-size: 12px; font-weight: 800; letter-spacing: .55px; }
+#player-modal .server-btn-provider { display: block; max-width: 100%; overflow: hidden; color: currentColor; opacity: .68; font-size: 10px; font-weight: 550; letter-spacing: 0; line-height: 1.15; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
+#player-modal .server-btn svg { flex: 0 0 15px; }
 #player-modal .server-btn { transition: none !important; }
 #player-modal .server-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
@@ -30,9 +39,14 @@
   /* Panel a la izquierda: superficie gris muy oscura y plana, como los menús de audio/episodios de los grandes servicios */
   #player-modal .player-side { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 14px; align-self: start; min-width: 0; padding: 6px 8px 8px 4px; border-radius: 0; background: transparent; border: 0; max-height: calc(100vh - 130px); max-height: calc(100dvh - 130px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }
   #player-modal .server-switcher { order: 1; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 !important; padding: 0 !important; width: 100%; max-width: none; justify-content: stretch; }
+  #player-modal .server-group-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #player-modal .server-group-title { margin-top: 14px; }
   #player-modal .server-switcher .server-btn { width: 100%; min-width: 0; min-height: 44px; margin: 0; justify-content: flex-start; padding: 10px 12px; border-radius: 8px; background: #1c1c1f; border: 1px solid transparent; color: rgba(255, 255, 255, .78); letter-spacing: .6px; }
   #player-modal .server-switcher .server-btn:hover { background: #26262a; color: #fff; }
   #player-modal .server-switcher .server-btn.active { background: #fff; color: #000; border-color: #fff; }
+  #player-modal .server-switcher .server-btn .server-btn-provider { opacity: .62; }
+  html.tc-tv #player-modal .server-switcher .server-btn-code { font-size: 14px; }
+  html.tc-tv #player-modal .server-switcher .server-btn-provider { font-size: 11px; }
   #player-modal .server-hint { order: 2; margin: 0; text-align: left; font-size: calc(12.5px * var(--ts, 1) - var(--fd, 0px)); color: rgba(255, 255, 255, .55); line-height: 1.4; }
   #player-modal .tv-controls { order: 3; flex-direction: column; align-items: stretch; gap: 8px; margin: 0 !important; padding: 14px 0 0 !important; width: 100%; max-width: none; border-top: 1px solid rgba(255, 255, 255, .08); }
   #player-modal .tv-controls:empty, #player-modal .tv-controls[hidden] { display: none; }
