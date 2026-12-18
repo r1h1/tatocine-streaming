@@ -27,7 +27,7 @@
     var TC_TRAILERS = false;
     var TC_TRAILERS_INFO = true;
 
-    var PLAYBACK_LANGUAGES = ["es", "en", "pt", "de", "pl", "tr", "fr"];
+    var PLAYBACK_LANGUAGES = ["es", "en", "pt", "de", "pl", "tr", "fr", "it"];
 
     // Constructores comunes. Cada proveedor conserva su propia ruta y sus propios parámetros.
     function tcEmbedUrl(origin, path, params) {
@@ -178,19 +178,21 @@
       return tcEmbedUrl("https://apiplayer.ru", path, { lang: "es" });
     });
 
-    // 6) CINEFLIX: audio, subtítulos y menús son parámetros diferentes.
-    // lang controla el idioma de la interfaz; audio prioriza la pista de audio; sub activa subtítulos.
-    // Para español latino se prefiere es-419. Si el título no ofrece esa pista, CineFlix aplica su fallback.
-    var TC_CINEFLIX_AUDIO = {
-      es: "es-419", en: "en", pt: "pt", de: "de", pl: "pl", tr: "tr", fr: "fr"
-    };
-    PLAYBACK_LANGUAGES.forEach(function (lang) {
-      var labels = {
-        es: "ESP7", en: "ENG4", pt: "POR2", de: "DEU2",
-        pl: "POL6", tr: "TUR2", fr: "FRA4"
-      };
+    // 6) CINEFLIX: integra el embed oficial tal como aparece en su ejemplo.
+    // lang cambia únicamente el idioma de los menús (es, en, pt, fr, it).
+    // No se envían audio ni sub: CineFlix elige el audio según el navegador/título y
+    // el usuario puede cambiar audio y subtítulos dentro de su propio reproductor.
+    // La URL base coincide con la guía: /embed/movie/{id} o /embed/tv/{id}/{season}/{episode}.
+    var TC_CINEFLIX_LANGUAGES = [
+      { lang: "es", label: "ESP7" },
+      { lang: "en", label: "ENG4" },
+      { lang: "pt", label: "POR2" },
+      { lang: "fr", label: "FRA4" },
+      { lang: "it", label: "ITA1" }
+    ];
+    TC_CINEFLIX_LANGUAGES.forEach(function (entry) {
       tcAddLanguageServer(
-        labels[lang], "CineFlix", lang, "both",
+        entry.label, "CineFlix", entry.lang, "audio",
         function (id, type, season, episode) {
           var path = type === "tv"
             ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
@@ -198,11 +200,10 @@
           return tcEmbedUrl("https://cineflix.click", path, {
             color: "000000",
             autoplay: "1",
-            lang: (typeof UI_LANG !== "undefined" && UI_LANG === "en") ? "en" : "es",
-            audio: TC_CINEFLIX_AUDIO[lang] || lang,
-            sub: lang
+            lang: entry.lang
           });
-        }
+        },
+        { label: entry.label, group: entry.lang, icon: icons.globe }
       );
     });
 
@@ -262,6 +263,7 @@
       pl: "POL6",
       tr: "TUR2",
       fr: "FRA4",
+      it: "ITA1",
       hi: "EMBEDWAVE1"
     };
 
@@ -299,6 +301,7 @@
         pl: ["POLSKI", "POLISH"],
         tr: ["TÜRKÇE", "TURKISH"],
         fr: ["FRANÇAIS", "FRENCH"],
+        it: ["ITALIANO", "ITALIAN"],
         other: ["OTROS", "OTHER"]
       };
       var pair = labels[group] || labels.other;
@@ -306,7 +309,7 @@
     }
 
     /** Orden fijo para no mezclar servidores de idiomas distintos. */
-    var TC_SERVER_GROUP_ORDER = ["es", "en", "sub", "hi", "pt", "de", "pl", "tr", "fr", "other"];
+    var TC_SERVER_GROUP_ORDER = ["es", "en", "sub", "hi", "pt", "de", "pl", "tr", "fr", "it", "other"];
 
     /** Proveedores del idioma solicitado primero; después, fuentes generales y otros idiomas. */
     function tcServersForLang(lang) {
@@ -532,7 +535,7 @@
 
 
     // 18 dic 2026 · V10: cada proveedor que solo cambia el subtítulo inicial queda una sola vez en SUB.
-    // CineFlix conserva variantes porque sí representan preferencias de audio y subtítulos diferentes.
+    // CineFlix conserva cinco variantes para elegir el idioma de sus menús; no fuerza audio ni subtítulos.
     (function migrateServersV10() {
       try {
         if (localStorage.getItem("tatoServersV10") === "1") return;

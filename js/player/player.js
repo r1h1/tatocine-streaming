@@ -398,7 +398,18 @@
         "allow",
         "autoplay; fullscreen; picture-in-picture; encrypted-media",
       );
-      f.setAttribute("referrerpolicy", "origin");
+      if (s && s.provider === "CineFlix") {
+        // Replica el embed de la documentación: sin referrerpolicy personalizado.
+        // El navegador aplica su política normal; no se fuerzan audio ni subtítulos en la URL.
+        f.id = "cineflix-player";
+        f.style.position = "absolute";
+        f.style.inset = "0";
+        f.style.width = "100%";
+        f.style.height = "100%";
+        f.style.border = "0";
+      } else {
+        f.setAttribute("referrerpolicy", "origin");
+      }
       // 17 dic 2026 (pedido del dueño): los reproductores van SIN sandbox. Antes llevaban sandbox sin allow-popups ni allow-top-navigation para que no
       // abrieran ventanas de anuncios ni sacaran a la persona de TatoCine; ahora sí pueden hacerlo. La app de TV sigue bloqueándolo por su cuenta.
       f.setAttribute("allowfullscreen", ""); f.allowFullscreen = true; f.setAttribute("webkitallowfullscreen", ""); f.style.border = "0";
