@@ -137,3 +137,12 @@ html.tc-panel #player-modal button:focus, html.tc-panel #player-modal select:foc
 #player-modal .player-notice {
   font-size: calc(16px * var(--ts, 1) - var(--fd, 0px)) !important;
 }
+
+/* 18 dic 2026 (pedido del dueño) · Celular y PWA (todo apilado): el VIDEO va primero, arriba, y se queda fijo arriba mientras se
+   recorren temporada/episodio y la lista de servidores debajo. En TV/computadora (panel a la izquierda) no cambia nada. */
+@media (max-width: 759px), (orientation: portrait), (max-height: 439px) {
+  #player-modal .player-container { order: -1; position: -webkit-sticky; position: sticky; top: 0; z-index: 6; margin-top: 0 !important; margin-bottom: 12px !important; background: #000; }
+  #player-modal .tv-controls { margin-top: 0 !important; }
+  /* sin franja entre el encabezado y el video fijo (antes se asomaban los botones por ahí) */
+  #player-modal .modal-body { padding-top: 0 !important; }
+}
