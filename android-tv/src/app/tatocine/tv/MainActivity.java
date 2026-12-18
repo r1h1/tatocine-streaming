@@ -332,7 +332,9 @@ public class MainActivity extends Activity {
                 root.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 web.setVisibility(View.GONE);
                 pointer.bringToFront();
-                schedulePointerHide();
+                // 18 dic 2026 (reporte del dueño: «se pone en pantalla completa y se ve el cursor ahí»): al entrar a pantalla completa el puntero se
+                // esconde de inmediato, salvo que la persona lo haya pedido con ↓ desde el video (pointerReturns). Vuelve con cualquier flecha.
+                if (pointerOn && !pointerReturns) { root.removeCallbacks(hidePointer); root.postDelayed(hidePointer, 300); } else schedulePointerHide();
                 hideSystemUi();
             }
 
@@ -1431,7 +1433,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (stopped && web != null) { stopped = false; clearOnLoad = true; web.resumeTimers(); web.onResume(); web.loadUrl(START); }
+        if (stopped && web != null) {
+            stopped = false; clearOnLoad = true; web.resumeTimers(); web.onResume();
+            android.content.SharedPreferences sp = getSharedPreferences("tc", MODE_PRIVATE);
+            long left = sp.getLong("leftWatching", 0), now = System.currentTimeMillis();
+            sp.edit().remove("leftWatching").apply();
+            web.loadUrl(left > 0 && now >= left && now - left < 30 * 60000 ? START + "?resume=1" : START);   // retoma el título si se salió viéndolo
+        }
     }
 
     @Override
@@ -1447,8 +1455,13 @@ public class MainActivity extends Activity {
             return;
         }
         stopped = true;
+        // 18 dic 2026 (reporte del dueño: «de la nada se cerró la app al estar viendo una película»). El registro de la TV mostró un Inicio (HOME)
+        // en plena película, dentro de una ráfaga de teclas del control (13:30:25: → ↓ → ↓ Inicio Atrás CH+ en 250 ms). Al volver, la app recargaba
+        // desde la portada y la película se perdía. Ahora, si se estaba viendo algo, al volver (antes de 30 min) se retoma el mismo título.
+        if (playerOpen) getSharedPreferences("tc", MODE_PRIVATE).edit().putLong("leftWatching", System.currentTimeMillis()).apply();
+        else getSharedPreferences("tc", MODE_PRIVATE).edit().remove("leftWatching").apply();
         if (web != null) {
-            try { web.evaluateJavascript("try{if(typeof closePlayer==='function')closePlayer()}catch(e){}try{document.querySelectorAll('video,audio').forEach(function(v){try{v.pause();v.removeAttribute('src');v.load()}catch(e){}})}catch(e){}", null); } catch (Exception e) { }
+            try { web.evaluateJavascript("var __tcR=null;try{__tcR=localStorage.getItem('tcResumeV1')}catch(e){}try{if(typeof closePlayer==='function')closePlayer()}catch(e){}try{if(__tcR)localStorage.setItem('tcResumeV1',__tcR)}catch(e){}try{document.querySelectorAll('video,audio').forEach(function(v){try{v.pause();v.removeAttribute('src');v.load()}catch(e){}})}catch(e){}", null); } catch (Exception e) { }
             web.stopLoading();
             // Hotfix 7 dic 2026 («apagué la TV y al volver la app quedó con un zoom enorme»): about:blank no tiene <meta viewport> y el WebView
             // se quedaba con la escala de esa página al recargar TatoCine. La página en blanco ahora lleva la misma escala del 80 % y fondo negro.
