@@ -13,11 +13,99 @@
     let localAnalytics = readLocalJSON(profileStorageKey(LOCAL_ANALYTICS_KEY), { items: [] });
     if (!localAnalytics || !Array.isArray(localAnalytics.items)) localAnalytics = { items: [] };
     let autoNextEpisode = readLocalJSON(profileStorageKey("tatoAutoNextEpisode"), true) !== false;
+
+    // Idioma de reproducción del perfil, independiente del idioma de interfaz.
+    // tcPlaybackLanguage() y tcSetPlaybackLanguage() viven en profile-store.js.
+    var PLAYBACK_LANGUAGE = tcPlaybackLanguage();
+
+    // Servidor preferido guardado para este perfil. Si ya no existe o pertenece a otro idioma,
+    // se utiliza el servidor predeterminado de PLAYBACK_LANGUAGE.
     let preferredServer = (function () {
-      var def = defaultServerFor(UI_LANG), v = def;
-      try { v = String(localStorage.getItem(profileStorageKey("tatoServer")) || def).replace(/"/g, ""); } catch (e) { }
-      return SERVERS.some(function (sv) { return sv.name === v; }) ? v : def;
+      var def = defaultServerFor();
+      var saved = def;
+
+      try {
+        saved = String(
+          localStorage.getItem(profileStorageKey("tatoServer")) || def
+        ).replace(/^"|"$/g, "");
+      } catch (e) { }
+
+      var selected = Array.isArray(SERVERS)
+        ? SERVERS.find(function (server) { return server.name === saved; })
+        : null;
+
+      // Conserva una selección manual si es una fuente genérica sin idioma.
+      // Si pertenece a otro idioma, cambia al predeterminado de la preferencia actual.
+      if (!selected || (selected.lang && selected.lang !== PLAYBACK_LANGUAGE)) {
+        saved = def;
+        try {
+          safeStorageSet(
+            profileStorageKey("tatoServer"),
+            JSON.stringify(saved)
+          );
+        } catch (e) { }
+      }
+
+      return saved;
     })();
+
+    /**
+     * Cambia el idioma de reproducción del perfil activo.
+     * Guarda la preferencia y actualiza preferredServer al servidor predeterminado de ese idioma.
+     * No modifica UI_LOCALE, UI_LANG ni el idioma de los menús.
+     */
+    function setPlaybackLanguage(lang) {
+      var normalized = String(lang || "").toLowerCase().split(/[-_]/)[0];
+      if (typeof tcPlaybackLangOk !== "function" || !tcPlaybackLangOk(normalized)) {
+        return false;
+      }
+
+      // Delegar el guardado al modelo de perfiles, que también protege el perfil Invitado
+      // y sincroniza la preferencia de servidor en localStorage.
+      if (typeof tcSetPlaybackLanguage === "function") {
+        if (!tcSetPlaybackLanguage(normalized)) return false;
+      } else {
+        // Compatibilidad temporal si profile-store.js todavía no contiene tcSetPlaybackLanguage.
+        if (typeof isGuestProfile === "function" && isGuestProfile()) return false;
+        try {
+          safeStorageSet(
+            profileStorageKey("tatoPlaybackLang"),
+            JSON.stringify(normalized)
+          );
+        } catch (e) {
+          return false;
+        }
+      }
+
+      PLAYBACK_LANGUAGE = tcPlaybackLanguage();
+
+      // profile-store conserva una selección manual si ya corresponde al idioma nuevo.
+      // Recuperamos ese valor para no forzar siempre el primer proveedor del idioma.
+      var savedServer = "";
+      try {
+        savedServer = String(
+          localStorage.getItem(profileStorageKey("tatoServer")) || ""
+        ).replace(/^\"|\"$/g, "");
+      } catch (e) { }
+
+      var savedDefinition = Array.isArray(SERVERS)
+        ? SERVERS.find(function (server) { return server.name === savedServer; })
+        : null;
+
+      if (savedDefinition && (!savedDefinition.lang || savedDefinition.lang === PLAYBACK_LANGUAGE)) {
+        preferredServer = savedServer;
+      } else {
+        preferredServer = defaultServerFor();
+        try {
+          safeStorageSet(
+            profileStorageKey("tatoServer"),
+            JSON.stringify(preferredServer)
+          );
+        } catch (e) { }
+      }
+
+      return true;
+    }
 
     let currentMedia = null,
       currentHeroMedia = null;

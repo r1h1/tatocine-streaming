@@ -1,27 +1,21 @@
 /**
  * TatoCine · js/player/player-robust.js
- * Reproductor más robusto (se añade con decorate(), sin editar player.js):
- *   1. 15 dic 2026 (pedido del dueño): NUNCA se cambia de servidor solo. Si el elegido no carga en PLAYER_LOAD_TIMEOUT ms (8 s; 15 s en la TV),
- *      no tiene el título o deja de responder, sale el aviso «OPn no respondió» (tcServerFailed) y la persona elige: reintentar u otro servidor.
- *   2. Memoria por título: se recuerda el servidor que elegiste a mano para ESE título.
- *   3. Al cambiar de episodio se mantiene el servidor que está funcionando (antes volvía al inicial).
- *   4. En la app de TV: MovieMaster (OP1) tiene su propia lista interna («Opción 1, 2, 3…») y salta sola entre ellas cuando el vídeo se corta
- *      («Creed», 15 dic 2026: 4 saltos en 40 s sin tocar el control). La APK avisa de ese salto («tc:opcion») y aquí se detiene y se muestra el aviso.
- *      Antes de que el vídeo arranque NO se interviene: ahí esa búsqueda interna es la carga normal. En navegadores no se puede detectar (otro origen).
- * Un servidor «sano»: OP1 cuando envía sus mensajes «mm:…» y OP2 (videoapi) con «bridge_ready» (source «vidapi-player»; su página de
- * «Contenido no disponible» no envía nada); los demás cuando su iframe termina de cargar.
- * Límite: un servidor sin mensajes que responde con una página de error también «carga».
- * 16 dic 2026: una página que sigue cargando ya no se da por caída a los 8 s (OP2 salía «no respondió» cargando su anuncio previo): ver tcWatchVerdict
- * (player-rules.js). Con el reproductor quitado por un salto o al reintentar el mismo servidor se dice por dónde ibas («Ibas en 42:10»).
+ * Vigilancia del iframe, memoria por título, fallback ordenado por idioma
+ * y recuperación después de una caída del WebView.
+ *
+ * Los servidores tienen identificadores permanentes (ESP1, POR1, DEU1…).
+ * No se usa la numeración posicional OP1/OP2 ni la lógica de audio de MovieMaster.
  */
 var PLAYER_LOAD_TIMEOUT = 8000, PLAYER_SLOW_TIMEOUT = 20000, FALLBACK_ORDER, TITLE_SERVER_KEY = "tatoTitleServer", TITLE_SERVER_MAX = 200;
-// Orden en que se OFRECEN los servidores. VideoAPI (OP2) y VideoApp (OP3) van al final: cargan un script de anuncios emergentes (aarems.org) que los
-// antivirus de Windows marcan como amenaza (7 dic 2026). MovieMaster primero en TODOS los dispositivos (8 dic 2026).
-FALLBACK_ORDER = ["OP1", "OP1S", "OP4", "VIM", "OP2", "OP3", "OP5"];
-// 12 dic 2026 (pedido del dueño): servidores según el idioma. En español, SIEMPRE Latino (OP1 = MovieMaster lang=LAT). En inglés y los demás
-// idiomas, primero subtitulado / audio original (OP1S = MovieMaster lang=SUB; MovieMaster solo acepta LAT y SUB) y después el orden de siempre.
-function tcLangIsSpanish() { var l = typeof UI_LANG !== "undefined" ? String(UI_LANG || "es") : "es"; return /^es/i.test(l); }
-function tcFallbackOrder() { return tcLangIsSpanish() ? ["OP1", "OP1S", "OP4", "VIM", "OP2", "OP3", "OP5"] : ["OP1S", "OP1", "OP4", "VIM", "OP2", "OP3", "OP5"]; }
+// Orden de opciones: primero las variantes del idioma de reproducción del perfil,
+// después las fuentes generales y finalmente los demás idiomas.
+function tcFallbackOrder() {
+  var lang = typeof PLAYBACK_LANGUAGE !== "undefined" ? PLAYBACK_LANGUAGE : "es";
+  return typeof tcServersForLang === "function"
+    ? tcServersForLang(lang)
+    : SERVERS.map(function (server) { return server.name; });
+}
+FALLBACK_ORDER = tcFallbackOrder();
 var titleServers = readLocalJSON(profileStorageKey(TITLE_SERVER_KEY), {});
 if (!titleServers || typeof titleServers !== "object" || Array.isArray(titleServers)) titleServers = {};
 var fb = { timer: null, manual: false, keepGlobal: true, current: null, resumeSrv: null };
@@ -46,9 +40,30 @@ function rememberTitleServer(name) {
   safeStorageSet(profileStorageKey(TITLE_SERVER_KEY), JSON.stringify(titleServers));
 }
 function persistedServerName() {
-  var v = "";
-  try { v = String(localStorage.getItem(profileStorageKey("tatoServer")) || "").replace(/^"|"$/g, ""); } catch (e) { }   // QA-34: se guarda con y sin comillas
-  return SERVERS.some(function (s) { return s.name === v; }) ? v : defaultServerFor(UI_LANG);
+  var saved = "";
+  try {
+    saved = String(
+      localStorage.getItem(profileStorageKey("tatoServer")) || ""
+    ).replace(/^"|"$/g, "");
+  } catch (e) { }
+
+  var server = SERVERS.find(function (item) {
+    return item.name === saved;
+  });
+  var lang = typeof PLAYBACK_LANGUAGE !== "undefined" ? PLAYBACK_LANGUAGE : "es";
+  var type = currentMedia ? currentMedia.type : "movie";
+
+  // Una fuente genérica puede conservarse manualmente. Una variante etiquetada
+  // con otro idioma no debe sustituir la preferencia de reproducción actual.
+  if (
+    server &&
+    serverAvail(server, type) &&
+    (!server.lang || server.lang === lang)
+  ) {
+    return saved;
+  }
+
+  return defaultServerFor();
 }
 /** Los demás servidores disponibles para este título, en el orden en que se ofrecen (nunca el de anuncios para adultos en un perfil infantil). */
 function tcOtherServers(i) {
@@ -59,7 +74,7 @@ function tcOtherServers(i) {
   }).sort(function (a, b) { return rank(a) - rank(b); });
 }
 function tcHideServerFailed() { var o = document.getElementById("tc-srv-fail"); if (o) o.classList.remove("open"); }
-/** «OPn no respondió»: la persona decide (reintentar u otro servidor). why: "missing" (no tiene el título) · "jump" (se cortó a media película) · "" (no cargó) */
+/** «servidor no respondió»: la persona decide (reintentar u otro servidor). why: "missing" (no tiene el título) · "jump" (se cortó a media película) · "" (no cargó) */
 function tcServerFailed(i, why) {
   if (!$modal.classList.contains("open") || !currentMedia || !SERVERS[i]) return;
   clearTimeout(fb.timer);
@@ -103,83 +118,138 @@ function tcLastPosition() {
 function serverIsHealthy(i) { fb.current = i; tcHideServerFailed(); }        // si el servidor lento termina respondiendo, el aviso se quita solo
 function armPlayerWatchdog(i) {
   clearTimeout(fb.timer);
+
   var frame = activePlayerFrame;
   if (!frame) return;
-  var healthy = false, host = "";
-  try { host = new URL(frame.src).hostname; } catch (e) { }
-  var mm = /(^|\.)moviemaster\.lat$/.test(host), va = /(^|\.)videoapi\.la$/.test(host);
-  var speaks = mm || va;                                   // OP1 («mm:…») y OP2 («vidapi-player») avisan: ahí sí se puede comprobar que funciona
-  var loaded = false, t0 = Date.now(), loadedAt = 0, kind = mm ? "mm" : va ? "va" : "plain";
-  var T = { first: PLAYER_LOAD_TIMEOUT, slow: PLAYER_SLOW_TIMEOUT, vaMax: TC_WATCH_TIMES[tcIsTv() ? "tv" : "web"].vaMax, vaAfterLoad: TC_WATCH_TIMES[tcIsTv() ? "tv" : "web"].vaAfterLoad };
-  function ok() { if (!healthy) { healthy = true; clearTimeout(fb.timer); serverIsHealthy(i); } }
-  // Un iframe que carga una página de error también dispara `load`: por eso, donde hay mensajes, solo ellos cuentan.
-  // VideoAPI avisa ~0,4 s después de `load`: desde ahí se mira con su propio plazo (antes se juzgaba a los 8 s aunque siguiera cargando).
-  frame.addEventListener("load", function () { loaded = true; loadedAt = Date.now(); if (!speaks) ok(); else if (va && !healthy) { clearTimeout(fb.timer); fb.timer = setTimeout(step, T.vaAfterLoad); } });
-  // La persona tocó el reproductor (clic/OK dentro del iframe): ya lo está usando → nunca se cambia solo
+
+  var healthy = false;
+  var loaded = false;
+  var startedAt = Date.now();
+  var loadedAt = 0;
+  var T = {
+    first: PLAYER_LOAD_TIMEOUT,
+    slow: PLAYER_SLOW_TIMEOUT,
+    vaMax: TC_WATCH_TIMES[tcIsTv() ? "tv" : "web"].vaMax,
+    vaAfterLoad: TC_WATCH_TIMES[tcIsTv() ? "tv" : "web"].vaAfterLoad
+  };
+
+  function ok() {
+    if (healthy) return;
+    healthy = true;
+    clearTimeout(fb.timer);
+    serverIsHealthy(i);
+  }
+
+  // Para proveedores externos no podemos inspeccionar el documento cross-origin.
+  // Un evento load confirma que el iframe respondió, aunque no garantiza que tenga
+  // el título solicitado. El evento nativo tc-player-unavailable cubre errores
+  // que la aplicación Android sí puede identificar.
+  frame.addEventListener("load", function () {
+    loaded = true;
+    loadedAt = Date.now();
+    ok();
+  }, { once: true });
+
+  // Si la persona entra al iframe, no se debe mostrar un aviso de carga mientras
+  // está interactuando con el reproductor.
   window.addEventListener("blur", function onBlur() {
-    if (activePlayerFrame !== frame) { window.removeEventListener("blur", onBlur); return; }
-    setTimeout(function () { if (document.activeElement === frame) { ok(); window.removeEventListener("blur", onBlur); } }, 0);
+    if (activePlayerFrame !== frame) {
+      window.removeEventListener("blur", onBlur);
+      return;
+    }
+
+    setTimeout(function () {
+      if (document.activeElement === frame) {
+        ok();
+        window.removeEventListener("blur", onBlur);
+      }
+    }, 0);
   });
-  window.addEventListener("message", function onMsg(e) {
-    if (activePlayerFrame !== frame) { window.removeEventListener("message", onMsg); return; }
-    if (e.source !== frame.contentWindow) return;
-    if (mm && e.data && e.data.type === "tc:opcion") { window.removeEventListener("message", onMsg); tcServerFailed(i, "jump"); return; }   // solo app de TV
-    var d = e.data, type = typeof d === "string" ? d : (d && typeof d.type === "string" ? d.type : "");
-    if (!speaks || (mm && /^mm:/.test(type)) || (va && d && d.source === "vidapi-player")) { ok(); if (!mm) window.removeEventListener("message", onMsg); }
+
+  // Conserva compatibilidad con el evento que la APK emite cuando una fuente
+  // interna salta de opción y con el evento genérico de fuente no disponible.
+  window.addEventListener("message", function onMessage(event) {
+    if (activePlayerFrame !== frame) {
+      window.removeEventListener("message", onMessage);
+      return;
+    }
+    if (event.source !== frame.contentWindow) return;
+
+    var data = event.data;
+    if (data && typeof data === "object" && data.type === "tc:opcion") {
+      window.removeEventListener("message", onMessage);
+      tcServerFailed(i, "jump");
+    }
   });
-  // 16 dic 2026: una página que SIGUE CARGANDO no se da por caída antes de tiempo (ver tcWatchVerdict en player-rules.js).
+
   function step() {
     clearTimeout(fb.timer);
-    if (healthy || activePlayerFrame !== frame || !$modal.classList.contains("open")) return;
-    if (document.hidden) { t0 += 1000; if (loadedAt) loadedAt += 1000; fb.timer = setTimeout(step, 1000); return; }   // pestaña en segundo plano: el reloj se detiene
-    var now = Date.now(), v = tcWatchVerdict({ kind: kind, loaded: loaded, sinceStart: now - t0, sinceLoad: loaded ? now - loadedAt : 0 }, T);
-    if (v.ok) { ok(); return; }
-    if (v.wait) { fb.timer = setTimeout(step, v.wait); return; }
+
+    if (
+      healthy ||
+      activePlayerFrame !== frame ||
+      !$modal.classList.contains("open")
+    ) {
+      return;
+    }
+
+    if (document.hidden) {
+      startedAt += 1000;
+      if (loadedAt) loadedAt += 1000;
+      fb.timer = setTimeout(step, 1000);
+      return;
+    }
+
+    var now = Date.now();
+    var verdict = tcWatchVerdict({
+      kind: "plain",
+      loaded: loaded,
+      sinceStart: now - startedAt,
+      sinceLoad: loaded ? now - loadedAt : 0
+    }, T);
+
+    if (verdict.ok) {
+      ok();
+      return;
+    }
+
+    if (verdict.wait) {
+      fb.timer = setTimeout(step, verdict.wait);
+      return;
+    }
+
     notLoaded();
   }
+
   fb.timer = setTimeout(step, T.first);
-  // No quita el reproductor: si el servidor lento termina respondiendo, el aviso se cierra solo.
+
   function notLoaded() {
-    if (healthy || activePlayerFrame !== frame || !$modal.classList.contains("open")) return;
-    if (navigator.onLine === false) { showToast(L("Sin conexión: revisa tu internet", "Offline: check your connection")); return; }
+    if (
+      healthy ||
+      activePlayerFrame !== frame ||
+      !$modal.classList.contains("open")
+    ) {
+      return;
+    }
+
+    if (navigator.onLine === false) {
+      showToast(L("Sin conexión: revisa tu internet", "Offline: check your connection"));
+      return;
+    }
+
     tcServerFailed(i, "");
   }
-  // App de TV: el documento del reproductor dice «no disponible» → se avisa ya (sin esperar 8 s)
-  window.addEventListener("tc-player-unavailable", function onBad(e) {
-    if (activePlayerFrame !== frame) { window.removeEventListener("tc-player-unavailable", onBad); return; }
-    if (e.detail && e.detail !== frame.src) return;
+
+  window.addEventListener("tc-player-unavailable", function onBad(event) {
+    if (activePlayerFrame !== frame) {
+      window.removeEventListener("tc-player-unavailable", onBad);
+      return;
+    }
+    if (event.detail && event.detail !== frame.src) return;
+
     window.removeEventListener("tc-player-unavailable", onBad);
     if (!healthy) tcServerFailed(i, "missing");
   });
-}
-
-/** 16 dic 2026 · Selector «Audio» junto a temporada y episodio (series): Latino (OP1) u Original subtitulado (OP1S) de MovieMaster.
- *  Está en TODOS los episodios (el menú de idioma de dentro del reproductor depende del proveedor y no siempre aparece) y la elección vale
- *  para los siguientes y al volver a abrir la serie (memoria por título). Elegir aquí es una elección de la persona, nunca un cambio automático. */
-function tcAudioSelect() {
-  var sel = document.getElementById("tc-audio-select");
-  if (sel) return sel;
-  var ep = document.getElementById("episode-select");
-  if (!ep || !ep.parentNode) return null;
-  sel = document.createElement("select"); sel.id = "tc-audio-select"; sel.className = "tv-select";
-  ep.parentNode.insertBefore(sel, ep.nextSibling);
-  sel.addEventListener("change", function () {
-    var name = tcServerForAudio(sel.value), x = -1;
-    for (var k = 0; k < SERVERS.length; k++) if (SERVERS[k].name === name) x = k;
-    var btn = x >= 0 ? document.getElementById("server-btn-" + x) : null;
-    if (!btn) return;
-    fb.manual = true; playEmbed(x, btn);
-  });
-  return sel;
-}
-function tcSyncAudioSelect(i) {
-  var sel = tcAudioSelect();
-  if (!sel || !SERVERS[i]) return;
-  var a = tcAudioOf(SERVERS[i].name);
-  sel.setAttribute("aria-label", L("Idioma del audio", "Audio language"));
-  sel.innerHTML = (a ? "" : '<option value="" disabled>' + escapeHTML(L("Audio: el del servidor", "Audio: the server's")) + "</option>") +
-    '<option value="lat">' + escapeHTML(L("Audio: Latino", "Audio: Latin Spanish")) + '</option><option value="sub">' + escapeHTML(L("Audio: Original subtitulado", "Audio: Original with subtitles")) + "</option>";
-  sel.value = a;
 }
 
 decorate("setPreferredServer", function (original) {
@@ -190,18 +260,62 @@ decorate("setPreferredServer", function (original) {
   };
 });
 decorate("openPlayer", function (original) {
-  return function (i, t) {
-    clearTimeout(fb.timer); tcHideServerFailed();
-    fb.current = null; fb.manual = false; fb.keepGlobal = true;
-    // Siempre empieza con MovieMaster (OP1; Latino en español, subtitulado en los demás idiomas). Si falla, se avisa y la persona elige.
+  return function (i, type) {
+    clearTimeout(fb.timer);
+    tcHideServerFailed();
+
+    fb.current = null;
+    fb.manual = false;
+    fb.keepGlobal = true;
+
     FALLBACK_ORDER = tcFallbackOrder();
-    PLAYER_LOAD_TIMEOUT = tcIsTv() ? 15000 : 8000;            // TV con poca memoria: la página del reproductor tarda más en cargar
+    PLAYER_LOAD_TIMEOUT = tcIsTv() ? 15000 : 8000;
     PLAYER_SLOW_TIMEOUT = tcIsTv() ? 30000 : 20000;
-    preferredServer = FALLBACK_ORDER[0];
-    // 16 dic 2026 («en el capítulo dos no se podía escoger el audio»): el audio elegido a mano para ESTE título (Latino u Original de MovieMaster)
-    // se respeta al volver a abrirlo, en cualquier episodio. Sigue siendo MovieMaster: la regla «OP1 primero» no cambia.
-    preferredServer = tcStartServerFor(preferredServer, titleServers[t + ":" + i]);
-    if (fb.resumeSrv && SERVERS.some(function (s) { return s.name === fb.resumeSrv; })) { preferredServer = fb.resumeSrv; tcSrvLog("retomado tras caída en " + fb.resumeSrv); }
+
+    var mediaType = type || "movie";
+    var lang = typeof PLAYBACK_LANGUAGE !== "undefined" ? PLAYBACK_LANGUAGE : "es";
+    var isKid = typeof isKidProfile === "function" && isKidProfile();
+
+    function canStart(name) {
+      var server = SERVERS.find(function (item) { return item.name === name; });
+      return !!server &&
+        serverAvail(server, mediaType) &&
+        !(isKid && server.adultAds) &&
+        (!server.lang || server.lang === lang);
+    }
+
+    // Prioridad: servidor recordado para este título, preferencia del perfil,
+    // y finalmente la primera opción disponible del idioma elegido.
+    var remembered = titleServers[mediaType + ":" + i];
+    var rememberedName = remembered && remembered.s;
+    var savedName = persistedServerName();
+    var firstForLanguage = FALLBACK_ORDER.find(canStart);
+
+    if (canStart(rememberedName)) {
+      preferredServer = rememberedName;
+    } else if (canStart(savedName)) {
+      preferredServer = savedName;
+    } else if (firstForLanguage) {
+      preferredServer = firstForLanguage;
+    } else {
+      preferredServer = defaultServerFor();
+    }
+
+    // Si Android está retomando tras cerrar el WebView, conserva exactamente
+    // el último servidor de la sesión anterior, siempre que siga disponible.
+    if (fb.resumeSrv) {
+      var resumeName = fb.resumeSrv;
+      var resumeServer = SERVERS.find(function (item) { return item.name === resumeName; });
+      if (
+        resumeServer &&
+        serverAvail(resumeServer, mediaType) &&
+        !(isKid && resumeServer.adultAds)
+      ) {
+        preferredServer = resumeName;
+        tcSrvLog("retomado tras caída en " + resumeName);
+      }
+    }
+
     fb.resumeSrv = null;
     return original.apply(this, arguments);
   };
@@ -221,7 +335,6 @@ decorate("playEmbed", function (original) {
     if (manual) { rememberTitleServer(SERVERS[i].name); tcSrvLog("elegido a mano: " + SERVERS[i].name); }
     try { var rs = JSON.parse(localStorage.getItem(TC_RESUME_KEY) || "null"); if (rs) { rs.srv = SERVERS[i].name; localStorage.setItem(TC_RESUME_KEY, JSON.stringify(rs)); } } catch (eR) { }
     if (activePlayerFrame !== before) armPlayerWatchdog(i);                                    // sin cambio de iframe (aviso de anuncios abierto): no se vigila otro servidor
-    tcSyncAudioSelect(tcActiveServerIdx(i));
     return r;
   };
 });

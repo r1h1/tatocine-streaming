@@ -108,9 +108,11 @@ var BK_SANITIZERS = {
 var BK_REPLACE = {
   tatoServer: function (raw, ctx) {
     if (typeof raw === "string" && /^ESP[1-5]$/.test(raw)) raw = "OP" + raw.slice(3);           // copias anteriores a nov 2026 (ESP1–ESP5 → OP1–OP5)
+    if (raw === "OP2") raw = "OP3";                                                              // 17 dic 2026: VideoAPI se quitó → VideoApp (ESP1)
     return typeof raw === "string" && ctx.servers.includes(raw) ? raw : undefined;
   },
-  tatoAutoNextEpisode: function (raw) { return typeof raw === "boolean" ? raw : undefined; }
+  tatoAutoNextEpisode: function (raw) { return typeof raw === "boolean" ? raw : undefined; },
+  tatoPlaybackLang: function (raw) { return typeof raw === "string" && /^(es|en|pt|de|pl|tr|fr)$/.test(raw) ? raw : undefined; }
 };
 
 /** data: { clave: "texto JSON" }. Devuelve { clean: { clave: valor saneado }, dropped } (dropped = claves ignoradas). */

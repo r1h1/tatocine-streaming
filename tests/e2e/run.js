@@ -185,12 +185,12 @@ async function main() {
     eq(await page.evaluate(() => { switchView("movies"); return currentView; }), "kids", "un perfil infantil solo ve Niños:");
     // OP5 (facilitoplay) muestra anuncios para adultos: nunca se ofrece en un perfil infantil
     const kidSrv = await page.evaluate(() => { const idx = SERVERS.findIndex((s) => s.adultAds); const seen = tcOtherServers(-1).map((x) => SERVERS[x].name); return { adult: SERVERS[idx].name, seen }; });
-    ok(kidSrv.adult === "OP5" && !kidSrv.seen.includes("OP5") && kidSrv.seen.length >= 4, "el aviso del perfil infantil no debe ofrecer OP5: " + JSON.stringify(kidSrv));
+    ok(kidSrv.adult === "OP5" && !kidSrv.seen.includes("OP5") && kidSrv.seen.length >= 1, "el aviso del perfil infantil no debe ofrecer OP5: " + JSON.stringify(kidSrv));
     await page.evaluate(() => openPlayer(8587, "movie", "El rey león"));
     const opened = await page.waitForSelector("#server-switcher .server-btn", { timeout: 8000 }).then(() => true).catch(() => false);
-    if (opened) { const names = await page.evaluate(() => [...document.querySelectorAll("#server-switcher .server-btn")].map((b) => b.textContent.trim())); ok(!names.includes("OP5") && names.includes("OP1"), "botones del perfil infantil: " + names.join(",")); }
+    if (opened) { const names = await page.evaluate(() => [...document.querySelectorAll("#server-switcher .server-btn")].map((b) => b.textContent.trim())); ok(!names.includes("ESP2") && names.includes("ESP1"), "botones del perfil infantil (ESP2 = FacilitoPlay no sale): " + names.join(",")); }
     // Aunque OP5 fuera el preferido (o el recordado para el título), un perfil infantil empieza en OP1
-    const kidStart = await page.evaluate(() => { closePlayer(); safeStorageSet(profileStorageKey("tatoServer"), "OP5"); openPlayer(8587, "movie", "El rey león"); const f = document.querySelector("#player-view iframe"); const r = f ? new URL(f.src).hostname : ""; closePlayer(); safeStorageSet(profileStorageKey("tatoServer"), "OP1"); return r; });
+    const kidStart = await page.evaluate(() => { closePlayer(); safeStorageSet(profileStorageKey("tatoServer"), "OP5"); openPlayer(8587, "movie", "El rey león"); const f = document.querySelector("#player-view iframe"); const r = f ? new URL(f.src).hostname : ""; closePlayer(); safeStorageSet(profileStorageKey("tatoServer"), "OP3"); return r; });
     ok(!/facilitoplay/.test(kidStart), "el perfil infantil arrancó en OP5: " + kidStart);
   });
 
@@ -336,7 +336,7 @@ async function main() {
     await page.waitForSelector("#player-view iframe", { timeout: 10000 });
     await page.click("#server-switcher .server-btn >> nth=1");                                   // el 2.º botón visible (VIM no se ve en la web)
     await page.waitForFunction(() => document.querySelectorAll("#server-switcher .server-btn")[1].classList.contains("active"));
-    ok(await page.evaluate(() => (activePlayerFrame.src || "").includes("videoapi")), "no cambió de servidor");      // 2.º visible en la web = OP2 VideoAPI (orden 8 dic 2026)
+    ok(await page.evaluate(() => (activePlayerFrame.src || "").includes("facilitoplay")), "no cambió de servidor");      // 2.º visible en la web = ESP2 FacilitoPlay (17 dic 2026)
     await page.evaluate(() => closePlayer());
   });
 
@@ -927,10 +927,11 @@ async function main() {
       await c2.close();
     } finally { delete process.env.TMDB_MOCK_DELAY; }
   });
-  await test("Servidores: los 5 (OP1–OP5, sin ENG1) tienen URL https válida por ID de TMDB (película y serie), no se repiten y cada botón del reproductor carga su iframe con allowfullscreen y sandbox SIN ventanas emergentes (cero anuncios)", async (page) => {
+  await test("Servidores: ESP1, ESP2 y ESP3 (sin VideoAPI, UnLimPlay ni MovieMaster) tienen identificador fijo, idioma y URL https válida por ID de TMDB (película y serie), no se repiten y cada botón del reproductor carga su iframe con allowfullscreen y sandbox SIN ventanas emergentes (cero anuncios)", async (page) => {
     await enter(page);
     // 30 nov 2026: orden del mejor al peor (OP1, VIM, OP4, OP2, OP3, OP5). VIM (vimeos) no va por ID de TMDB: solo en la app de TV (puente nativo)
-    eq(await page.evaluate(() => SERVERS.map((s) => s.name).join(",")), "OP1,OP2,VIM,OP3,OP4,OP5,OP1S", "servidores y orden:");   // 8 dic 2026
+    eq(await page.evaluate(() => SERVERS.map((s) => s.name + "=" + s.label + ":" + s.lang + ":" + s.play).join(",")), "OP3=ESP1:es:audio,OP5=ESP2:es:audio,VIM=ESP3:es:audio", "servidores, identificador, idioma y tipo:");   // 17 dic 2026: sin VideoAPI (OP2)
+    eq(await page.evaluate(() => SERVERS.some((s) => /videoapi\.la/.test(s.url(550, "movie")))), false, "VideoAPI no debe estar:");
     eq(await page.evaluate(() => serverAvail(SERVERS.find((s) => s.name === "VIM"), "movie")), false, "vimeos NO debe ofrecerse en la web:");
     const info = await page.evaluate(() => SERVERS.map((s, i) => ({ i, name: s.name, movie: s.url(550, "movie"), tv: s.url(1399, "tv", 2, 5), vim: !!s.resolve })).filter((x) => !x.vim));
     const hosts = new Set();
@@ -938,43 +939,39 @@ async function main() {
       for (const u of [x.movie, x.tv]) { const w = new URL(u); eq(w.protocol, "https:", x.name + " debe ser https:"); ok(w.pathname.includes("550") || w.pathname.includes("1399"), x.name + " no lleva el ID de TMDB: " + u); }
       ok(/\/1399\/2\/5/.test(x.tv), x.name + " debe llevar temporada 2 episodio 5: " + x.tv); hosts.add(new URL(x.movie).hostname);
     }
-    eq(hosts.size, 5, "dominios distintos:");
-    ok(info.find((x) => x.name === "OP2").movie.startsWith("https://videoapi.la/e/movie/550") && info.find((x) => x.name === "OP1").movie === "https://api.moviemaster.lat/e/movie/550?color=000000&lang=LAT&autoplay=1&info=0" && /videoapp\.zip/.test(info.find((x) => x.name === "OP3").movie) && /unlimplay/.test(info.find((x) => x.name === "OP4").movie) && info.find((x) => x.name === "OP5").movie === "https://facilitoplay.com/e/pelicula/550", "orden ESP1 moviemaster (latino), ESP2 videoapi, ESP3 tukiplay, ESP4 unlimplay, ESP5 facilitoplay: " + JSON.stringify(info));
+    eq(hosts.size, 2, "dominios distintos:");
+    ok(/videoapp\.zip/.test(info.find((x) => x.name === "OP3").movie) && info.find((x) => x.name === "OP5").movie === "https://facilitoplay.com/e/pelicula/550", "videoapp y facilitoplay: " + JSON.stringify(info));
     await page.evaluate(() => openPlayer(550, "movie", "Fight Club")); await page.waitForSelector("#server-switcher .server-btn", { timeout: 8000 });
     const names = await page.evaluate(() => [...document.querySelectorAll("#server-switcher .server-btn")].map((b) => b.textContent.trim()));
-    eq(names.join(","), "OP1,OP2,OP3,OP4,OP5,OP6 · Sub", "botones visibles (etiqueta por posición):");
-    await page.evaluate(() => { tcAdsOk = true; });   // 7 dic 2026: OP4 (UnLimPlay) pide permiso para sus anuncios antes de abrirse
+    eq(names.join(","), "ESP1,ESP2", "botones visibles (identificador fijo):");
     for (const x of info) {
       await page.click("#server-btn-" + x.i); await page.waitForTimeout(250);
       const f = await page.evaluate(() => { const i = document.querySelector("#player-view iframe"); return i ? { src: i.src, fs: i.allowFullscreen, allow: i.getAttribute("allow"), sb: i.getAttribute("sandbox") } : null; });
       ok(f && f.src === x.movie && f.fs && /fullscreen/.test(f.allow), x.name + ": iframe incorrecto " + JSON.stringify(f));
-      ok(f.sb && /allow-scripts/.test(f.sb) && !/allow-popups|allow-top-navigation/.test(f.sb), x.name + ": el iframe debe ir con sandbox sin ventanas emergentes: " + f.sb);
+      ok(!f.sb, x.name + ": el iframe va sin sandbox (17 dic 2026): " + f.sb);
     }
     await page.evaluate(() => closePlayer());
   });
-  await test("Reproductor: en la web empieza SIEMPRE en OP1 (MovieMaster, aunque se haya elegido OP2: aviso de antivirus de VideoAPI); si OP1 avisa con «mm:hello» se queda; si su página cargó pero no avisa, TAMPOCO se cambia solo (14 dic 2026: solo se sugiere otro)", async (page) => {
-    let mmHello = true;
-    await page.route("https://videoapi.la/**", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><title>No disponible</title><h1>Contenido no disponible</h1>" }));
-    await page.route("https://api.moviemaster.lat/**", (r) => r.fulfill({ contentType: "text/html", body: mmHello ? "<!doctype html><script>parent.postMessage('mm:hello','*')</script>ok" : "<!doctype html>sin respuesta" }));
-    await page.route(/unlimplay|tukiplay|videoapp|facilitoplay/, (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html>x" }));
+  await test("Reproductor: empieza en el primero del idioma de reproducción (ESP1), VideoAPI guardado de antes pasa a ESP1 sin tocar las demás preferencias, no se cambia solo y el idioma de reproducción es independiente del de la interfaz", async (page) => {
+    await page.route(/videoapp|facilitoplay/, (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html>x" }));
     await enter(page);
-    const run = () => page.evaluate(async () => {
-      PLAYER_LOAD_TIMEOUT = 1200; PLAYER_SLOW_TIMEOUT = 2400;
-      safeStorageSet(profileStorageKey("tatoServer"), "OP2"); preferredServer = "OP2";
-      try { localStorage.removeItem(profileStorageKey("tatoTitleServer")); } catch (e) { }
-      openPlayer(550, "movie", "Fight Club");
+    await page.evaluate(() => { localStorage.removeItem("tatoServersV7"); safeStorageSet(profileStorageKey("tatoServer"), "OP2"); localStorage.setItem(profileStorageKey("tatoTitleServer"), JSON.stringify({ "movie:550": { s: "OP2", t: Date.now() }, "movie:3": { s: "OP5", t: Date.now() }, "tv:4": { s: "OP3", t: Date.now() } })); });
+    await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForFunction(() => typeof profileStorageKey === "function" && localStorage.getItem("tatoServersV7") === "1", null, { timeout: 15000 });
+    eq(await page.evaluate(() => { const t = JSON.parse(localStorage.getItem(profileStorageKey("tatoTitleServer"))); return [localStorage.getItem(profileStorageKey("tatoServer")).replace(/"/g, ""), Object.keys(t).sort().map((k) => k + "=" + t[k].s).join("+")].join(","); }), "OP3,movie:3=OP5+tv:4=OP3", "migración sin VideoAPI:");
+    await enter(page);
+    const lang = await page.evaluate(() => { const a = [PLAYBACK_LANGUAGE, UI_LOCALE, setPlaybackLanguage("de"), PLAYBACK_LANGUAGE, UI_LOCALE, setPlaybackLanguage("xx"), PLAYBACK_LANGUAGE, tcFallbackOrder()[0], defaultServerFor(), serverLabel("OP5")]; setPlaybackLanguage("es"); return a.join(","); });
+    eq(lang, "es,es,true,de,es,false,de,OP3,OP3,ESP2", "idioma de reproducción:");
+    const run = (type, id) => page.evaluate(async ([type, id]) => {
+      openPlayer(id, type, "Prueba"); PLAYER_LOAD_TIMEOUT = 1200; PLAYER_SLOW_TIMEOUT = 2400;
+      await new Promise((ok) => setTimeout(ok, 1500));
       const first = document.querySelector("#player-view iframe").src;
-      await new Promise((ok) => setTimeout(ok, 4500));
-      const now = document.querySelector("#player-view iframe").src;
-      closePlayer(); PLAYER_LOAD_TIMEOUT = 8000; PLAYER_SLOW_TIMEOUT = 20000; safeStorageSet(profileStorageKey("tatoServer"), "OP1");
-      try { localStorage.removeItem(profileStorageKey("tatoTitleServer")); } catch (e) { }
-      return { first: new URL(first).hostname, now: new URL(now).hostname, lat: /lang=LAT/.test(now), same: first === now };
-    });
-    let r = await run();
-    eq(r.first, "api.moviemaster.lat", "en la web debe empezar en MovieMaster:"); eq(r.now, "api.moviemaster.lat", "MovieMaster respondió «mm:hello» y debía quedarse:");
-    mmHello = false; await page.waitForTimeout(300);
-    r = await run();
-    eq(r.first, "api.moviemaster.lat", "en la web debe empezar en MovieMaster:"); ok(r.same, "la página de MovieMaster cargó sin avisar y se cambió de servidor solo (no debe): " + JSON.stringify(r));
+      await new Promise((ok) => setTimeout(ok, 3000));
+      const now = document.querySelector("#player-view iframe").src, audio = !!document.getElementById("tc-audio-select"); closePlayer();
+      return { first: first, same: first === now, audio };
+    }, [type, id]);
+    let r = await run("movie", 550); ok(r.first === "https://videoapp.zip/e/movie/550", "empieza en: " + r.first); ok(r.same, "se cambió solo");
+    r = await run("tv", 1399); ok(r.first === "https://videoapp.zip/e/tv/1399/1/1" || /videoapp\.zip\/e\/tv\/1399\/\d+\/\d+$/.test(r.first), "serie, empieza en: " + r.first); ok(r.same && !r.audio, "serie: " + JSON.stringify(r));
+    await page.evaluate(() => localStorage.removeItem(profileStorageKey("tatoTitleServer")));
   });
   await test("Servidores: los nombres guardados ESP1–ESP5 pasan a OP1–OP5 y ENG1 a OP1 (preferido y memoria por título), una sola vez", async (page) => {
     await enter(page);

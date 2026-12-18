@@ -10,13 +10,13 @@
 var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "En la TV, OK pausa la película y las flechas adelantan o regresan 10 segundos.",
-    "El control baja en orden: cada fila empieza por el primero.",
+    "Los servidores ahora se llaman por idioma: ESP1 y ESP2. Quitamos los que ya no funcionaban.",
+    "En la TV, OK pausa y las flechas adelantan o regresan 10 segundos.",
     "En el celular, la portada se ve completa detrás del buscador."
   ],
   en: [
-    "On TV, OK pauses the movie and the arrows skip 10 seconds back or forward.",
-    "The remote moves in order: every row starts at the first title.",
+    "Servers are now named by language: ESP1 and ESP2. We removed the ones that stopped working.",
+    "On TV, OK pauses and the arrows skip 10 seconds back or forward.",
     "On phones, the cover is fully visible behind the search bar."
   ]
 };

@@ -62,11 +62,31 @@
       if (!stored.some(function (p) { return p.id === active; })) active = stored[0].id;
       safeStorageSet(ACTIVE_PROFILE_STORAGE_KEY, active);
       var prefix = "tatoProfile_" + active + "_";
+      // El idioma de reproducción es independiente del idioma de la interfaz del perfil.
+      // Si ya existía una preferencia global antigua, se conserva para el perfil principal.
+      var initialPlaybackLang = "es";
+      try {
+        var savedPlaybackLang = localStorage.getItem(prefix + "tatoPlaybackLang");
+        if (savedPlaybackLang === null && active === "main") {
+          savedPlaybackLang = localStorage.getItem("tatoPlaybackLang");
+        }
+        savedPlaybackLang = String(savedPlaybackLang || "").replace(/^\"|\"$/g, "");
+        if (typeof tcPlaybackLangOk === "function" && tcPlaybackLangOk(savedPlaybackLang)) {
+          initialPlaybackLang = savedPlaybackLang;
+        }
+      } catch (e) { }
+      var initialPlaybackServer = "OP3";
+      try {
+        if (typeof tcDefaultServerForLang === "function") {
+          initialPlaybackServer = tcDefaultServerForLang(initialPlaybackLang) || "OP3";
+        }
+      } catch (e) { }
       var legacy = [
         ["tatoList", "[]"],
         ["tatoContinue", "[]"],
         ["tatoLocalAnalyticsV1", '{"items":[]}'],
-        ["tatoServer", '"OP1"'],
+        ["tatoPlaybackLang", JSON.stringify(initialPlaybackLang)],
+        ["tatoServer", JSON.stringify(initialPlaybackServer)],
         ["tatoAutoNextEpisode", "true"]
       ];
       legacy.forEach(function (pair) {
@@ -103,7 +123,7 @@
     function profileStorageKey(key) { return "tatoProfile_" + activeProfileId + "_" + key; }
     function saveLocalProfiles() { return safeStorageSet(PROFILE_STORAGE_KEY, JSON.stringify(localProfiles)); }
     function getActiveProfile() { return localProfiles.find(function (p) { return p.id === activeProfileId; }) || localProfiles[0]; }
-    // ---- Idioma del perfil activo (ESP / ENG) ----
+    // ---- Idioma de la interfaz del perfil (independiente del idioma de reproducción) ----
     // UI_LOCALE = idioma real del perfil (es, en, de, pt, da, tr, ro, pl, zh). UI_LANG/UI_EN siguen siendo «es» o «en»: todo lo que no es español
     // usa el camino del inglés y js/i18n/i18n.js traduce ese inglés al idioma del perfil (diccionarios js/i18n/lang/<código>.json).
     var UI_LOCALE = (function () { var p = getActiveProfile(); return p && tcLangOk(p.lang) ? p.lang : "es"; })();
@@ -113,7 +133,73 @@
     var TMDB_LANG = TC_BCP47[UI_LOCALE] || "en-US";
     /** Etiqueta para fechas y números (Intl / toLocale…). */
     function tcLocaleTag() { return TC_BCP47[UI_LOCALE] || "es-MX"; }
-    function defaultServerFor(lang) { return /^es/i.test(String(lang || "es")) ? "OP1" : "OP1S"; }   // 12 dic 2026: español → Latino; otros idiomas → subtitulado (audio original)   // web: MovieMaster primero (ver TC_WEB_SAFE_FIRST en player-robust.js)      // sin ENG1 (quitado por publicidad engañosa): OP1 también tiene la versión «Subtitulado» (audio original)
+    // ---- Idioma de REPRODUCCIÓN ----
+    // Es independiente de UI_LOCALE: la interfaz puede estar en español y los subtítulos en alemán, por ejemplo.
+    // Se guarda por perfil en tatoProfile_<id>_tatoPlaybackLang. Los códigos válidos vienen de config.js.
+    function tcPlaybackLanguage(profileId) {
+      var targetId = profileId || activeProfileId;
+      var value = "";
+      try {
+        value = String(
+          localStorage.getItem("tatoProfile_" + targetId + "_tatoPlaybackLang") || ""
+        ).replace(/^\"|\"$/g, "");
+      } catch (e) { }
+      return typeof tcPlaybackLangOk === "function" && tcPlaybackLangOk(value) ? value : "es";
+    }
+
+    /**
+     * Guarda la preferencia de reproducción de un perfil.
+     * Si el servidor seleccionado no corresponde al nuevo idioma, cambia al predeterminado de ese idioma.
+     * No modifica UI_LOCALE ni el idioma de los menús.
+     */
+    function tcSetPlaybackLanguage(lang, profileId) {
+      lang = String(lang || "").toLowerCase().split(/[-_]/)[0];
+      if (typeof tcPlaybackLangOk !== "function" || !tcPlaybackLangOk(lang)) return false;
+
+      var targetId = profileId || activeProfileId;
+      var profile = Array.isArray(localProfiles)
+        ? localProfiles.find(function (p) { return p.id === targetId; })
+        : null;
+      if (!targetId || (profile && profile.guest)) return false;
+
+      var languageKey = "tatoProfile_" + targetId + "_tatoPlaybackLang";
+      var serverKey = "tatoProfile_" + targetId + "_tatoServer";
+      var currentServerName = "";
+
+      try {
+        currentServerName = String(localStorage.getItem(serverKey) || "").replace(/^\"|\"$/g, "");
+        safeStorageSet(languageKey, JSON.stringify(lang));
+      } catch (e) {
+        return false;
+      }
+
+      var currentServer = Array.isArray(SERVERS)
+        ? SERVERS.find(function (server) { return server.name === currentServerName; })
+        : null;
+
+      // Respeta el servidor manual si ya pertenece al idioma elegido.
+      // Si pertenece a otro idioma (o ya no existe), selecciona el servidor predeterminado.
+      if (!currentServer || currentServer.lang !== lang) {
+        var nextServer = typeof tcDefaultServerForLang === "function"
+          ? tcDefaultServerForLang(lang)
+          : "OP3";
+        if (nextServer) safeStorageSet(serverKey, JSON.stringify(nextServer));
+      }
+
+      return true;
+    }
+
+    /** Servidor predeterminado del perfil (el activo o el indicado por profileId). */
+    function defaultServerFor(profileId) {
+      var targetId = profileId || activeProfileId;
+      if (Array.isArray(localProfiles) && !localProfiles.some(function (p) { return p.id === targetId; })) {
+        targetId = activeProfileId;
+      }
+      var lang = tcPlaybackLanguage(targetId);
+      return typeof tcDefaultServerForLang === "function"
+        ? tcDefaultServerForLang(lang)
+        : "OP3";
+    }
     // ---- Perfiles infantiles, PIN y seguridad local ----
     function isGuestProfile() { var p = getActiveProfile(); return !!p && !!p.guest; }
     /** Solo un perfil adulto (no Niño ni Invitado) administra perfiles. */

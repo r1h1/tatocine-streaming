@@ -1,21 +1,50 @@
 /**
  * TatoCine · js/player/servers.js
- * Servidor de reproducción preferido por perfil.
- * Script clásico (sin módulos): comparte el ámbito global con el resto de js/ para que los
- * manejadores inline y las funciones de otras capas sigan funcionando. Orden de carga: ver index.html.
+ * Preferencia de servidor de reproducción por perfil.
+ * El idioma de reproducción es independiente del idioma de la interfaz.
  */
-    function setPreferredServer(name) {
-      preferredServer = name;
-      safeStorageSet(profileStorageKey("tatoServer"), name);
-      updateSettingsUI();
-    }
-    function updateSettingsUI() {
-      var el = $("preferred-server-label");
-      if (el) el.textContent = preferredServer ? serverLabel(preferredServer, "movie") : "Ninguno";   // la etiqueta visible (OP1…), no el nombre interno
-    }
-    function resetPreferredServer() {
-      preferredServer = defaultServerFor(UI_LANG);
-      safeStorageSet(profileStorageKey("tatoServer"), preferredServer);
-      updateSettingsUI();
-      showToast("Servidor reseteado");
-    }
+function setPreferredServer(name) {
+  var server = Array.isArray(SERVERS)
+    ? SERVERS.find(function (item) { return item.name === name; })
+    : null;
+
+  if (!server) {
+    if (typeof showToast === "function") showToast("Servidor no disponible");
+    return false;
+  }
+
+  // Cuando la persona elige manualmente un servidor asociado a un idioma,
+  // sincroniza la preferencia de reproducción con ese idioma.
+  // Los proveedores genéricos (lang: null) no cambian PLAYBACK_LANGUAGE.
+  if (
+    server.lang &&
+    server.lang !== PLAYBACK_LANGUAGE &&
+    typeof setPlaybackLanguage === "function"
+  ) {
+    setPlaybackLanguage(server.lang);
+  }
+
+  preferredServer = name;
+  safeStorageSet(profileStorageKey("tatoServer"), JSON.stringify(name));
+  updateSettingsUI();
+  return true;
+}
+
+function updateSettingsUI() {
+  var el = $("preferred-server-label");
+  if (el) {
+    el.textContent = preferredServer
+      ? serverLabel(preferredServer, "movie")
+      : "Ninguno";
+  }
+}
+
+function resetPreferredServer() {
+  preferredServer = defaultServerFor();
+  safeStorageSet(
+    profileStorageKey("tatoServer"),
+    JSON.stringify(preferredServer)
+  );
+  updateSettingsUI();
+  showToast("Servidor predeterminado restaurado");
+}

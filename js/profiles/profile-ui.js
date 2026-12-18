@@ -171,7 +171,7 @@
       try {
         var prefix = "tatoProfile_" + id + "_";
         Object.keys(localStorage).forEach(function (k) { if (k.indexOf(prefix) === 0) localStorage.removeItem(k); });
-        if (id === "main") ["tatoList", "tatoContinue", "tatoLocalAnalyticsV1", "tatoServer", "tatoAutoNextEpisode"].forEach(function (k) { localStorage.removeItem(k); });
+        if (id === "main") ["tatoList", "tatoContinue", "tatoLocalAnalyticsV1", "tatoServer", "tatoPlaybackLang", "tatoAutoNextEpisode"].forEach(function (k) { localStorage.removeItem(k); });
       } catch (e) { }
       closeProfileCreateModal();
       if (wasActive) {
@@ -241,8 +241,8 @@
         return;
       }
       var kindChanged = previous.kind !== profile.kind || previous.lang !== profile.lang;
-      // Al cambiar de idioma se reinicia el servidor por defecto (hoy OP1 para todos; ENG1 se quitó).
-      if (previous.lang !== profile.lang) safeStorageSet("tatoProfile_" + profile.id + "_tatoServer", defaultServerFor(profile.lang));
+      // El idioma del perfil controla la interfaz; no modifica PLAYBACK_LANGUAGE
+      // ni el servidor de reproducción preferido.
       var editedId = profile.id;
       closeProfileCreateModal();
       if (kindChanged && editedId === activeProfileId) { reloadApp(); return; }
@@ -410,12 +410,19 @@
       var gi = localProfiles.findIndex(function (p) { return p.guest || p.id === "guest"; });       // el nuevo va antes del Invitado (que siempre queda el último)
       if (gi < 0) localProfiles.push(newProfile); else localProfiles.splice(gi, 0, newProfile);
       saveLocalProfiles();
+      // Cada perfil nuevo empieza con idioma de reproducción español, independiente
+      // del idioma de interfaz que se haya elegido en profileFormLang.
+      var initialPlaybackServer = defaultServerFor(id);
       [
-        ["tatoList", "[]"], ["tatoContinue", "[]"],
-        ["tatoLocalAnalyticsV1", '{"items":[]}'], ["tatoServer", '"OP1"'],
+        ["tatoList", "[]"],
+        ["tatoContinue", "[]"],
+        ["tatoLocalAnalyticsV1", '{"items":[]}'],
+        ["tatoPlaybackLang", JSON.stringify("es")],
+        ["tatoServer", JSON.stringify(initialPlaybackServer)],
         ["tatoAutoNextEpisode", "true"]
-      ].forEach(function (pair) { safeStorageSet("tatoProfile_" + id + "_" + pair[0], pair[1]); });
-      safeStorageSet("tatoProfile_" + id + "_tatoServer", defaultServerFor(profileFormLang));
+      ].forEach(function (pair) {
+        safeStorageSet("tatoProfile_" + id + "_" + pair[0], pair[1]);
+      });
       if (profileFormKind !== "kid") safeStorageSet("tatoProfile_" + id + "_tatoOnboard", "1");   // 9 dic 2026: «Elija 3 que le gustaron» al abrirlo (features/onboarding.js)
       safeStorageSet(ACTIVE_PROFILE_STORAGE_KEY, id);
       confirmProfileForSession(id);

@@ -399,12 +399,8 @@
         "autoplay; fullscreen; picture-in-picture; encrypted-media",
       );
       f.setAttribute("referrerpolicy", "origin");
-      // Política de TatoCine: cero anuncios. Todos los reproductores van con sandbox SIN allow-popups ni allow-top-navigation: no pueden abrir
-      // ventanas (OP5 abría anuncios para adultos y de apuestas) ni sacar al usuario de TatoCine. Medido en nov 2026: OP1–OP5 reproducen igual.
-      // Un servidor que no lo acepte se marca con noSandbox en SERVERS (hoy ninguno). Para TODOS los perfiles.
-      // En la app de TV NO hace falta (y algunos reproductores internos de OP5 lo rechazan: «sandboxed embed is not allowed»): la APK ya bloquea
-      // ventanas emergentes (setSupportMultipleWindows false) y cualquier salida de TatoCine (shouldOverrideUrlLoading), más su lista BLOCK.
-      if (!s.noSandbox && !window.TatoNative) f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-presentation");
+      // 17 dic 2026 (pedido del dueño): los reproductores van SIN sandbox. Antes llevaban sandbox sin allow-popups ni allow-top-navigation para que no
+      // abrieran ventanas de anuncios ni sacaran a la persona de TatoCine; ahora sí pueden hacerlo. La app de TV sigue bloqueándolo por su cuenta.
       f.setAttribute("allowfullscreen", ""); f.allowFullscreen = true; f.setAttribute("webkitallowfullscreen", ""); f.style.border = "0";
       f.onload = function () {
         l.style.display = "none";

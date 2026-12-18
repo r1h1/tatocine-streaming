@@ -22,104 +22,173 @@
       globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>',
       star: '<svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
     };
-    // Nombres internos OP1–OP5 + VIM (antes ESP1–ESP5; ver migrateServerNamesV3). Lo que ve la gente: serverLabel() (OP1…OP6 según el orden).
-    // Servidores, de los que funcionan mejor a los que menos (revisados en una Google TV con El rey león 2019, TMDB 420818): videoapi traía la versión correcta;
-    // unlimplay a veces no carga o trae otra película y facilitoplay dio 404 con anuncios para adultos (por eso NO se ofrece en perfiles infantiles: adultAds).
-    // El cambio automático de servidor sigue este mismo orden.
-    // 8 dic 2026 (pedido del dueño): MovieMaster es OP1 en TODOS los dispositivos y siempre el primero (VideoAPI/VideoApp traen un script de anuncios que
-    // los antivirus marcan como virus) → OP1 MovieMaster · (VIM solo TV) · OP2 VideoAPI · OP3 VideoApp · OP4 UnLimPlay · OP5 FacilitoPlay.
-    // (antes, 7 dic 2026: NUEVO ORDEN visible → OP1 VideoAPI · OP2 MovieMaster · (VIM solo TV) · OP3 VideoApp · OP4 UnLimPlay · OP5 FacilitoPlay.
-    // Los NOMBRES internos no cambian (se conservan el servidor preferido y el recordado por título).
-    // ORDEN anterior (30 nov 2026; el botón muestra «OP» + su posición: serverLabel(); el nombre interno no cambia para no perder
-    // el servidor preferido ni el recordado por título): OP1 moviemaster (720p estable, latino) · VIM vimeos (1080p dual, solo app de TV) ·
-    // OP4 unlimplay (1080p; a veces otra película) · OP2 videoapi (avisa si no tiene el título) · OP3 videoapp (respaldo de OP2) · OP5 (anuncios adultos).
-    // 1 dic 2026 (pedido del dueño): SIN tráileres (portada y fichas) para bajar la carga de la TV y de Vercel; lo importante es el reproductor.
-    // El código sigue en hero-trailer.js / details.js: poner true para volver a activarlos.
+
+    // Preferencias de reproducción. Son independientes del idioma de interfaz.
     var TC_TRAILERS = false;
-    // 8 dic 2026 (pedido del dueño): tráiler SOLO dentro de «Info» (ficha). Se carga de YouTube únicamente al tocar el botón: no suma carga a la portada.
     var TC_TRAILERS_INFO = true;
+
+    var PLAYBACK_LANGUAGES = ["es", "en", "pt", "de", "pl", "tr", "fr"];
+
+    // Constructores comunes. Cada proveedor conserva su propia ruta y sus propios parámetros.
+    function tcEmbedUrl(origin, path, params) {
+      var url = new URL(path, origin);
+      Object.keys(params || {}).forEach(function (key) {
+        var value = params[key];
+        if (value !== undefined && value !== null && value !== "") {
+          url.searchParams.set(key, String(value));
+        }
+      });
+      return url.toString();
+    }
+
+    function tcAddLanguageServer(name, provider, lang, play, url, extra) {
+      SERVERS.push(Object.assign({
+        name: name,
+        label: name,
+        provider: provider,
+        lang: lang,
+        play: play,
+        icon: icons.globe,
+        url: url
+      }, extra || {}));
+    }
+
+    function tcAddSourceServer(name, provider, url, extra) {
+      SERVERS.push(Object.assign({
+        name: name,
+        label: name,
+        provider: provider,
+        lang: null,
+        play: "native",
+        icon: icons.server,
+        url: url
+      }, extra || {}));
+    }
+
+    // IDs internos OP3, OP5 y VIM se conservan para no romper preferencias ya guardadas.
+    // OP3 se muestra como ESP1; OP5 como ESP2; VIM como ESP3.
+    // VideoAPI (videoapi.la) se elimina: ya no existe en SERVERS.
     const SERVERS = [
       {
-        name: "OP1",                                  // MovieMaster (moviemaster.lat): latino obligatorio
+        // MovieMaster (moviemaster.lat): opción 1 de nuevo (17 dic 2026, pedido del dueño). Nombre interno MM1 (no OP1: las migraciones
+        // viejas borran OP1). Las demás opciones en español corren un número.
+        name: "MM1",
+        label: "ESP1",
+        provider: "MovieMaster",
+        lang: "es",
+        play: "audio",
         icon: icons.lightning,
-        url: (i, t, s, e) =>
-          t === "tv"
-            ? `https://api.moviemaster.lat/e/tv/${i}/${s}/${e}?color=000000&lang=LAT&autoplay=1&info=0`
-            : `https://api.moviemaster.lat/e/movie/${i}?color=000000&lang=LAT&autoplay=1&info=0`,   // info=0: sin la ficha previa que con el control de la TV no se podía pulsar (7 dic 2026)
+        url: function (id, type, season, episode) {
+          return type === "tv"
+            ? "https://api.moviemaster.lat/e/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode) + "?color=000000&autoplay=1"
+            : "https://api.moviemaster.lat/e/movie/" + encodeURIComponent(id) + "?color=000000&autoplay=1";
+        }
       },
       {
-        name: "OP2",                                  // VideoAPI (videoapi.la): embed público por ID de TMDB, películas y series (antes ESP4)
-        icon: icons.film,
-        url: (i, t, s, e) =>
-          t === "tv"
-            ? `https://videoapi.la/e/tv/${i}/${s}/${e}?autoplay=1`
-            : `https://videoapi.la/e/movie/${i}?autoplay=1`,
+        // VideoApp: reproductor externo por ID TMDB.
+        name: "OP3",
+        label: "ESP2",
+        provider: "VideoApp",
+        lang: "es",
+        play: "audio",
+        icon: icons.disc,
+        url: function (id, type, season, episode) {
+          return type === "tv"
+            ? "https://videoapp.zip/e/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+            : "https://videoapp.zip/e/movie/" + encodeURIComponent(id);
+        }
       },
       {
-        // VIMEOS (30 nov 2026, pedido del dueño: «vimeos dual 1080p» de hackstore.is). vimeos NO usa el ID de TMDB sino un código por archivo que
-        // solo está en la página de hackstore → SOLO en la app de TV (APK): el puente nativo TatoNative.hsVimeos busca la película en hackstore,
-        // lee el botón «vimeos» (/play.php?u=… = base64 + rot13 en capas) y devuelve https://vimeos.net/embed-<código>.html. La web no puede leer
-        // hackstore (sin permiso CORS y TatoCine no tiene servidor propio). Solo películas. Trae anuncio previo (Google IMA) como OP2/OP3.
+        // FacilitoPlay. Mantiene la advertencia de anuncios para adultos.
+        name: "OP5",
+        label: "ESP3",
+        provider: "FacilitoPlay",
+        lang: "es",
+        play: "audio",
+        icon: icons.globe,
+        adultAds: true,
+        url: function (id, type, season, episode) {
+          return type === "tv"
+            ? "https://facilitoplay.com/e/serie/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+            : "https://facilitoplay.com/e/pelicula/" + encodeURIComponent(id);
+        }
+      },
+      {
+        // Vimeos: solamente la aplicación de TV, películas, resuelto por el puente nativo.
         name: "VIM",
+        label: "ESP4",
+        provider: "Vimeos",
+        lang: "es",
+        play: "audio",
         icon: icons.star,
         host: "vimeos.net",
         movieOnly: true,
-        avail: function (type) { return type !== "tv" && !!(window.TatoNative && window.TatoNative.hsVimeos); },
-        resolve: function (m) { return tcResolveVimeos(m); },
-        url: () => "https://vimeos.net/",
-      },
-      {
-        // VideoApp (videoapp.zip): reproductor externo de la misma empresa que OP2 (videoapi), por ID de TMDB, películas y series; abre el video de
-        // vimeos.net (el «vimeos dual 1080p» de hackstore). 30 nov 2026: reemplaza a TukiPlay (tukiplay.com), que daba error 525 de Cloudflare
-        // («se rechazó la conexión») con TODAS las películas. Queda como respaldo de OP2 en otro dominio.
-        name: "OP3",
-        icon: icons.disc,
-        url: (i, t, s, e) =>
-          t === "tv"
-            ? `https://videoapp.zip/e/tv/${i}/${s}/${e}`
-            : `https://videoapp.zip/e/movie/${i}`,
-      },
-      {
-        name: "OP4",                                  // UnLimPlay (unlimplay.com) (antes ESP3): a veces no carga o trae otra película
-        needsAds: true,                               // 7 dic 2026: exige sus anuncios previos (con bloqueador no reproduce); TatoCine no los muestra ni burla esa comprobación
-        icon: icons.play,
-        url: (i, t, s, e) =>
-          t === "tv"
-            ? `https://unlimplay.com/f/embed/tv/${i}/${s}/${e}`
-            : `https://unlimplay.com/f/embed/movie/${i}`,
-      },
-      {
-        name: "OP5",                                  // FacilitoPlay (facilitoplay.com): /e/pelicula y /e/serie por ID de TMDB; anuncios para adultos
-        icon: icons.globe,
-        adultAds: true,
-        url: (i, t, s, e) =>
-          t === "tv"
-            ? `https://facilitoplay.com/e/serie/${i}/${s}/${e}`
-            : `https://facilitoplay.com/e/pelicula/${i}`,
-      },
-      {
-        name: "OP1S",                                 // MovieMaster en SUBTITULADO (7 dic 2026): si el título no está en latino, el cambio automático pasa aquí
-        icon: icons.lightning,
-        sub: true,
-        url: (i, t, s, e) =>
-          t === "tv"
-            ? `https://api.moviemaster.lat/e/tv/${i}/${s}/${e}?color=000000&lang=SUB&autoplay=1&info=0`
-            : `https://api.moviemaster.lat/e/movie/${i}?color=000000&lang=SUB&autoplay=1&info=0`,
-      },
-    ];
-    /** ¿Se puede usar este servidor aquí? (VIM: solo app de TV y solo películas) */
-    function serverAvail(sv, type) { return !!sv && (!sv.avail || sv.avail(type || (typeof currentMedia !== "undefined" && currentMedia ? currentMedia.type : "movie"))); }
-    /** Nombre que ve la gente: «OP» + su posición entre los servidores disponibles (sin los que no aplican aquí ni el de anuncios en perfiles infantiles). */
-    function serverLabel(name, type) {
-      var kid = typeof isKidProfile === "function" && isKidProfile(), n = 0;
-      for (var x = 0; x < SERVERS.length; x++) {
-        var sv = SERVERS[x];
-        if (!serverAvail(sv, type) || (kid && sv.adultAds)) continue;
-        n++;
-        if (sv.name === name) return "OP" + n + (sv.sub ? " · Sub" : "");
+        avail: function (type) {
+          return type !== "tv" && !!(window.TatoNative && window.TatoNative.hsVimeos);
+        },
+        resolve: function (media) { return tcResolveVimeos(media); },
+        url: function () { return "https://vimeos.net/"; }
       }
-      return name === "VIM" ? "vimeos" : name;
+    ];
+
+    // Paquete de producción del 17 dic 2026: solo MovieMaster, VideoApp, FacilitoPlay y vimeos (TV).
+
+    /** Servidor inicial por idioma (name interno, permanente). */
+    var TC_PLAYBACK_DEFAULT = {
+      es: "MM1",
+      en: "ENG1",
+      pt: "POR1",
+      de: "DEU1",
+      pl: "POL1",
+      tr: "TUR1",
+      fr: "FRA1"
+    };
+
+    /** ¿Se puede usar este servidor aquí? */
+    function serverAvail(sv, type) {
+      return !!sv && (!sv.avail || sv.avail(type || (typeof currentMedia !== "undefined" && currentMedia ? currentMedia.type : "movie")));
     }
+
+    /** Identificador visible, permanente; no depende de la posición en SERVERS. */
+    function serverLabel(name) {
+      for (var x = 0; x < SERVERS.length; x++) {
+        if (SERVERS[x].name === name) return SERVERS[x].label || name;
+      }
+      return name;
+    }
+
+    function tcPlaybackLangOk(value) {
+      return PLAYBACK_LANGUAGES.indexOf(value) >= 0;
+    }
+
+    /** Proveedores del idioma solicitado primero; después, fuentes generales y otros idiomas. */
+    function tcServersForLang(lang) {
+      var mine = [];
+      var general = [];
+      var rest = [];
+
+      SERVERS.forEach(function (sv) {
+        if (sv.lang === lang) mine.push(sv.name);
+        else if (!sv.lang) general.push(sv.name);
+        else rest.push(sv.name);
+      });
+
+      var preferred = TC_PLAYBACK_DEFAULT[lang];
+      var index = mine.indexOf(preferred);
+      if (index > 0) {
+        mine.splice(index, 1);
+        mine.unshift(preferred);
+      }
+
+      return mine.concat(general, rest);
+    }
+
+    function tcDefaultServerForLang(lang) {
+      var safeLang = tcPlaybackLangOk(lang) ? lang : "es";
+      var servers = tcServersForLang(safeLang);
+      return servers[0] || TC_PLAYBACK_DEFAULT.es;
+    }
+
     /** VIM: pide al puente nativo de la APK el reproductor de vimeos de esta película (hackstore). Recuerda el resultado por película
      *  (encontrado: 7 días; no está: 1 día) para no volver a buscar cada vez. */
     var TC_VIM_KEY = "tatoVimeos";
@@ -221,4 +290,79 @@
         }
         localStorage.setItem("tatoServersV5", "1");
       } catch (e) { }
+    })();
+    // 17 dic 2026: sin MovieMaster. Quien lo tenía de preferido o recordado en un título pasa UNA vez a VideoAPI (OP2).
+    (function migrateDefaultServerV6() {
+      try {
+        if (localStorage.getItem("tatoServersV6") === "1") return;
+        var gone = /^(OP1|OP1S|OP4)$/;
+        for (var n = localStorage.length - 1; n >= 0; n--) {
+          var k = localStorage.key(n);
+          if (!k) continue;
+          if (/(^|_)tatoServer$/.test(k)) {
+            if (gone.test(String(localStorage.getItem(k) || "").replace(/"/g, ""))) localStorage.setItem(k, k === "tatoServer" ? JSON.stringify("OP2") : "OP2");
+          } else if (/(^|_)tatoTitleServer$/.test(k)) {
+            var o = JSON.parse(localStorage.getItem(k) || "{}");
+            if (o && typeof o === "object") { Object.keys(o).forEach(function (t) { if (o[t] && gone.test(o[t].s)) delete o[t]; }); localStorage.setItem(k, JSON.stringify(o)); }
+          }
+        }
+        localStorage.setItem("tatoServersV6", "1");
+      } catch (e) { }
+    })();
+    // 17 dic 2026: servidores por idioma. Se quitó VideoAPI (OP2). Quien lo tenía de preferido pasa UNA vez a VideoApp (OP3 = ESP1, el mismo
+    // proveedor en otro dominio); lo recordado por título con VideoAPI se olvida. VideoApp (OP3), FacilitoPlay (OP5) y VIM conservan su nombre
+    // interno, así que esas preferencias (perfil, película, serie) siguen igual; solo cambia lo que se ve: ESP1, ESP2, ESP3.
+    (function migrateServersV7() {
+      try {
+        if (localStorage.getItem("tatoServersV7") === "1") return;
+        for (var n = localStorage.length - 1; n >= 0; n--) {
+          var k = localStorage.key(n);
+          if (!k) continue;
+          if (/(^|_)tatoServer$/.test(k)) {
+            if (String(localStorage.getItem(k) || "").replace(/"/g, "") === "OP2") localStorage.setItem(k, k === "tatoServer" ? JSON.stringify("OP3") : "OP3");
+          } else if (/(^|_)tatoTitleServer$/.test(k)) {
+            var o = JSON.parse(localStorage.getItem(k) || "{}");
+            if (o && typeof o === "object") { Object.keys(o).forEach(function (t) { if (o[t] && o[t].s === "OP2") delete o[t]; }); localStorage.setItem(k, JSON.stringify(o)); }
+          }
+        }
+        localStorage.setItem("tatoServersV7", "1");
+      } catch (e) { }
+    })();
+
+    // 17 dic 2026 · V8: VideoAPI quedó eliminado. Si aún existe una preferencia antigua OP2,
+    // pasa a VideoApp (OP3). La memoria por título de VideoAPI se borra porque no representa
+    // una reproducción comprobada en el proveedor nuevo.
+    (function migrateServersV8() {
+      try {
+        if (localStorage.getItem("tatoServersV8") === "1") return;
+
+        for (var n = localStorage.length - 1; n >= 0; n--) {
+          var key = localStorage.key(n);
+          if (!key) continue;
+
+          if (/(^|_)tatoServer$/.test(key)) {
+            var saved = String(localStorage.getItem(key) || "").replace(/^"|"$/g, "");
+            if (saved === "OP1" || saved === "OP2" || saved === "OP4") {
+              localStorage.setItem(
+                key,
+                key === "tatoServer" ? JSON.stringify("OP3") : "OP3"
+              );
+            }
+          } else if (/(^|_)tatoTitleServer$/.test(key)) {
+            var titles = JSON.parse(localStorage.getItem(key) || "{}");
+            if (titles && typeof titles === "object") {
+              Object.keys(titles).forEach(function (title) {
+                if (titles[title] && titles[title].s === "OP2") {
+                  delete titles[title];
+                }
+              });
+              localStorage.setItem(key, JSON.stringify(titles));
+            }
+          }
+        }
+
+        localStorage.setItem("tatoServersV8", "1");
+      } catch (error) {
+        if (window.console) console.warn("TatoCine: migración de servidores V8", error);
+      }
     })();

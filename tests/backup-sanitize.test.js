@@ -1,7 +1,7 @@
 /** Pruebas del saneado de copias de seguridad: `node tests/backup-sanitize.test.js` (sin dependencias). */
 const assert = require("node:assert");
 const B = require("../js/features/backup-sanitize.js");
-const SERVERS = ["OP1", "OP2", "OP3", "OP4", "OP5"];
+const SERVERS = ["OP3", "OP5", "VIM"];   // 17 dic 2026: ESP1 (OP3), ESP2 (OP5), ESP3 (VIM)
 const clean = (data) => B.sanitizeBackupData(data, SERVERS);
 const j = JSON.stringify;
 let n = 0;
@@ -12,12 +12,13 @@ ok("una copia normal se conserva", () => {
     tatoList: j([{ id: 603, type: "movie", title: "Matrix", bg: "/abc123.jpg", rating: 8.2, year: "1999", list: "lab12" }, { id: 1399, type: "tv", title: "Juego de Tronos", bg: "/xyz987.jpg" }]),
     tatoFavLists: j([{ id: "lab12", name: "Terror" }]),
     tatoContinue: j([{ id: 1399, type: "tv", title: "GoT", bg: "/xyz987.jpg", season: "2", episode: 5, timestamp: 1700000000000 }]),
-    tatoServer: j("OP2"), tatoAutoNextEpisode: "true",
+    tatoServer: j("OP5"), tatoAutoNextEpisode: "true", tatoPlaybackLang: j("pt"),
   });
   assert.strictEqual(r.clean.tatoList.length, 2);
   assert.strictEqual(r.clean.tatoList[0].list, "lab12");
   assert.strictEqual(r.clean.tatoContinue[0].season, "2");
-  assert.strictEqual(r.clean.tatoServer, "OP2");
+  assert.strictEqual(r.clean.tatoServer, "OP5");
+  assert.strictEqual(r.clean.tatoPlaybackLang, "pt");
   assert.strictEqual(r.clean.tatoAutoNextEpisode, true);
 });
 
@@ -100,6 +101,13 @@ ok("Ver más tarde se sanea y entra en el filtro infantil", () => {
   assert.deepStrictEqual(B.backupMediaKeys(r.clean), ["movie:9"]);
   B.backupDropKeys(r.clean, { "movie:9": 1 });
   assert.strictEqual(r.clean.tatoLater.length, 0);
+});
+
+
+ok("17 dic 2026: VideoAPI (OP2) de una copia vieja pasa a VideoApp (OP3); idioma de reproducción inválido se ignora", () => {
+  assert.strictEqual(clean({ tatoServer: j("OP2") }).clean.tatoServer, "OP3");
+  assert.strictEqual(clean({ tatoServer: j("OP4") }).clean.tatoServer, undefined);
+  assert.strictEqual(clean({ tatoPlaybackLang: j("xx") }).clean.tatoPlaybackLang, undefined);
 });
 
 console.log(`\n${n} grupos de pruebas correctos`);

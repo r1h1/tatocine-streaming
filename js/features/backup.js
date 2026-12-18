@@ -47,7 +47,7 @@ var PROFILE_MERGERS = {
     return out.slice(0, 8);
   }
 };
-var PROFILE_REPLACE_KEYS = ["tatoServer", "tatoAutoNextEpisode"];     // preferencias: gana lo importado
+var PROFILE_REPLACE_KEYS = ["tatoServer", "tatoAutoNextEpisode", "tatoPlaybackLang"];     // preferencias: gana lo importado
 
 function backupBuildPayload() {
   var prefix = "tatoProfile_" + activeProfileId + "_", data = {}, p = getActiveProfile();
