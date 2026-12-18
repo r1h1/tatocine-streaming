@@ -131,7 +131,232 @@
       }
     ];
 
-    // Paquete de producción del 17 dic 2026: solo MovieMaster, VideoApp, FacilitoPlay y vimeos (TV).
+    // Códigos específicos de BingeAPI (son códigos de idioma de tres letras).
+    var TC_BINGE_LANG = {
+      es: "spa",
+      en: "eng",
+      pt: "por",
+      de: "ger",
+      pl: "pol",
+      tr: "tur",
+      fr: "fre"
+    };
+
+    // 1) BINGEAPI: subtítulos integrados y fallback de OpenSubtitles.
+    // Rutas oficiales:
+    // /embed/movie/{tmdb_id}
+    // /embed/tv/{tmdb_id}/{season}/{episode}
+    Object.keys(TC_BINGE_LANG).forEach(function (lang) {
+      var label = {
+        es: "ESP5", en: "ENG3", pt: "POR1", de: "DEU1",
+        pl: "POL1", tr: "TUR1", fr: "FRA3"
+      }[lang];
+      tcAddLanguageServer(
+        label, "BingeAPI", lang, "sub",
+        function (id, type, season, episode) {
+          var path = type === "tv"
+            ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+            : "/embed/movie/" + encodeURIComponent(id);
+          return tcEmbedUrl("https://bingeapi.st", path, {
+            sub_lang: TC_BINGE_LANG[lang],
+            sub_os: "1"
+          });
+        }
+      );
+    });
+
+    // 2) VIDRIFT: subtítulos por sub=ISO-639-1. También tiene selector interno de audio.
+    // El audio se cambia dentro del reproductor; no se inventa un parámetro de audio en la URL.
+    PLAYBACK_LANGUAGES.forEach(function (lang) {
+      var labels = {
+        es: "ESP9", en: "ENG6", pt: "POR4", de: "DEU4",
+        pl: "POL3", tr: "TUR4", fr: "FRA6"
+      };
+      tcAddLanguageServer(
+        labels[lang], "VidRift", lang, "sub",
+        function (id, type, season, episode) {
+          var path = type === "tv"
+            ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+            : "/embed/movie/" + encodeURIComponent(id);
+          return tcEmbedUrl("https://embed.vidrift.net", path, { sub: lang });
+        }
+      );
+    });
+
+    // 3) AUTOEMBED: búsqueda automática de subtítulos con ds_lang.
+    PLAYBACK_LANGUAGES.forEach(function (lang) {
+      var labels = {
+        es: "ESP8", en: "ENG5", pt: "POR3", de: "DEU3",
+        pl: "POL2", tr: "TUR3", fr: "FRA5"
+      };
+      tcAddLanguageServer(
+        labels[lang], "AutoEmbed", lang, "sub",
+        function (id, type, season, episode) {
+          var path = type === "tv"
+            ? "/tv/tmdb/" + encodeURIComponent(id) + "-" + encodeURIComponent(season) + "-" + encodeURIComponent(episode)
+            : "/movie/tmdb/" + encodeURIComponent(id);
+          return tcEmbedUrl("https://autoembed.me", path, { ds_lang: lang });
+        }
+      );
+    });
+
+    // 4) VIDEASY: idioma predeterminado de subtítulos mediante ds_lang.
+    PLAYBACK_LANGUAGES.forEach(function (lang) {
+      var labels = {
+        es: "ESP11", en: "ENG8", pt: "POR6", de: "DEU6",
+        pl: "POL5", tr: "TUR6", fr: "FRA8"
+      };
+      tcAddLanguageServer(
+        labels[lang], "Videasy", lang, "sub",
+        function (id, type, season, episode) {
+          var path = type === "tv"
+            ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+            : "/embed/movie/" + encodeURIComponent(id);
+          return tcEmbedUrl("https://player.videasy.ws", path, { ds_lang: lang });
+        }
+      );
+    });
+
+    // 5) APIPLAYER: lang selecciona subtítulos y localiza la interfaz.
+    // Polaco no se agrega porque no figura en la lista documentada.
+    var TC_APIPLAYER_LANGS = ["es", "en", "pt", "de", "tr", "fr"];
+    TC_APIPLAYER_LANGS.forEach(function (lang) {
+      var labels = {
+        es: "ESP12", en: "ENG9", pt: "POR7",
+        de: "DEU7", tr: "TUR7", fr: "FRA9"
+      };
+      tcAddLanguageServer(
+        labels[lang], "APIPlayer", lang, "sub",
+        function (id, type, season, episode) {
+          var path = type === "tv"
+            ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+            : "/embed/movie/" + encodeURIComponent(id);
+          return tcEmbedUrl("https://apiplayer.ru", path, { lang: lang });
+        }
+      );
+    });
+
+    // 6) CINEFLIX: audio y subtítulos. lang es solo el idioma de los menús.
+    // Para alemán/polaco/turco, la petición de audio/subtítulos se envía, pero la pista real depende del título.
+    PLAYBACK_LANGUAGES.forEach(function (lang) {
+      var labels = {
+        es: "ESP7", en: "ENG4", pt: "POR2", de: "DEU2",
+        pl: "POL6", tr: "TUR2", fr: "FRA4"
+      };
+      tcAddLanguageServer(
+        labels[lang], "CineFlix", lang, "both",
+        function (id, type, season, episode) {
+          var path = type === "tv"
+            ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+            : "/embed/movie/" + encodeURIComponent(id);
+          return tcEmbedUrl("https://cineflix.click", path, {
+            audio: lang,
+            sub: lang,
+            lang: (typeof UI_LANG !== "undefined" && UI_LANG === "en") ? "en" : "es"
+          });
+        }
+      );
+    });
+
+    // 7) SCREENSCAPE: el parámetro lan controla la preferencia de audio.
+    // Solo se crean las variantes cuyos valores aparecen en la documentación oficial.
+    tcAddLanguageServer("ENG1", "ScreenScape", "en", "audio", function (id, type, season, episode) {
+      return tcEmbedUrl("https://flix.screenscape.me", "/embed", {
+        tmdb: id,
+        type: type === "tv" ? "tv" : "movie",
+        s: type === "tv" ? season : null,
+        e: type === "tv" ? episode : null,
+        lan: "eng"
+      });
+    });
+    tcAddLanguageServer("FRA1", "ScreenScape", "fr", "audio", function (id, type, season, episode) {
+      return tcEmbedUrl("https://flix.screenscape.me", "/embed", {
+        tmdb: id,
+        type: type === "tv" ? "tv" : "movie",
+        s: type === "tv" ? season : null,
+        e: type === "tv" ? episode : null,
+        lan: "french"
+      });
+    });
+
+    // 8) VIDCORE: lang es la pista de audio predeterminada.
+    // La API documenta en, fr y es como ejemplos.
+    ["es", "en", "fr"].forEach(function (lang) {
+      var labels = { es: "ESP6", en: "ENG2", fr: "FRA2" };
+      tcAddLanguageServer(
+        labels[lang], "VidCore", lang, "audio",
+        function (id, type, season, episode) {
+          var path = type === "tv"
+            ? "/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+            : "/embed/movie/" + encodeURIComponent(id);
+          return tcEmbedUrl("https://vidcore.org", path, { lang: lang });
+        }
+      );
+    });
+
+    // 9) VIDFAST: sub define los subtítulos predeterminados.
+    // La web oficial expone movie/{id}; la ruta tv/{id}/{season}/{episode} debe validarse en el player antes de publicar.
+    PLAYBACK_LANGUAGES.forEach(function (lang) {
+      var labels = {
+        es: "ESP10", en: "ENG7", pt: "POR5", de: "DEU5",
+        pl: "POL4", tr: "TUR5", fr: "FRA7"
+      };
+      tcAddLanguageServer(
+        labels[lang], "VidFast", lang, "sub",
+        function (id, type, season, episode) {
+          var path = type === "tv"
+            ? "/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+            : "/movie/" + encodeURIComponent(id);
+          return tcEmbedUrl("https://player.vidfast.vc", path, { sub: lang });
+        }
+      );
+    });
+
+    // 10) VIDSRC: embed de TMDB para películas/series.
+    // La documentación pública actual consultada describe las rutas, pero no documenta ds_lang; se integra como fuente general.
+    tcAddSourceServer("VIDSRC1", "VidSrc", function (id, type, season, episode) {
+      return type === "tv"
+        ? "https://vidsrc.sh/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+        : "https://vidsrc.sh/embed/movie/" + encodeURIComponent(id);
+    });
+
+    // 11) VIDSRC PK: los endpoints oficiales son /movies/{id} y /tv/{id}/{season}/{episode}.
+    tcAddSourceServer("VIDSRCPK1", "VidSrc PK", function (id, type, season, episode) {
+      return type === "tv"
+        ? "https://embed.vidsrc.pk/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+        : "https://embed.vidsrc.pk/movies/" + encodeURIComponent(id);
+    });
+
+    // 12) VIDLINK: acepta TMDB ID. Los subtítulos externos requieren una URL de archivo VTT propia.
+    tcAddSourceServer("VIDLINK1", "VidLink", function (id, type, season, episode) {
+      return type === "tv"
+        ? "https://vidlink.pro/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+        : "https://vidlink.pro/movie/" + encodeURIComponent(id);
+    });
+
+    // 13) EMBEDWAVE: no documenta selector de idioma; fuente general.
+    tcAddSourceServer("EMBEDWAVE1", "EmbedWave", function (id, type, season, episode) {
+      return type === "tv"
+        ? "https://embedwave.cc/embed/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+        : "https://embedwave.cc/embed/movie/" + encodeURIComponent(id);
+    });
+
+    // 14) EMBEDMASTER: subtítulos externos requieren sub_url[] y sub_label[] con archivos propios.
+    tcAddSourceServer("EMBEDMASTER1", "EmbedMaster", function (id, type, season, episode) {
+      return type === "tv"
+        ? "https://embedmaster.link/tv/" + encodeURIComponent(id) + "/" + encodeURIComponent(season) + "/" + encodeURIComponent(episode)
+        : "https://embedmaster.link/movie/" + encodeURIComponent(id);
+    });
+
+    // 15) SUPEREMBED: TMDB se indica con tmdb=1.
+    tcAddSourceServer("SUPEREMBED1", "SuperEmbed", function (id, type, season, episode) {
+      return tcEmbedUrl("https://multiembed.mov", "/", {
+        video_id: id,
+        tmdb: "1",
+        s: type === "tv" ? season : null,
+        e: type === "tv" ? episode : null
+      });
+    });
 
     /** Servidor inicial por idioma (name interno, permanente). */
     var TC_PLAYBACK_DEFAULT = {
