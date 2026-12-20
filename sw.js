@@ -58,7 +58,17 @@ async function precacheShell(indexRes) {
 
 self.addEventListener("install", (event) => {
   // La primera instalación se activa sola; una actualización espera el aviso «Actualizar» (mensaje SKIP_WAITING).
-  event.waitUntil(precacheShell());
+  // Excepción (20 dic 2026): si ninguna caché de la app tiene index.html, la versión anterior se quedó sin poder abrir la página
+  // («Sin conexión» en iPhone) y nunca mostraría el aviso: esta versión se activa sola para arreglarlo.
+  event.waitUntil((async () => {
+    await precacheShell();
+    try {
+      const keys = (await caches.keys()).filter((k) => k.startsWith("tatocine-shell-") && k !== SHELL_CACHE);
+      let ok = false;
+      for (const k of keys) { if (await (await caches.open(k)).match("index.html")) { ok = true; break; } }
+      if (!ok) await self.skipWaiting();
+    } catch (e) { }
+  })());
 });
 
 self.addEventListener("activate", (event) => {
@@ -101,7 +111,10 @@ async function trim(cacheName, max) {
 function timeoutFetch(request, ms, preload) {
   return new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error("timeout")), ms);
-    Promise.resolve(preload || fetch(request)).then((r) => { clearTimeout(t); r ? resolve(r) : reject(new Error("empty")); }, (e) => { clearTimeout(t); reject(e); });
+    // 20 dic 2026: la precarga de navegación está desactivada, así que event.preloadResponse es una promesa que da `undefined`.
+    // Antes eso contaba como «vacío» y NUNCA se pedía la página a la red: sin index.html en caché salía «Sin conexión» para siempre (iPhone).
+    Promise.resolve(preload).catch(() => null).then((p) => p || fetch(request))
+      .then((r) => { clearTimeout(t); r ? resolve(r) : reject(new Error("empty")); }, (e) => { clearTimeout(t); reject(e); });
   });
 }
 
