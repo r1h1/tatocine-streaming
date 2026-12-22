@@ -60,7 +60,7 @@ function onbRender(list) {
   g.innerHTML = list.map(function (m) {
     var k = m.media_type + ":" + m.id, name = m.title || m.name || "";
     return '<button type="button" class="tc-onb-tile" data-onb="pick" data-k="' + escapeHTML(k) + '" aria-pressed="false" aria-label="' + escapeHTML(name) + '">' +
-      '<img alt="" loading="lazy" decoding="async" src="' + IMG_CARD + m.poster_path + '" data-fb="poster"/>' +
+      '<img alt="" loading="lazy" decoding="async" src="' + escapeHTML(IMG_CARD + m.poster_path) + '" data-fb="poster"/>' +
       '<span class="tc-onb-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
       '<span class="tc-onb-name">' + escapeHTML(name) + "</span></button>";
   }).join("");

@@ -136,7 +136,7 @@ function openDetails(id, type) {
                 (Number(c.id) || 0) +
                 '"><img class="cast-photo" alt="" loading="lazy" decoding="async" src="' +
                 (c.profile_path
-                  ? IMG_W185 + c.profile_path
+                  ? escapeHTML(IMG_W185 + c.profile_path)
                   : "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 80%22%3E%3Ccircle cx=%2240%22 cy=%2240%22 r=%2240%22 fill=%22%23333%22/%3E%3C/svg%3E") +
                 '" data-fb="cast"/><div class="cast-name">' +
                 escapeHTML(c.name) +
@@ -154,7 +154,7 @@ function openDetails(id, type) {
             .map(function (s) {
               var sTitle = escapeHTML(s.title || s.name || "");
               var sBg = s.poster_path
-                ? IMG_CARD + s.poster_path
+                ? escapeHTML(IMG_CARD + s.poster_path)
                 : "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 300%22%3E%3Crect fill=%22%23222%22 width=%22200%22 height=%22300%22/%3E%3C/svg%3E";
               return (
                 '<div class="similar-card" tabindex="0" role="button" data-act="open-details" data-id="' +

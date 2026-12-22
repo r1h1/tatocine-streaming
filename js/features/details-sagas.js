@@ -7,7 +7,7 @@
 function extrasCards(items, type) {
   return items.map(function (s) {
     var t = type || s.media_type || (s.first_air_date ? "tv" : "movie"), title = escapeHTML(s.title || s.name || "");
-    return '<div class="similar-card" tabindex="0" role="button" data-act="open-details" data-id="' + (Number(s.id) || 0) + '" data-type="' + (t === "tv" ? "tv" : "movie") + '"><img class="similar-poster" alt="" src="' + IMG_CARD + s.poster_path + '" loading="lazy" decoding="async" data-fb="poster"/><div class="similar-title">' + title + "</div></div>";
+    return '<div class="similar-card" tabindex="0" role="button" data-act="open-details" data-id="' + (Number(s.id) || 0) + '" data-type="' + (t === "tv" ? "tv" : "movie") + '"><img class="similar-poster" alt="" src="' + escapeHTML(IMG_CARD + s.poster_path) + '" loading="lazy" decoding="async" data-fb="poster"/><div class="similar-title">' + title + "</div></div>";
   }).join("");
 }
 decorate("openDetails", function (original) {
