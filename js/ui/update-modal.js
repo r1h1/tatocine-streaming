@@ -10,14 +10,14 @@
 var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "Ahora también en francés, italiano e hindi: elígelo en tu perfil.",
-    "En el celular, el video queda arriba mientras eliges servidor.",
-    "Servidores con nombre por idioma; quitamos los que fallaban."
+    "TatoCine IA entiende mejor: «una de robos», «basada en hechos reales», «viajes en el tiempo».",
+    "Pregunte «¿qué estrenos hay?» o «las mejores de 2024».",
+    "Diga «la del barco que se hunde» y la abre."
   ],
   en: [
-    "Now also in French, Italian and Hindi: pick it in your profile.",
-    "On phones, the video stays on top while you pick a server.",
-    "Servers named by language; we removed the ones that failed."
+    "TatoCine AI understands more: “a heist movie”, “based on a true story”, “time travel”.",
+    "Ask “what's new?” or “movies like Inception”.",
+    "Say “the one with the talking raccoon” and it opens."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

@@ -30,7 +30,7 @@ add(["no sirves para nada", "eres inutil", "que tonta", "no funcionas", "basura"
 const KINDS = { movie: ["una pelicula", "peli", "pelis", "un film", "movie"], tv: ["una serie", "series", "algo de temporadas", "un dorama", "a tv show"], doc: ["un documental", "docu", "documentary", "algo de hechos reales"], anime: ["anime", "un anime", "algo de anime japones"], animation: ["algo animado", "caricaturas", "dibujos animados", "algo de pixar"] };
 Object.keys(KINDS).forEach(k => add(KINDS[k].map(x => "quiero " + x), "kind", r => r.kind === k, "formato " + k));
 // géneros
-const MOODS = { fun: ["comedia", "algo para reir", "algo divertido", "funny"], suspense: ["suspenso", "misterio", "un thriller", "de detectives"], adrenaline: ["accion", "aventura", "superheroes", "action"], romance: ["romance", "algo romantico", "de amor"], fantasy: ["fantasia", "ciencia ficcion", "magia", "sci fi"], drama: ["drama", "algo triste", "para llorar"], horror: ["terror", "algo de miedo", "horror", "de zombis"] };
+const MOODS = { fun: ["comedia", "algo para reir", "algo divertido", "funny"], suspense: ["suspenso", "misterio", "un thriller", "de detectives"], adrenaline: ["accion", "aventura", "superheroes", "action"], romance: ["romance", "algo romantico", "de amor"], fantasy: ["fantasia", "ciencia ficcion", "magia", "sci fi"], drama: ["drama", "algo triste", "para llorar"], horror: ["terror", "algo de miedo", "horror"] };
 Object.keys(MOODS).forEach(k => add(MOODS[k].map(x => "tengo ganas de " + x), "mood", r => r.mood === k, "género " + k));
 // tiempos
 const TIMES = [["una hora", 60], ["hora y media", 90], ["media hora", 30], ["dos horas", 120], ["nueve minutos", 30], ["45 min", 30], ["toda la noche", "120+"], ["90 minutes", 90], ["three hours", "120+"]];
@@ -278,3 +278,20 @@ console.log("Listas IA: 13 casos · ok");
 ].forEach(([t, want]) => { const r = IA.analyzeIntent(t); assert.strictEqual(r, want, t + " → " + JSON.stringify(r)); });
 ["quiero ver interstellar", "recomiendame una comedia", "pon shrek", "una pelicula de analistas", "haz una lista de terror"].forEach(t => assert.strictEqual(IA.analyzeIntent(t), null, t));
 console.log("Analizar con IA: 16 casos · ok");
+
+// 23 dic 2026 · Banco nuevo de frases reales que se entendían mal (medido antes: 19 de 60 mal; ahora todas estas bien)
+const nuevas = [
+  ["anime que no sea para niños", { kind: "anime", kids: undefined }], ["algo de navidad para toda la familia", { topic: "christmas", who: "family", saga: undefined }],
+  ["algo de ciencia ficcion con viajes en el tiempo", { topic: "timetravel" }], ["un documental de viajes", { kind: "doc", topic: "travel" }], ["una comedia romantica que no sea cursi", { mood: "fun", mood2: "romance", avoid: undefined }],
+  ["peliculas de zombies que no sean de terror", { topic: "zombies", kind: "movie" }], ["una de zombis", { topic: "zombies" }], ["una de robos a bancos", { topic: "heist" }], ["peliculas basadas en hechos reales", { topic: "truestory" }],
+  ["series de medicos", { kind: "tv", topic: "doctors" }], ["peliculas de abogados", { topic: "lawyers" }], ["peliculas coreanas de venganza", { lang: "ko", topic: "revenge" }], ["una serie corta que se termine en un fin de semana", { kind: "tv", q: undefined }],
+  ["que estrenos hay esta semana", { year: new Date().getFullYear(), q: undefined }], ["que hay de nuevo", { year: new Date().getFullYear(), cmd: undefined }], ["las mejores de 2024", { disc: "top", year: 2024, q: undefined }],
+  ["la mejor pelicula de la historia", { disc: "top", q: undefined }], ["peliculas ganadoras del oscar", { disc: "top", q: undefined }], ["similar a stranger things pero mas viejo", { similar: "stranger things" }], ["movies like inception", { similar: "inception" }],
+  ["la del payaso que se come niños", { universe: "it" }], ["peli para una primera cita", { who: "couple", mood: "romance" }], ["algo para ver con mi abuelita", { who: "family" }], ["i want something scary but not gory", { mood: "horror", avoid: undefined }],
+  // lo que NO debe cambiar
+  ["algo para niños", { kids: true }], ["una pelicula para niños", { kids: true }], ["nada de terror", { avoid: ["horror"], mood: undefined }], ["quiero algo de viajes", { topic: "travel" }]
+];
+nuevas.forEach(([t, w]) => { const r = parse(t, "kind"); Object.keys(w).forEach(k => assert.deepStrictEqual(r[k] == null ? undefined : r[k], w[k], t + " · " + k + " → " + JSON.stringify(r))); });
+[["la del barco que se hunde", 597], ["la del tipo que ve gente muerta", 745]].forEach(([t, id]) => assert.strictEqual(parse(t, "kind").pick.id, id, t));
+["piratas del caribe", "el pianista", "que paso ayer", "la mafia del amor", "yo robot", "prision break"].forEach(t => { const r = parse(t, "kind"); assert.ok(r.q || r.saga || r.topic, t + " → " + JSON.stringify(r)); console.log("  ", t, JSON.stringify({ q: r.q, topic: r.topic, saga: r.saga })); });
+console.log("Banco nuevo: " + (nuevas.length + 2) + " casos · ok");

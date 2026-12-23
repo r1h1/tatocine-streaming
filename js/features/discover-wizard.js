@@ -56,7 +56,23 @@ var WIZARD_TOPICS = {
   health: { es: "Salud", en: "Health", kw: "3721|159999" },
   dance: { es: "Baile", en: "Dance", kw: "1691" },
   christmas: { es: "Navidad", en: "Christmas", kw: "207317" },
-  politics: { es: "Política y economía", en: "Politics", kw: "6078|3681" }
+  politics: { es: "Política y economía", en: "Politics", kw: "6078|3681" },
+  // film: ficción, no se busca como documental
+  timetravel: { es: "Viajes en el tiempo", en: "Time travel", kw: "4379", film: true },
+  zombies: { es: "Zombis", en: "Zombies", kw: "12377|186565", film: true },
+  heist: { es: "Robos y atracos", en: "Heists", kw: "10051|15363", film: true },
+  truestory: { es: "Basada en hechos reales", en: "Based on a true story", kw: "9672", film: true },
+  lawyers: { es: "Abogados y juicios", en: "Lawyers and trials", kw: "10909|33519|214780", film: true },
+  doctors: { es: "Médicos y hospitales", en: "Doctors and hospitals", kw: "13005|11612|208788", film: true },
+  vampires: { es: "Vampiros", en: "Vampires", kw: "3133", film: true },
+  pirates: { es: "Piratas", en: "Pirates", kw: "12988|185200", film: true },
+  prison: { es: "Cárceles y fugas", en: "Prisons and escapes", kw: "378|9777|191047", film: true },
+  spies: { es: "Espías", en: "Spies", kw: "470|217282", film: true },
+  mafia: { es: "Mafia", en: "Mafia", kw: "10391|6220", film: true },
+  revenge: { es: "Venganza", en: "Revenge", kw: "9748", film: true },
+  aliens: { es: "Extraterrestres", en: "Aliens", kw: "14909", film: true },
+  robots: { es: "Robots", en: "Robots", kw: "14544", film: true },
+  survival: { es: "Supervivencia", en: "Survival", kw: "10349", film: true }
 };
 var WIZARD_ADULT_KW = "445|267122|281741|256466|354470|155301|303750";   // pornografía, sexo, desnudos, erótico…
 /** Iconos del asistente: los mismos trazos que el resto de la app (corazón de favoritos incluido). */
@@ -88,7 +104,7 @@ function wizardQuery(kind, page, relax) {
   if (time === "120+" && kind === "tv") return null;          // «Más de 120 min» solo aplica a películas
   var topic = wizardState.topic && WIZARD_TOPICS[wizardState.topic];
   if (topic) mood = null;                                     // el tema manda (con pocas valoraciones: documentales de nicho)
-  var q = "&sort_by=popularity.desc&include_adult=false&vote_count.gte=" + (topic ? 8 : kind === "movie" ? 200 : 100) + "&page=" + page;
+  var q = "&sort_by=popularity.desc&include_adult=false&vote_count.gte=" + (topic && !topic.film ? 8 : topic ? 60 : kind === "movie" ? 200 : 100) + "&page=" + page;
   if (wizardState.lang) q += "&with_original_language=" + wizardState.lang;
   if (wizardState.year && !relax.noTime) q += kind === "movie" ? "&primary_release_year=" + wizardState.year : "&first_air_date_year=" + wizardState.year;
   // 8 dic 2026 · TatoCine IA «más reciente» / «más antigua»: rango de fechas sobre la misma búsqueda
@@ -101,7 +117,7 @@ function wizardQuery(kind, page, relax) {
   if (topic) {
     q += "&with_keywords=" + encodeURIComponent(topic.kw);
     // «algo de naturaleza» sin formato: documentales (y en series, también programas como los de cocina); al relajar, cualquier cosa
-    if ((!fmt || fmt === "any") && !relax.noMood) q += "&with_genres=" + (kind === "movie" ? "99" : encodeURIComponent("99|10764"));
+    if (!topic.film && (!fmt || fmt === "any") && !relax.noMood) q += "&with_genres=" + (kind === "movie" ? "99" : encodeURIComponent("99|10764"));
   }
   if ((wizardState.avoid || []).indexOf("adult") >= 0) {      // «sin porno»: nada con esas palabras clave y películas hasta PG-13
     q += "&without_keywords=" + encodeURIComponent(WIZARD_ADULT_KW);
