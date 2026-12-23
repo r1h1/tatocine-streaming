@@ -10,14 +10,14 @@
 var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "TatoCine IA entiende mejor: «una de robos», «basada en hechos reales», «viajes en el tiempo».",
-    "Pregunte «¿qué estrenos hay?» o «las mejores de 2024».",
-    "Diga «la del barco que se hunde» y la abre."
+    "TatoCine IA ahora habla con voz de hombre o de mujer: usted elige.",
+    "Cambie de voz cuando quiera con un toque, o diga «cambia la voz».",
+    "El círculo de su perfil ya queda centrado en el celular."
   ],
   en: [
-    "TatoCine AI understands more: “a heist movie”, “based on a true story”, “time travel”.",
-    "Ask “what's new?” or “movies like Inception”.",
-    "Say “the one with the talking raccoon” and it opens."
+    "TatoCine AI now speaks with a man's or a woman's voice: you choose.",
+    "Switch voices any time with one tap, or say “change the voice”.",
+    "Your profile circle is now centered on phones."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

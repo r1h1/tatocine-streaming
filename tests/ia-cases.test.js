@@ -295,3 +295,11 @@ nuevas.forEach(([t, w]) => { const r = parse(t, "kind"); Object.keys(w).forEach(
 [["la del barco que se hunde", 597], ["la del tipo que ve gente muerta", 745]].forEach(([t, id]) => assert.strictEqual(parse(t, "kind").pick.id, id, t));
 ["piratas del caribe", "el pianista", "que paso ayer", "la mafia del amor", "yo robot", "prision break"].forEach(t => { const r = parse(t, "kind"); assert.ok(r.q || r.saga || r.topic, t + " → " + JSON.stringify(r)); console.log("  ", t, JSON.stringify({ q: r.q, topic: r.topic, saga: r.saga })); });
 console.log("Banco nuevo: " + (nuevas.length + 2) + " casos · ok");
+
+// 23 dic 2026 · Voz de hombre o de mujer: respuesta a la pregunta (true) y cambio en cualquier momento (false)
+[["mujer", true, "f"], ["la de mujer por favor", true, "f"], ["quiero la voz de hombre", true, "m"], ["femenina", true, "f"], ["woman", true, "f"], ["a woman's voice please", true, "f"], ["a man's voice", true, "m"], ["hombre o mujer", true, "?"],
+ ["la mujer maravilla", true, null], ["mujer bonita", true, null], ["wonder woman", true, null], ["iron man", true, null], ["una de terror", true, null],
+ ["cambia la voz", false, "?"], ["change the voice", false, "?"], ["pon voz de mujer", false, "f"], ["quiero que hables con voz de mujer", false, "f"], ["quiero la voz de hombre", false, "m"], ["use a female voice", false, "f"],
+ ["pon la voz", false, null], ["quiero ver la voz", false, null], ["mujer", false, null], ["una pelicula de una mujer con voz de hombre", false, null]
+].forEach(([t, bare, want]) => assert.strictEqual(IA.vozQuery(t, bare), want, t));
+console.log("Voz de hombre o mujer: 23 casos · ok");

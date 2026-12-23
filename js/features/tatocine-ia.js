@@ -613,6 +613,20 @@ var TCIA = (function () {
     }
     return null;
   }
+  /** «voz de mujer», «cambia la voz»: "f", "m" o "?" (hay que preguntar). `bare`: responde a la pregunta, vale decir solo «mujer». */
+  function vozQuery(text, bare) {
+    var t = norm(text), F = "(?:mujer|femenin[oa]|female|wom[ae]n(?: s)?)", M = "(?:hombre|masculin[oa]|varon|male|m[ae]n(?: s)?)";
+    if (bare) {
+      t = " " + t.replace(/ (?=(la|el|de|del|con|una?|voz|voice|the|an?|que|sea|usa|use|quiero|prefiero|elijo|mejor|pues|por|favor|porfa|gracias|please|i|want|prefer)(?= ))/g, "\n").replace(/\n\S+/g, "").trim() + " ";
+      if (new RegExp("^ " + F + " $").test(t)) return "f";
+      if (new RegExp("^ " + M + " $").test(t)) return "m";
+      return new RegExp(" (" + F + " (o|or) " + M + "|" + M + " (o|or) " + F + ") ").test(t) ? "?" : null;
+    }
+    var V = " (cambi\\w+|pon\\w*|us[aeo]\\w*|quiero|prefiero|habl\\w+|change|switch|use|set|speak)( me| a| to| con| with| in| de| la| el| tu| su| una| the| your)* ";
+    if (new RegExp(V + "(voz (de )?(una )?" + F + "|" + F + " voice) ").test(t)) return "f";
+    if (new RegExp(V + "(voz (de )?(un )?" + M + "|" + M + " voice) ").test(t)) return "m";
+    return / (cambi\w+|change|switch)( me| de| la| tu| su| the| your)* (voz|voice)( por favor| porfa| please)? $/.test(t) ? "?" : null;
+  }
   /* 8 dic 2026 · INTELIGENCIA DE DESCUBRIMIENTO (ideas del «Cinema Intelligence Engine» que sugirió ChatGPT, reescritas en ES5 para que
    * funcione igual en TV, navegadores viejos y apps; el catálogo es TMDB en vivo y los gustos son los del perfil, como siempre):
    *   «algo parecido a Interstellar» → similares · «de terror de los 90» → década · «antiguas que valgan la pena» → clásicos
@@ -1117,6 +1131,7 @@ var TCIA = (function () {
     trato: { es: "Antes de empezar, ¿prefiere que le llame señor o señora?", en: "Before we start, would you like me to call you sir or madam?", clip: "trato" },
     tratook_sr: { es: "Entendido, señor. ¿En qué le puedo ayudar?", en: "Understood, sir. How can I help?", clip: "tratook-sr" },
     tratook_sra: { es: "Entendido, señora. ¿En qué le puedo ayudar?", en: "Understood, madam. How can I help?", clip: "tratook-sra" },
+    voz: { es: "¿Voz de hombre o de mujer? ¿Cuál quiere que use?", en: "A man's voice or a woman's? Which one should I use?", clip: "voz" },
     noctx: { es: "Primero pídame algo y luego me dice cuál quiere.", en: "First ask me for something, then tell me which one you want.", clip: "noctx" },
     info: { es: "Esto es lo que sé de ella.", en: "Here's what I know about it.", clip: "info" },
     pongo: { es: "Claro, ya se la pongo.", en: "Sure, putting it on now.", clip: "pongo" },
@@ -1177,14 +1192,29 @@ var TCIA = (function () {
   };
   var audio = null, speakTimer = 0, playToken = 0, clipURL = {}, sayWords = [], lastSpoke = 0, innerPause = false;
   // Sube este número cada vez que se regeneran las voces: los .mp3 se guardan en caché hasta un año (la app de Mac seguía con la voz vieja)
-  var CLIP_V = "14";
+  var CLIP_V = "15";
   function iaLang() { return typeof UI_LANG !== "undefined" && UI_LANG === "en" ? "en" : "es"; }
+  /* 23 dic 2026 · Voz de hombre o de mujer: se pregunta la primera vez que se abre la IA y se guarda por perfil. Los clips de mujer llevan
+   * «-mujer-» en el nombre (tools/ia-voz.js). Solo se descarga la voz elegida. */
+  var VOZ_KEY = "tatoIaVoz";
+  function voz() { try { var v = localStorage.getItem(profileStorageKey(VOZ_KEY)); return v === "f" || v === "m" ? v : ""; } catch (e) { return ""; } }
+  function clipLang() { return iaLang() + (voz() === "f" ? "-mujer" : ""); }
+  function setVoz(v) {
+    var first = !voz(), hf = handsFree || first;
+    micOff(); micLock = false;                                         // no se oye a sí misma al probar la voz nueva
+    try { safeStorageSet(profileStorageKey(VOZ_KEY), v); } catch (e) { }
+    preloadClips();
+    if (step === "voz") { step = nextStep(); renderChips(); }
+    if (first) botSay([greetKey()]); else botSay(["listo"], v === "f" ? L("Voz de mujer.", "Woman's voice.") : L("Voz de hombre.", "Man's voice."));
+    focusFirst();
+    if (hf && voiceAvailable() && !tapMode && !iaNoAutoMic) { handsFree = true; relisten(); }
+  }
   /** 7 dic 2026 · Las frases se descargan al abrir: entre una y otra no hay espera (se sentía «pausada» y robótica). */
   function preloadClips() {
     if (!window.fetch || !window.URL || !URL.createObjectURL) return;
     // 8 dic 2026 (PWA: «la IA cuesta que comience»): antes se pedían los ~90 clips de golpe y el saludo esperaba en la fila.
     // Ahora primero el saludo y lo que se dice al empezar; el resto de a 4, después. Las explicaciones largas, solo al usarse.
-    var lang = iaLang(), first = ["trato", greetKey(), "kind", "repeat", "here", "search", "found", "saga", "recs"];
+    var lang = clipLang(), first = ["trato", greetKey(), "kind", "repeat", "here", "search", "found", "saga", "recs"];
     function one(k, cb) {
       var key = lang + "-" + SAY[k].clip; if (clipURL[key]) { if (cb) cb(); return; }
       clipURL[key] = "sounds/ia/" + key + ".mp3?v=" + CLIP_V;
@@ -1194,7 +1224,7 @@ var TCIA = (function () {
     var rest = Object.keys(SAY).filter(function (k) { return first.indexOf(k) < 0 && !/^ab_/.test(k); });
     setTimeout(function () {
       var i = 0;
-      function lane() { if (i < rest.length) one(rest[i++], lane); }
+      function lane() { if (i < rest.length && lang === clipLang()) one(rest[i++], lane); }
       lane(); lane(); lane(); lane();
     }, 2500);
   }
@@ -1212,7 +1242,7 @@ var TCIA = (function () {
     clearTimeout(speakTimer);
     if (!clips.length) return;
     if (muted()) { setSpeaking(true); speakTimer = setTimeout(function () { setSpeaking(false); }, 1100); return; }
-    var lang = iaLang();
+    var lang = clipLang();
     var i = 0, my = ++playToken;                                        // solo el audio vigente puede marcar «terminó de hablar»
     function done() { if (my === playToken) setSpeaking(false); }
     (function next() {
@@ -1265,6 +1295,7 @@ var TCIA = (function () {
   var ICON_SOUND = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
   var ICON_MUTE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m23 9-6 6M17 9l6 6"/></svg>';
 
+  var ICON_VOZ = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 5a5 5 0 0 1 0 6"/><path d="M20 2.5a9 9 0 0 1 0 11"/></svg>';
   function voiceAvailable() {
     var nat = false;
     try { nat = !!(window.TatoNative && TatoNative.hasVoice && TatoNative.hasVoice()); } catch (e) { }
@@ -1280,7 +1311,8 @@ var TCIA = (function () {
       '<div class="ia-head"><div class="ia-orb" aria-hidden="true"><span></span><i></i></div>' +
       '<div class="ia-id"><strong>TatoCine IA</strong><small>' + L("Le ayudo a elegir qué ver", "I'll help you pick something") + '</small>' +
       (typeof UI_LOCALE !== "undefined" && UI_LOCALE !== "es" && UI_LOCALE !== "en" && voiceAvailable() ? '<small>' + L("La voz (hablar y escuchar) funciona en español e inglés", "Voice (speaking and listening) works in English and Spanish") + '</small>' : "") + '</div>' +
-      '<button type="button" class="ia-mute" data-ia="mute" aria-pressed="' + muted() + '" aria-label="' + (muted() ? L("Activar voz", "Turn voice on") : L("Silenciar voz", "Mute voice")) + '">' + (muted() ? ICON_MUTE : ICON_SOUND) + "</button></div>" +
+      '<button type="button" class="ia-mute" data-ia="mute" aria-pressed="' + muted() + '" aria-label="' + (muted() ? L("Activar voz", "Turn voice on") : L("Silenciar voz", "Mute voice")) + '">' + (muted() ? ICON_MUTE : ICON_SOUND) + "</button>" +
+      '<button type="button" class="ia-mute ia-voz" data-ia="voz" aria-label="' + L("Cambiar voz", "Change voice") + '" title="' + L("Cambiar voz", "Change voice") + '">' + ICON_VOZ + "</button></div>" +
       '<div class="ia-log" id="ia-log" role="log" aria-live="polite"></div>' +
       '<div class="ia-chips" id="ia-chips"></div>' +
       '<form class="ia-input" id="ia-form" autocomplete="off">' +
@@ -1315,7 +1347,9 @@ var TCIA = (function () {
     var box = document.getElementById("ia-chips"); if (!box) return;
     var kids = kidsContext(), h = "";
     var pickMe = chip(L("Elija usted", "You choose"), step + ":any");
-    if (step === "trato") {
+    if (step === "voz") {
+      h += chip(L("Hombre", "Man"), "voz:m") + chip(L("Mujer", "Woman"), "voz:f");
+    } else if (step === "trato") {
       h += chip(L("Señor", "Sir"), "trato:sr") + chip(L("Señora", "Madam"), "trato:sra");
     } else if (pendingPl && pendingPl.family && pendingPl.kids == null) {
       h += chip(L("Sí, hay niños", "Yes, there are kids"), "plk:yes") + chip(L("No importa el contenido", "Content doesn't matter"), "plk:no");
@@ -1442,6 +1476,11 @@ var TCIA = (function () {
     if (listening && rec) { rec.__discard = true; try { rec.abort(); } catch (e) { } }
     if (handsFree) setTimeout(relisten, 0);
     bubble("me", escapeHTML(text));
+    // 23 dic 2026 · Voz de hombre o de mujer. Si en vez de elegir pide algo («una de terror»), se le atiende y se pregunta la próxima vez.
+    var low = text.toLowerCase(), vz = fromChip ? fromChip.voz : step === "voz" && low === L("Mujer", "Woman").toLowerCase() ? "f" : step === "voz" && low === L("Hombre", "Man").toLowerCase() ? "m" : vozQuery(text, step === "voz") || vozQuery(text);
+    if (vz === "?") { step = "voz"; renderChips(); botSay(["voz"]); focusFirst(); return; }
+    if (vz) { setVoz(vz); return; }
+    if (step === "voz") { step = nextStep(); renderChips(); preloadClips(); }
     // 9 dic 2026 · «Analizar con la IA»: «analiza Interstellar», «¿vale la pena Dark?», «¿qué opina de Shrek?» → busca el título y abre su ficha con el análisis
     if (!fromChip) {
       var an = analyzeIntent(text);
@@ -2854,7 +2893,7 @@ var TCIA = (function () {
       var isFin = false; for (var fi = base; fi < ev.results.length; fi++) if (ev.results[fi].isFinal) isFin = true;
       var junk = /^\s*(c?n?m+|eme|mm+|hm+|ah+|eh+)(\s+(c?n?m+|eme|mm+))*\s*$/i.test(finalT) || !finalT.trim();
       var recent = Date.now() - lastSpoke < 2500;
-      if (isFin && recent && (junk || isEcho(finalT))) {                // ruido o el final de su propia frase, ya cerrado: se ignora
+      if (isFin && recent && (junk || (step !== "voz" && isEcho(finalT)))) {                // ruido o el final de su propia frase, ya cerrado: se ignora
         skipTxt = (skipTxt + finalT).toLowerCase().replace(/\s+$/, "");
         base = ev.results.length; finalT = ""; if (box) box.value = ""; return;
       }
@@ -2955,10 +2994,11 @@ var TCIA = (function () {
     wizardState = { disc: null, part: null, partBase: null, kids: false, kindSub: null, since: null, until: null, kind: null, mood: null, time: null, who: null, avoid: [], avoidAsked: false, topic: null, q: null, lang: null, year: null, title: false };
     body.innerHTML = frame();
     log = document.getElementById("ia-log");
-    step = "kind"; fails = 0;
-    preloadClips(); hookNative();
+    step = voz() ? "kind" : "voz"; fails = 0;
+    if (step !== "voz") preloadClips();                                // sin voz elegida aún: no se descarga ninguna
+    hookNative();
     // 8 dic (noche): el saludo es «¿Cómo puedo ayudarle, Stark?» (niños: «mini Stark»); ya no se pregunta señor/señora
-    { renderChips(); botSay(restart ? ["kind"] : [greetKey()]); }
+    { renderChips(); botSay(step === "voz" ? ["voz"] : restart ? ["kind"] : [greetKey()]); }
     focusFirst();
     // Conversación por voz desde que se abre: habla la IA (micrófono apagado) → se abre el micrófono → hablas → se cierra
     // y contesta la IA… hasta dar la recomendación. Se puede apagar tocando el micrófono.
@@ -2999,7 +3039,8 @@ var TCIA = (function () {
         if (slot === "avoid" && val !== "none") r.avoid = [val];
         if (slot === "guess" && !guess) return;                         // ficha de una pregunta anterior ya respondida
         answer(el.getAttribute("data-say") || el.textContent, r);
-      } else if (a === "mic") listen();
+      } else if (a === "voz") setVoz(voz() === "f" ? "m" : "f");
+      else if (a === "mic") listen();
       else if (a === "mute") {
         var m = !muted();
         try { safeStorageSet(profileStorageKey(MUTE_KEY), m ? "1" : "0"); } catch (err) { }
@@ -3060,6 +3101,6 @@ var TCIA = (function () {
   });
   // Voz de la IA fuera de la conversación (barra de búsqueda por voz): solo claves de una lista blanca
   window.tcIaSpeak = function (k) { if ((k === "resultado" || k === "analisis") && SAY[k] && !overlayOpen()) play([SAY[k].clip]); };
-  return { parse: parse, norm: norm, dedupe: dedupe, intents: intents, incomplete: incomplete, analyzeIntent: analyzeIntent };
+  return { parse: parse, norm: norm, dedupe: dedupe, intents: intents, incomplete: incomplete, analyzeIntent: analyzeIntent, vozQuery: vozQuery };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = TCIA;

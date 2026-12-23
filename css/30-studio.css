@@ -595,6 +595,9 @@ body.tv-mode .tc-app-dl:focus { box-shadow: 0 0 0 3px rgba(255,255,255,.5); -web
 .ia-id strong { display: block; font-size: calc(18px * var(--ts, 1) - var(--fd, 0px)); font-weight: 800; letter-spacing: -.01em; color: #fff; }
 .ia-id small { display: block; margin-top: 2px; font-size: calc(13px * var(--ts, 1) - var(--fd, 0px)); color: rgba(235,235,245,.6); }
 .ia-mute { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(118,118,128,.24); color: #fff; cursor: pointer; }
+.ia-mute { -webkit-flex: 0 0 auto; flex: 0 0 auto; }   /* con textos largos (alemán) no se aplastan */
+.ia-voz { margin-left: 8px; }
+@media (max-width: 389px) { .ia-id { margin-left: 10px; } .ia-mute { width: 36px; height: 36px; } .ia-voz { margin-left: 4px; } }   /* teléfonos angostos: el subtítulo sigue en una línea */
 .ia-mute:hover, .ia-mute:focus-visible { background: rgba(255,255,255,.2); outline: none; }
 /* Esfera: núcleo luminoso + halo; «speaking» late más rápido y crece, «listening» se vuelve blanca */
 .ia-orb { position: relative; -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 54px; height: 54px; border-radius: 50%;
@@ -1087,6 +1090,8 @@ html.tc-tv #tc-wizard-overlay .ia-msg, body.tv-mode #tc-wizard-overlay .ia-msg {
 html.tc-tv #tc-wizard-overlay .ia-id strong, body.tv-mode #tc-wizard-overlay .ia-id strong { font-size: 24px; }
 html.tc-tv #tc-wizard-overlay .ia-id small, body.tv-mode #tc-wizard-overlay .ia-id small { font-size: 17px; }
 html.tc-tv #tc-wizard-overlay .ia-chip, body.tv-mode #tc-wizard-overlay .ia-chip { font-size: 19px !important; min-height: 50px !important; padding: 0 22px !important; }
+/* 23 dic 2026 · la opción enfocada con el control no se distinguía (el gris de arriba tapaba el foco blanco de 28-premium) */
+html body.tv-mode #tc-wizard-overlay.tc-profile-create-overlay .ia-chip:focus, html body.tv-mode #tc-wizard-overlay.tc-profile-create-overlay .ia-mute:focus { background: #fff !important; color: #000 !important; }
 html.tc-tv #tc-wizard-overlay .ia-disclaimer, body.tv-mode #tc-wizard-overlay .ia-disclaimer { font-size: 15px; max-width: 900px; }
 @media (max-width: 699px) { #tc-wizard-overlay .ia-disclaimer { font-size: 10.5px; margin-top: 8px; } }
 /* 8 dic 2026 · estados vacíos de Mi cine con acción */

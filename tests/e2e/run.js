@@ -52,7 +52,7 @@ async function main() {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "es-ES", ...opts });
     if (process.env.TMDB_MOCK) await require("./mock-tmdb").install(ctx);           // sin red: TMDB e imágenes simulados (ver mock-tmdb.js)
     await ctx.addInitScript(() => {
-      try { localStorage.setItem("tatoDisclaimerAccepted", "true"); localStorage.setItem("tatoLegalAcceptedV2", "true"); localStorage.setItem("tatoTourDone", "1"); } catch (e) { }   // sin aviso legal ni recorrido: no tapan las pruebas
+      try { localStorage.setItem("tatoDisclaimerAccepted", "true"); localStorage.setItem("tatoLegalAcceptedV2", "true"); localStorage.setItem("tatoTourDone", "1"); if (!localStorage.getItem("__vozNueva")) localStorage.setItem("tatoProfile_main_tatoIaVoz", "m"); } catch (e) { }   // la IA con la voz ya elegida; sin aviso legal ni recorrido: no tapan las pruebas
       window.__csp = []; if (typeof window.__TC_SPLASH_MS !== "number") window.__TC_SPLASH_MS = 0;   // el splash dura 3 s en producción; en las pruebas se omite salvo la suya
       document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(e.violatedDirective + " " + String(e.blockedURI).slice(0, 60)));
     });
@@ -666,6 +666,50 @@ async function main() {
     ok(/puede cometer errores/.test(await page.locator(".ia-disclaimer").innerText()), "falta el aviso bajo la IA");
     ok(await page.locator('[data-value="cmd:analyze"]').count() === 1, "falta el chip «Analizar una película»");
     ok(await page.locator('[data-act="wizard-couple"]').count() >= 1, "falta «Decidir en pareja»");
+  });
+  await test("Barra superior en el celular: el círculo del perfil queda centrado en su botón (390 y 440 px)", async (page, ctx) => {
+    for (const w of [390, 440]) {
+      const c2 = await ctx.browser().newContext({ viewport: { width: w, height: 844 }, hasTouch: true, isMobile: true, locale: "es-ES" });
+      if (process.env.TMDB_MOCK) await require("./mock-tmdb").install(c2);
+      await c2.addInitScript(() => { try { ["tatoDisclaimerAccepted", "tatoLegalAcceptedV2"].forEach((k) => localStorage.setItem(k, "true")); localStorage.setItem("tatoTourDone", "1"); } catch (e) { } window.__TC_SPLASH_MS = 0; });
+      const p = await c2.newPage(); await enter(p);
+      const d = await p.evaluate(() => { const c = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, a = c(".tc-profile-trigger"), b = c(".tc-profile-trigger-avatar"); return [b[0] - a[0], b[1] - a[1]]; });
+      ok(Math.abs(d[0]) < 1 && Math.abs(d[1]) < 1, "descentrado @" + w + ": " + JSON.stringify(d)); await c2.close();
+    }
+  });
+  await test("TatoCine IA pregunta la voz (Hombre o Mujer) la primera vez, descarga solo la elegida, la recuerda y se cambia con un botón o por texto; también con el control de la TV", async (page, ctx) => {
+    const clips = []; page.on("request", (r) => { const m = /sounds\/ia\/([^?]+)\.mp3/.exec(r.url()); if (m) clips.push(m[1]); });
+    const nueva = () => { localStorage.setItem("__vozNueva", "1"); localStorage.removeItem("tatoProfile_main_tatoIaVoz"); };
+    const saved = () => page.evaluate(() => localStorage.getItem("tatoProfile_main_tatoIaVoz")), last = () => page.locator("#ia-log .ia-msg.bot").last().innerText();
+    await page.setViewportSize({ width: 390, height: 844 }); await enter(page); await page.evaluate(nueva);
+    await page.evaluate(() => openWizard()); await page.waitForSelector("#ia-chips .ia-chip", { timeout: 15000 });
+    eq((await page.locator("#ia-chips .ia-chip").allInnerTexts()).join(), "Hombre,Mujer", "opciones:"); ok(/hombre o de mujer/.test(await last()), "no preguntó la voz");
+    await page.waitForTimeout(3000); eq([...new Set(clips)].join(), "es-voz", "descargado antes de elegir:");
+    clips.length = 0; await page.click('[data-value="voz:f"]'); eq(await saved(), "f", "voz guardada:"); ok(/ayudarle/.test(await last()), "no saludó tras elegir");
+    ok(await page.locator('[data-value="kind:movie"]').count() === 1, "no siguió con la conversación"); await page.waitForTimeout(3500);
+    ok(clips.length > 40 && clips.every((c) => /^es-mujer-/.test(c)), "bajó clips de la otra voz: " + clips.filter((c) => !/^es-mujer-/.test(c)).slice(0, 5));
+    await page.evaluate(() => closeWizard()); await page.evaluate(() => openWizard()); await page.waitForTimeout(400);
+    eq(await page.locator('[data-value^="voz:"]').count(), 0, "volvió a preguntar:");
+    await page.click('[data-ia="voz"]'); eq(await saved(), "m", "botón de cambiar voz:"); ok(/Voz de hombre/.test(await last()), "no confirmó el cambio");
+    await page.fill("#ia-text", "pon voz de mujer"); await page.click(".ia-send"); eq(await saved(), "f", "cambio por texto:");
+    await page.fill("#ia-text", "cambia la voz"); await page.click(".ia-send"); eq(await page.locator('[data-value^="voz:"]').count(), 2, "«cambia la voz» no preguntó:");
+    // sin elegir, pide algo directamente: se le atiende y la voz queda sin guardar
+    await page.evaluate(() => closeWizard()); await page.evaluate(nueva); await page.evaluate(() => openWizard()); await page.fill("#ia-text", "un documental"); await page.click(".ia-send");
+    eq(await saved(), null, "voz sin elegir:"); ok(await page.locator('[data-value^="mood:"]').count() > 3, "no atendió «un documental»");
+    // teclado: Tab hasta «Mujer» y Enter
+    await page.evaluate(() => closeWizard()); await page.evaluate(() => openWizard()); await page.waitForTimeout(300); await page.focus('[data-value="voz:m"]'); await page.keyboard.press("Tab"); await page.keyboard.press("Enter"); eq(await saved(), "f", "teclado:");
+    // TV: el foco cae en la primera opción (se ve en blanco), se elige con flechas y OK, y se llega al botón «Cambiar voz»
+    const c2 = await ctx.browser().newContext({ viewport: { width: 1920, height: 1080 }, userAgent: "Mozilla/5.0 (Linux; Android 14; MiTV) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0 Safari/537.36 TatoCineTV/1.0 (Android TV)", locale: "es-ES" });
+    if (process.env.TMDB_MOCK) await require("./mock-tmdb").install(c2);
+    await c2.addInitScript(() => { try { ["tatoDisclaimerAccepted", "tatoLegalAcceptedV2"].forEach((k) => localStorage.setItem(k, "true")); localStorage.setItem("tatoTourDone", "1"); } catch (e) { } window.__TC_SPLASH_MS = 0; });
+    const tv = await c2.newPage(); await enter(tv); await tv.waitForTimeout(800);
+    await tv.evaluate(() => openWizard()); await tv.waitForSelector('[data-value="voz:f"]', { timeout: 15000 }); await tv.waitForTimeout(500);
+    const val = () => tv.evaluate(() => document.activeElement && (document.activeElement.getAttribute("data-value") || document.activeElement.getAttribute("data-ia")));
+    eq(await val(), "voz:m", "foco inicial en TV:"); await tv.keyboard.press("ArrowRight"); eq(await val(), "voz:f", "flecha derecha:");
+    eq(await tv.evaluate(() => getComputedStyle(document.activeElement).backgroundColor), "rgb(255, 255, 255)", "la opción enfocada no se distingue:");
+    await tv.keyboard.press("Enter"); await tv.waitForTimeout(400); eq(await tv.evaluate(() => localStorage.getItem("tatoProfile_main_tatoIaVoz")), "f", "OK del control:"); ok(/^kind:/.test(await val()), "el foco no pasó a las opciones: " + await val());
+    const pasos = []; for (let i = 0; i < 6 && pasos[pasos.length - 1] !== "mute"; i++) { await tv.keyboard.press("ArrowUp"); pasos.push(await val()); } await tv.keyboard.press("ArrowRight"); pasos.push(await val());
+    ok(pasos.includes("voz"), "con el control no se llega a «Cambiar voz»: " + pasos.join()); await c2.close();
   });
   await test("Avatares: se elige uno al editar el perfil, se guarda y se muestra en las tarjetas (los emojis antiguos se descartan)", async (page, ctx) => {
     await ctx.addInitScript(() => { try { if (!localStorage.getItem("__s")) { localStorage.setItem("__s", "1"); localStorage.setItem("tatoProfilesV1", JSON.stringify([{ id: "main", name: "Yo", avatar: "🦊" }])); } } catch (e) { } });
