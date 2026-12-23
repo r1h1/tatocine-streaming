@@ -12,12 +12,12 @@ var TC_RELEASE_NOTES = {
   es: [
     "TatoCine IA ahora habla con voz de hombre o de mujer: usted elige.",
     "Cambie de voz cuando quiera con un toque, o diga «cambia la voz».",
-    "El círculo de su perfil ya queda centrado en el celular."
+    "En la TV, suba y baje por los servidores sin trabarse."
   ],
   en: [
     "TatoCine AI now speaks with a man's or a woman's voice: you choose.",
     "Switch voices any time with one tap, or say “change the voice”.",
-    "Your profile circle is now centered on phones."
+    "On TV, move up and down the server list without getting stuck."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

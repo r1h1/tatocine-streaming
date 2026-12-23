@@ -10,13 +10,16 @@
  * 18 dic 2026 (dueño: «al darle play se pone sola en pantalla completa… no debería; el usuario debería poder elegir»): al reproducir el video se queda
  * en la ventana del reproductor. La pantalla completa la pide la persona (botón del encabezado, «Pantalla completa» del panel con ↑, o el botón del
  * propio reproductor: la APK convierte esa petición en esta) y es UNA sola: el iframe estirado a toda la pantalla (tv-cine). Atrás la quita sin
- * recargar el video. Con o sin pantalla completa, OK pausa y ← → saltan 10 s.
+ * recargar el video.
+ * 23 dic 2026 (dueño: «una vez bajo ya no puedo subir para volver a elegir los servidores»): la lista es más larga que la pantalla y con el puntero solo
+ * bajaba. Al entrar el puntero en la lista se pasa al panel (foco normal, la lista se mueve sola); → vuelve al video y Atrás, desde el video, va a la lista.
+ * Con o sin pantalla completa, OK pausa y ← → saltan 10 s.
  */
 var tcVideoPaused = false;                                                        // lo lee watch-tracking.js: en pausa no se suma tiempo visto
 (function tvRemote() {
   var N = window.TatoNative, pm = document.getElementById("player-modal"), view = document.getElementById("player-view");
   if (typeof IS_TV === "undefined" || !IS_TV || !N || !N.playerMode || !pm || !view) return;
-  var html = document.documentElement, mode = "", st = null, frame = null, osd = null, osdT = 0, seekBy = 0, seekT = 0, hinted = false, full = false;
+  var html = document.documentElement, mode = "", st = null, frame = null, osd = null, osdT = 0, seekBy = 0, seekT = 0, hinted = false, full = false, enter = null;
   var MODES = { pointer: 1, video: 2, panel: 3, dialog: 3 };
 
   function fresh() { st = { src: null, played: false, paused: true, t: 0, d: 0 }; tcVideoPaused = false; seekBy = 0; clearTimeout(seekT); full = false; }
@@ -48,10 +51,21 @@ var tcVideoPaused = false;                                                      
     if (m === "video" || m === "pointer") { var a = document.activeElement; if (a && a !== document.body && pm.contains(a)) a.blur(); }
     c = center();
     native(m, c.x, c.y, m === "pointer" && st.played);
-    if (m === "panel") { hideOsd(); resumeBtn(); focusIn(pm.querySelector("#tc-tv-full:not([hidden])") || pm.querySelector("#tc-tv-resume:not([hidden])") || pm.querySelector(".server-btn.active") || pm.querySelector(".server-btn")); }
+    if (m === "panel") { hideOsd(); resumeBtn(); var en = enter; enter = null; focusIn(en || pm.querySelector("#tc-tv-full:not([hidden])") || pm.querySelector("#tc-tv-resume:not([hidden])") || pm.querySelector(".server-btn.active") || pm.querySelector(".server-btn")); }
     if (m === "dialog") { hideOsd(); var d = dialog(); focusIn(d && d.querySelector("button")); }
   }
-  function focusIn(el) { if (el) setTimeout(function () { try { window.focus(); el.focus({ preventScroll: true }); } catch (e) { } }, 30); }
+  function focusIn(el) { if (el) setTimeout(function () { try { window.focus(); el.focus({ preventScroll: true }); el.scrollIntoView({ block: "nearest" }); } catch (e) { } }, 30); }
+  function hasSide() { var s = document.getElementById("player-side"); return !!s && s.offsetHeight > 0 && !!s.querySelector(".server-btn"); }
+  // El puntero entró en la lista de servidores: se elige con el foco, desde lo que quedó debajo del puntero
+  (function () {
+    var side = document.getElementById("player-side");
+    if (side) side.addEventListener("mousemove", function (e) {
+      if (mode !== "pointer" || full || dialog()) return;
+      var t = e.target && e.target.closest ? e.target.closest("button, select") : null, best = t, d = Infinity;
+      if (!best) Array.prototype.forEach.call(side.querySelectorAll("button, select"), function (b) { if (!b.offsetParent) return; var r = b.getBoundingClientRect(), x = Math.abs(r.top + r.height / 2 - e.clientY) + Math.max(0, e.clientX - r.right); if (x < d) { d = x; best = b; } });
+      enter = best; setMode("panel");
+    });
+  })();
   /** «Seguir viendo»: primer botón del panel mientras hay un video en marcha. */
   function resumeBtn() {
     var b = document.getElementById("tc-tv-resume"), side = document.getElementById("player-side");
@@ -144,13 +158,13 @@ var tcVideoPaused = false;                                                      
   window.tcRemoteBack = function () {
     if (!isOpen() || dialog()) return false;
     if (full && (mode === "video" || mode === "pointer")) { window.tcFull(false); return true; }   // primero sale de la pantalla completa; el video sigue
-    if (!st.played) return false;
+    if (!st.played) { if (mode === "pointer" && hasSide()) { setMode("panel"); return true; } return false; }   // el servidor no arranca: primero la lista; otro Atrás cierra
     if (mode === "pointer") { setMode("video"); return true; }
     if (mode === "video") { setMode("panel"); return true; }
     return false;
   };
   /** → desde el borde del panel: vuelve al video. */
-  window.tcPanelToVideo = function () { if (mode !== "panel" || !st.played) return false; setMode("video"); showOsd(); return true; };
+  window.tcPanelToVideo = function () { if (mode !== "panel") return false; if (!st.played) { setMode("pointer"); return true; } setMode("video"); showOsd(); return true; };
   /** Dentro de qué se mueve el foco en el panel: el diálogo abierto o el reproductor. */
   window.tcPanelScope = function () { return dialog() || pm; };
 

@@ -20,6 +20,9 @@ const last = () => calls[calls.length - 1];
 pm.classList.add("open"); obs.forEach(f => f()); run();
 assert.strictEqual(last(), 1, "al abrir: puntero");
 ctx.tcRemote("playpause", 0); assert.strictEqual(last(), "click", "antes de arrancar, Play es el clic que pide el reproductor");
+assert.strictEqual(ctx.tcRemoteBack(), false, "sin lista de servidores, Atrás cierra");
+{ const g = ctx.document.getElementById; ctx.document.getElementById = i => i === "player-side" ? { offsetHeight: 500, querySelector: () => ({}), insertBefore() { }, firstChild: null } : g(i);   // 23 dic 2026: el servidor no arranca y se quiere elegir otro
+  assert.strictEqual(ctx.tcRemoteBack(), true); assert.strictEqual(last(), 3, "sin video, Atrás va a la lista de servidores"); assert.strictEqual(ctx.tcPanelToVideo(), true); assert.strictEqual(last(), 1, "→ vuelve al puntero"); ctx.document.getElementById = g; }
 state({ p: false, t: 5, d: 600 }, stranger); assert.notStrictEqual(last(), 2, "una ventana ajena al reproductor no puede cambiar el modo");
 state({ p: false, t: 5, d: 600 }); assert.strictEqual(last(), 2, "al reproducir: modo video");
 assert(!pm.classList.contains("tv-cine"), "la pantalla completa solo cuando la persona la pide");

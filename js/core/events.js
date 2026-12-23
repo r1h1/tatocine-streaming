@@ -11,6 +11,7 @@
       window.requestAnimationFrame(function () {
         scrollTicking = false;
         $topBar.classList.toggle("scrolled", window.scrollY > 20);
+        document.documentElement.classList.toggle("tc-scrolled", window.scrollY > 20);       // TV: sombra suave arriba (css/30-studio.css)
         var hs = document.getElementById("hero-section");                                 // celular: la franja tras el buscador fijo solo cuando la portada ya pasó (css/30-studio.css)
         document.documentElement.classList.toggle("tc-past-hero", !!hs && hs.getBoundingClientRect().bottom < 270);
       });

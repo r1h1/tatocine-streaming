@@ -203,7 +203,7 @@
     // para que el primer pintado ya salga en el idioma del perfil.
     // QA-3 (14 dic 2026): /js/* va con caché inmutable de 1 año; sin versión en la URL el navegador seguía con el diccionario viejo tras cada
     // despliegue. TC_LANG_SUM = resumen del contenido de js/i18n/lang/*.json (tests/i18n-version.test.js exige que esté al día).
-    var TC_LANG_SUM = "ce47d325";
+    var TC_LANG_SUM = "973b83ed";
     var TC_LOC = (function () {
       var code = typeof UI_LOCALE !== "undefined" ? UI_LOCALE : "es";
       if (code === "es" || code === "en") return null;
