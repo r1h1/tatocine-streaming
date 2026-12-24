@@ -110,7 +110,7 @@ function watchedSection() {
 
 // ---- Botones de la ficha: «Marcar como vista» y me gusta / no me gusta ----
 var USER_ACTION_ICONS = {
-  check: '<path d="M20 6L9 17l-5-5"/>',
+  check: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   up: '<path d="M7 11v9H3v-9h4zM7 11l4-8a2 2 0 0 1 2 2v4h6a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/>',
   down: '<path d="M17 13V4h4v9h-4zM17 13l-4 8a2 2 0 0 1-2-2v-4H5a2 2 0 0 1-2-2.3l1.2-7A2 2 0 0 1 6.2 4H17"/>'
 };

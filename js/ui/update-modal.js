@@ -10,14 +10,14 @@
 var TC_RELEASE_NOTES = {
   // Cambia en CADA publicación: las 3 mejoras más importantes de esa versión (pedido del dueño, 11 dic 2026).
   es: [
-    "TatoCine IA ahora habla con voz de hombre o de mujer: usted elige.",
-    "Cambie de voz cuando quiera con un toque, o diga «cambia la voz».",
-    "En la TV, suba y baje por los servidores sin trabarse."
+    "Diseño más limpio: iconos nuevos y menos adornos.",
+    "«Marcar como vista» ahora se reconoce de un vistazo.",
+    "Botones más claros al crear su perfil."
   ],
   en: [
-    "TatoCine AI now speaks with a man's or a woman's voice: you choose.",
-    "Switch voices any time with one tap, or say “change the voice”.",
-    "On TV, move up and down the server list without getting stuck."
+    "Cleaner design: new icons and fewer decorations.",
+    "“Mark as watched” is now easy to spot at a glance.",
+    "Clearer buttons when you create your profile."
   ]
 };
 var tcUpdateApply = null, tcUpdateOpen = false;

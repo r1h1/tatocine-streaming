@@ -206,6 +206,7 @@ Controles propios de audio/subtítulos/calidad/«saltar intro» (el video lo sir
 
 ## Novedades 5.6 (rendimiento, ventanas, límites y legal)
 
+- **5.59 · Iconos más sobrios:** sin vistos en los perfiles, la ficha y «Elegir juntos»; «Marcar como vista» usa un ojo.
 - **5.58 · Los servidores ya no cambian solos:** si un servidor no carga, no tiene el título o deja de responder, sale el aviso «OPn no respondió» con *Reintentar* y los demás servidores; la persona elige (`tcServerFailed` en `js/player/player-robust.js`). En la app de TV, si el reproductor de MovieMaster salta por su cuenta a otra de sus opciones internas a media película, TatoCine lo detiene y muestra el mismo aviso (`MM_WATCH` en `MainActivity.java`). Rechazar los anuncios de un servidor ya no cambia a otro.
 - **5.57 · TV más liviana:** en la TV (body.tv-mode) ya no hay tráiler detrás de la portada aunque esté en «Siempre», la portada cambia cada 30 s (antes 12) y se quitan filtros/desenfoques, sombras grandes y will-change (`css/21-fluidez.css`). Las animaciones y el mural ya estaban apagados en la TV.
 - **5.56 · UtzScan y notas de la versión:** (1) La pestaña *Apps* muestra el nuevo nombre **UtzScan** (antes UFOScan; el enlace sigue en ufoscan.vercel.app). (2) Notas de «Actualización disponible»: traducción completa, perfiles y cabecera en el celular, y pasar el historial con QR de la dirección vieja a la nueva (traducidas a los 9 idiomas).
